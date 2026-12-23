@@ -84,8 +84,8 @@ const HEROES={
   {n:'정화',from:[1,2,3],cleanse:true,desc:'기절한 아군을 깨우고 3 회복'},
   {n:'성광',fx:'holy',from:[1,2,3],to:[0,1],dmg:[2,4],desc:'적 1·2번에게 2~4'}],
   rules:[{c:'allyDying',s:'치유'},{c:'allyLow50',s:'치유'},{c:'allyStun',s:'정화'},{c:'always',s:'성광'}]},
- // coin: 앞면 피해 배수(뒷면이면 꽝), recoil: 뒷면일 때 자신이 입는 피해. 그림이 오기 전까지 궁수에 색만 입혀 씀
- gambler:{name:'도박사',spr:'archer',tint:'sepia(.7) hue-rotate(-25deg) saturate(2)',pose:[0,2,3,1,4],ev:.15,hp:18,spd:5,main:0,skills:[
+ // coin: 앞면 피해 배수(뒷면이면 꽝), recoil: 뒷면일 때 자신이 입는 피해.
+ gambler:{name:'도박사',spr:'gambler',pose:[0,1,2,3,4],ev:.15,hp:18,spd:5,main:0,skills:[
   {n:'동전 던지기',fx:'coin',from:[1,2,3],to:[0,1,2],dmg:[3,5],coin:2,stun:.25,desc:'3~5 피해. 앞면이면 2배에 25% 기절, 뒷면이면 꽝'},
   {n:'올인',from:[0,1],to:[0],dmg:[6,9],coin:3,recoil:3,desc:'6~9 피해. 앞면이면 3배, 뒷면이면 꽝이고 자신이 3 피해'}],
   rules:[{c:'foeLow',s:'올인',p:'low'},{c:'always',s:'동전 던지기',p:'rand'},{c:'always',s:'move'},{c:'always',s:'올인',p:'low'}]},

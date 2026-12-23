@@ -5,7 +5,7 @@
 1. 지피티에 `art/sheets/base.png`(1번)와 `art/sheets/knight.png`(2번)를 **이 순서로 첨부**하고 아래 프롬프트를 붙여 넣는다.
 2. 결과를 `art/sheets/gambler.png`로 저장한다. 다른 시트와 같은 1774×887, 투명 배경이면 가장 좋다.
 3. 자르기: `gambler.png`만 든 폴더를 만들어 `python -I tools/slice_sheets.py <그 폴더> prototype/sprites`
-4. `prototype/autobattle.html`의 `gambler`에서 `spr:'archer'` → `spr:'gambler'`, `pose:[0,2,3,1,4]` → `pose:[0,1,2,3,4]`로 바꾸고 `tint:'...'`는 지운다.
+4. 그림은 2026-12-23에 게임에 넣었다. 다시 뽑으면 위 2·3번만 하면 된다.
 
 ## 본 프롬프트
 
