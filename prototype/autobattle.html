@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko"><meta charset="utf-8"><title>줄진 자동전투 시제품</title>
+<!-- ponytail: 버리는 시제품. 도형+이모지만, 저장 없음. 재미 확인되면 새로 짠다. -->
+<style>
+body{margin:0;background:#111;color:#ddd;font-family:'Malgun Gothic',sans-serif;display:flex;flex-direction:column;align-items:center}
+canvas{margin-top:10px;cursor:pointer}
+#ui{margin:8px;display:flex;gap:8px;align-items:center}
+button{font-size:16px;padding:6px 14px}
+#log{width:960px;height:130px;overflow:auto;font-size:13px;background:#0b0b0b;padding:6px;box-sizing:border-box;line-height:1.5}
+</style>
+<canvas id=c width=960 height=440></canvas>
+<div id=ui><button id=go>전투 시작</button><button id=spd>속도 x1</button><button id=pause>일시정지 (Space)</button><span id=info></span></div>
+<div id=log></div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const HEROES={
+ knight:{name:'기사',spr:'knight',pose:[0,1,2,3,4],ev:.05,hp:30,spd:2,skills:[
+  {n:'도발',from:[0,1],self:true,taunt:2,if:u=>!u.taunt,desc:'2턴간 적의 공격을 끌어옴'},
+  {n:'방패 강타',from:[0,1],to:[0,1],dmg:[4,7],stun:.25,desc:'4~7 피해, 25% 기절'}]},
+ spear:{name:'창병',spr:'spearman',pose:[0,3,2,1,4],ev:.10,hp:24,spd:4,skills:[
+  {n:'꿰뚫기',from:[1,2],to:[0,1],dmg:[3,6],all:true,desc:'적 1·2번 동시에 3~6 피해'}]},
+ archer:{name:'궁수',spr:'archer',pose:[0,2,3,1,4],ev:.20,hp:18,spd:5,skills:[
+  {n:'조준 사격',from:[2,3],to:[0,1,2,3],dmg:[4,8],pick:'low',desc:'체력 가장 낮은 적에게 4~8'},
+  {n:'단검',from:[0,1],to:[0],dmg:[2,4],desc:'앞에 끌려왔을 때 2~4'}]},
+ priest:{name:'사제',spr:'priest',pose:[0,2,1,3,4],ev:.10,hp:20,spd:3,skills:[
+  {n:'치유',from:[2,3],heal:[6,9],if:(u,m)=>m.some(a=>a.hp/a.max<.6),desc:'체력 60% 미만 아군 6~9 회복'},
+  {n:'성광',from:[1,2,3],to:[0,1],dmg:[2,4],desc:'치유할 필요 없을 때 2~4'}]},
+};
+const FOES={
+ sk:{name:'해골전사',spr:'skeleton_warrior',pose:[0,2,1,3,4],ev:.05,hp:20,spd:2,pref:0,skills:[{n:'베기',from:[0,1],to:[0,1],dmg:[4,7]}]},
+ sp:{name:'해골창병',spr:'skeleton_spearman',pose:[0,3,2,1,4],ev:.10,hp:18,spd:3,pref:1,skills:[{n:'찌르기',from:[1,2],to:[0,1],dmg:[3,6]}]},
+ ar:{name:'해골궁수',spr:'skeleton_archer',pose:[0,3,2,1,4],ev:.15,hp:14,spd:5,pref:2,skills:[{n:'화살',from:[2,3],to:[1,2,3],dmg:[3,6]},{n:'할퀴기',from:[0,1],to:[0],dmg:[2,3]}]},
+ nc:{name:'강령술사',spr:'necromancer',pose:[0,3,2,1,4],ev:.10,hp:16,spd:4,pref:3,skills:[{n:'저주',from:[2,3],to:[0,1,2,3],dmg:[2,4],stun:.3}]},
+};
+const mk=(d,side,mult=1,bonus=0)=>{const hp=Math.round(d.hp*mult);return{...d,hp,max:hp,side,bonus,x:side=='h'?-100:1060,lunge:-1e9,flash:-1e9,fx:0}};
+const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){IMG[d.spr]=new Image();IMG[d.spr].src=`sprites/${d.spr}.png`}
+const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
+const setPose=(u,p,ms)=>{u.pose_=p;u.poseUntil=performance.now()+ms/speed};
+let corpses=[];
+let H,E,wave,phase,speed=1,sel=null,active=null,floats=[],paused=false;
+// 연출: focus = 지금 행동에 관여한 유닛들(카메라가 당겨지고 나머지는 어두워짐), banner = 상단 스킬명
+let focus=null,banner=null,cam={x:480,z:1};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function wait(ms){for(let t=0;t<ms;){await sleep(30);if(!paused)t+=30*speed}}
+const logEl=document.getElementById('log'),info=document.getElementById('info'),go=document.getElementById('go');
+const log=(t,c='#ccc')=>{logEl.innerHTML+=`<div style="color:${c}">${t}</div>`;logEl.scrollTop=1e9};
+const float=(u,t,c)=>floats.push({x:u.x+u.fx,y:220,t,c,born:performance.now()});
+
+function newRun(){H=['knight','spear','archer','priest'].map(k=>mk(HEROES[k],'h'));wave=0;logEl.innerHTML='';nextWave()}
+function nextWave(){
+ wave++;
+ const keys=Object.keys(FOES);
+ E=Array.from({length:4},()=>FOES[keys[R(0,keys.length-1)]]).sort((a,b)=>a.pref-b.pref).map(d=>mk(d,'e',1+.15*(wave-1),Math.floor((wave-1)/2)));
+ phase='setup';sel=null;go.textContent='전투 시작';go.disabled=false;
+ info.textContent=`${wave}번째 전투 · 아군 두 명을 차례로 클릭하면 자리가 바뀜`;
+ log(`── ${wave}번째 전투 ──`,'#ffd36b');
+}
+const tx=u=>u.side=='h'?400-H.indexOf(u)*105:560+E.indexOf(u)*105;
+
+function choose(u,mine,foes){
+ const p=mine.indexOf(u);
+ for(const s of u.skills){
+  if(!s.from.includes(p)||(s.if&&!s.if(u,mine)))continue;
+  if(s.self)return{s,targets:[u]};
+  if(s.heal)return{s,targets:[mine.reduce((a,b)=>a.hp/a.max<=b.hp/b.max?a:b)]};
+  const c=s.to.map(i=>foes[i]).filter(Boolean);
+  if(!c.length)continue;
+  if(s.all)return{s,targets:c};
+  const t=c.find(x=>x.taunt)||(s.pick=='low'?c.reduce((a,b)=>a.hp<=b.hp?a:b):c[R(0,c.length-1)]);
+  return{s,targets:[t]};
+ }
+ return null;
+}
+
+async function turn(u){
+ const mine=u.side=='h'?H:E,foes=u.side=='h'?E:H,col=u.side=='h'?'#9cf':'#f99';
+ active=u;await wait(350); // 누구 차례인지 먼저 보여줌
+ if(u.taunt)u.taunt--;
+ if(u.stun){u.stun=false;banner={t:`${u.name} — 기절`,born:performance.now()};float(u,'기절','#aaa');log(`${u.name}: 기절해서 행동 못 함`,'#888');await wait(900);return}
+ const c=choose(u,mine,foes);
+ if(!c){ // 쓸 스킬이 없으면 주력 스킬 위치 쪽으로 한 칸 이동
+  const p=mine.indexOf(u),main=u.skills.find(s=>s.to)||u.skills[0],dir=p<Math.min(...main.from)?1:-1,q=p+dir;
+  if(mine[q]){[mine[p],mine[q]]=[mine[q],mine[p]];log(`${u.name}: ${dir>0?'뒤로':'앞으로'} 이동 (${mine[p].name}와 자리 교대)`,col)}
+  else log(`${u.name}: 할 게 없어 대기`,col);
+  float(u,'이동','#ddd');await wait(800);return;
+ }
+ const {s,targets}=c;
+ // 1) 준비: 카메라가 당겨지고 스킬명 배너 → 2) 타격 → 3) 결과를 잠깐 보여줌 → 4) 카메라 복귀
+ focus=[u,...targets.filter(t=>t!==u)];banner={t:`${u.name} — ${s.n}`,born:performance.now()};
+ await wait(450);
+ u.lunge=performance.now();setPose(u,'atk',1300);await wait(250);
+ const parts=[];
+ for(const t of targets){
+  if(s.dmg&&Math.random()<t.ev){setPose(t,'dodge',1100);float(t,'회피','#9cf');parts.push(`${t.name} 회피`);continue}
+  if(s.dmg){setPose(t,'hit',1100);const d=R(...s.dmg)+u.bonus;t.hp-=d;t.flash=performance.now();float(t,'-'+d,'#ff6b6b');parts.push(`${t.name} -${d}`);
+   if(s.stun&&t.hp>0&&Math.random()<s.stun){t.stun=true;float(t,'💫','#fff');parts.push(`${t.name} 기절`)}
+   if(t.hp<=0){t.dead=true;parts.push(`${t.name} 쓰러짐!`)}}
+  if(s.heal){const h=R(...s.heal);t.hp=Math.min(t.max,t.hp+h);float(t,'+'+h,'#7dff8a');parts.push(`${t.name} +${h}`)}
+  if(s.taunt){u.taunt=s.taunt;parts.push('적의 시선을 끈다')}
+ }
+ log(`${u.name}: ${s.n} → ${parts.join(', ')}`,col);
+ await wait(1000);
+ focus=null;await wait(350);
+ for(const arr of[H,E])for(let i=arr.length-1;i>=0;i--)if(arr[i].hp<=0)corpses.push({u:arr.splice(i,1)[0],born:performance.now()});
+}
+
+async function battle(){
+ phase='battle';go.disabled=true;sel=null;info.textContent=`${wave}번째 전투 진행 중`;
+ let round=0;
+ while(H.length&&E.length){
+  round++;
+  const order=[...H,...E].map(u=>({u,i:u.spd+Math.random()*3})).sort((a,b)=>b.i-a.i).map(o=>o.u);
+  for(const u of order){if(!H.length||!E.length)break;if(u.hp>0)await turn(u)}
+ }
+ active=null;
+ if(H.length){
+  H.forEach(h=>h.hp=Math.min(h.max,h.hp+Math.ceil(h.max*.25)));
+  log(`승리! (${round}라운드) 야영: 생존자 체력 25% 회복`,'#7dff8a');nextWave();
+ }else{
+  phase='end';go.textContent='처음부터';go.disabled=false;info.textContent=`패배 · ${wave}번째 전투에서 전멸`;log('전멸...','#ff6b6b');
+ }
+}
+go.onclick=()=>phase=='setup'?battle():newRun();
+const pb=document.getElementById('pause'),togglePause=()=>{paused=!paused;pb.textContent=paused?'계속 (Space)':'일시정지 (Space)'};
+pb.onclick=togglePause;addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();togglePause()}});
+document.getElementById('spd').onclick=e=>{speed=speed>=4?1:speed*2;e.target.textContent=`속도 x${speed}`};
+cv.onclick=e=>{
+ if(phase!='setup')return;
+ const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*cv.width/r.width,my=(e.clientY-r.top)*cv.height/r.height;
+ const h=H.find(u=>Math.abs(u.x-mx)<40&&my>190&&my<370);
+ if(!h){sel=null;return}
+ if(sel&&sel!==h){const a=H.indexOf(sel),b=H.indexOf(h);[H[a],H[b]]=[H[b],H[a]];sel=null}
+ else sel=sel===h?null:h;
+};
+
+function drawSpr(u,x,pose,flash,now){
+ const im=IMG[u.spr];if(!im.complete||!im.width)return;
+ const fw=im.width/5,fh=im.height,f=u.pose[POSE[pose]],breathe=pose=='idle'?1+Math.sin(now/500+u.max)*.012:1;
+ g.save();g.translate(Math.round(x),318);if(u.side=='e')g.scale(-1,1);g.scale(1,breathe);
+ g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);
+ if(flash){g.globalCompositeOperation='lighter';g.globalAlpha=.6;g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh)}
+ g.restore();
+}
+function draw(now){
+ // 카메라: 행동 중이면 관여한 유닛들 가운데로 당겨짐(다키스트 던전식 클로즈업)
+ const tz=focus?1.3:1,tcx=focus?focus.reduce((a,u)=>a+u.x,0)/focus.length:480;
+ cam.z+=(tz-cam.z)*.1;cam.x+=(tcx-cam.x)*.1;const dim=(cam.z-1)/.3;
+ g.save();g.translate(480,300);g.scale(cam.z,cam.z);g.translate(-cam.x,-300);
+ const sky=g.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#0c0d12');sky.addColorStop(1,'#2a2c33');
+ g.fillStyle=sky;g.fillRect(-500,-300,1960,600);
+ g.fillStyle='rgba(200,205,215,.12)';g.beginPath();g.arc(780,80,34,0,7);g.fill();
+ g.fillStyle='#15161a';for(let i=-6;i<20;i++){const bx=i*73+((i*37+400)%29);g.fillRect(bx,170+((i*53+600)%60),6,130)}
+ g.fillStyle='#1c1b1d';g.fillRect(-500,300,1960,300);
+ const fog=g.createLinearGradient(0,250,0,330);fog.addColorStop(0,'rgba(120,125,135,0)');fog.addColorStop(1,'rgba(120,125,135,.18)');
+ g.fillStyle=fog;g.fillRect(-500,250,1960,80);
+ corpses=corpses.filter(c=>now-c.born<1500);
+ for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
+ if(dim>.01){g.fillStyle=`rgba(0,0,0,${.6*dim})`;g.fillRect(-500,-300,1960,900)}
+ g.textAlign='center';
+ for(const u of[...H,...E]){
+  u.x+=(tx(u)-u.x)*.15;
+  const inF=focus&&focus.includes(u);
+  u.fx+=((inF?(tcx-u.x)*.3:0)-u.fx)*.1; // 관여한 유닛은 가운데로 조금 다가섬
+  g.globalAlpha=focus&&!inF?.3:1;
+  const dir=u.side=='h'?1:-1,lp=(now-u.lunge)/(300/speed),ox=lp>=0&&lp<1?Math.sin(lp*Math.PI)*45*dir:0,x=u.x+u.fx+ox;
+  g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(u.x,318,26,6,0,0,7);g.fill();
+  if(u.taunt||u===sel){g.strokeStyle=u===sel?'#ffd36b':'#6ab0ff';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,30,8,0,0,7);g.stroke()}
+  drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:'idle',now-u.flash<120,now);
+  if(u.stun){g.font='18px "Segoe UI Emoji"';g.fillText('💫',x,318-IMG[u.spr].height-4)}
+  if(u===active){g.fillStyle='#ffd36b';g.beginPath();const ty=318-IMG[u.spr].height-14;g.moveTo(x-8,ty);g.lineTo(x+8,ty);g.lineTo(x,ty+10);g.fill()}
+  g.fillStyle='#000';g.fillRect(u.x-30,330,60,7);
+  g.fillStyle=u.side=='h'?'#5fd36b':'#d35f5f';g.fillRect(u.x-30,330,60*Math.max(0,u.hp)/u.max,7);
+  g.fillStyle='#ddd';g.font='13px "Malgun Gothic"';g.fillText(`${u.name} ${Math.max(0,u.hp)}/${u.max}`,u.x,354);
+  g.fillStyle='#777';g.font='11px "Malgun Gothic"';
+  g.fillText(`${(u.side=='h'?H:E).indexOf(u)+1}번`,u.x,368);
+  g.globalAlpha=1;
+ }
+ floats=floats.filter(f=>now-f.born<1600/speed);
+ for(const f of floats){const k=(now-f.born)/(1600/speed);g.globalAlpha=Math.min(1,(1-k)*2);g.fillStyle=f.c;g.font='bold 20px "Malgun Gothic"';g.fillText(f.t,f.x,f.y-k*30);g.globalAlpha=1}
+ g.restore();
+ if(banner&&now-banner.born<1800/speed){const k=(now-banner.born)/(1800/speed);g.globalAlpha=Math.min(1,(1-k)*3,k*8);
+  g.fillStyle='rgba(0,0,0,.7)';g.fillRect(0,24,960,44);g.fillStyle='#e8dcc0';g.font='bold 22px "Malgun Gothic"';g.textAlign='center';g.fillText(banner.t,480,54);g.globalAlpha=1}
+ if(paused){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,960,440);g.fillStyle='#fff';g.font='bold 28px "Malgun Gothic"';g.textAlign='center';g.fillText('일시정지',480,200)}
+ if(phase=='setup'){
+  g.textAlign='left';g.font='13px "Malgun Gothic"';
+  const u=sel||null;
+  if(u){
+   g.fillStyle='#ffd36b';g.fillText(`${u.name} · 속도 ${u.spd}`,20,392);
+   u.skills.forEach((s,i)=>{g.fillStyle='#ccc';
+    g.fillText(`· ${s.n}: ${s.from.map(p=>p+1).join('·')}번 자리에서 사용${s.to?` → 적 ${s.to.map(p=>p+1).join('·')}번`:''}  (${s.desc})`,20,410+i*18)});
+  }else{g.fillStyle='#888';g.fillText('아군을 클릭하면 스킬과 쓸 수 있는 자리가 보임. 자리가 안 맞으면 전투 중에 알아서 이동하느라 한 턴을 버림.',20,400)}
+ }
+ requestAnimationFrame(draw);
+}
+newRun();requestAnimationFrame(draw);
+</script>
+</html>

@@ -1,0 +1,60 @@
+# GPT 시트(투명 배경, 가로 5포즈: 대기/공격/피격/회피/쓰러짐)를 게임용 스트립으로.
+# 사용: python -I tools/slice_sheets.py <원본폴더> <출력폴더>
+# 덩어리(연결 영역)별로 나눈 뒤 큰 덩어리 5개를 몸으로 보고, 떨어진 조각은 가까운 몸에 붙인다.
+import sys, glob, os
+from collections import deque
+import numpy as np
+from PIL import Image
+SRC, DST = sys.argv[1], sys.argv[2]
+SCALE, STEP = 4, 2           # 결과 1/4 축소, 라벨링은 1/2 해상도
+os.makedirs(DST, exist_ok=True)
+
+def label(m):
+    h, w = m.shape; lab = np.zeros((h, w), int); n = 0
+    for y, x in zip(*np.nonzero(m)):
+        if lab[y, x]: continue
+        n += 1; lab[y, x] = n; q = deque([(y, x)])
+        while q:
+            cy, cx = q.popleft()
+            for ny in (cy-1, cy, cy+1):
+                for nx in (cx-1, cx, cx+1):
+                    if 0 <= ny < h and 0 <= nx < w and m[ny, nx] and not lab[ny, nx]:
+                        lab[ny, nx] = n; q.append((ny, nx))
+    return lab, n
+
+for f in sorted(glob.glob(os.path.join(SRC, '*.png'))):
+    name = os.path.splitext(os.path.basename(f))[0].lower().replace(' ', '_')
+    im = Image.open(f).convert('RGBA'); A = np.array(im)[:, :, 3]
+    small = A[::STEP, ::STEP] > 40
+    lab, n = label(small)
+    areas = np.bincount(lab.ravel())[1:]
+    order = np.argsort(-areas)
+    bodies = [i + 1 for i in order[:5]]
+    if len(bodies) < 5 or areas[order[4]] < areas[order[0]] * 0.08:
+        print(name, '!! 몸 5개를 못 찾음, 건너뜀'); continue
+    cx = {b: np.nonzero(lab == b)[1].mean() for b in bodies}
+    bodies.sort(key=lambda b: cx[b])
+    owner = np.zeros(n + 1, int)
+    for k, b in enumerate(bodies): owner[b] = k + 1
+    for i in range(1, n + 1):             # 조각 → x 중심이 가장 가까운 몸
+        if not owner[i]:
+            x = np.nonzero(lab == i)[1].mean()
+            owner[i] = min(range(5), key=lambda k: abs(cx[bodies[k]] - x)) + 1
+    frame_of = owner[lab].repeat(STEP, 0).repeat(STEP, 1)[:A.shape[0], :A.shape[1]]
+    rgba = np.array(im); frames = []
+    for k in range(1, 6):
+        sel = (frame_of == k) & (A > 0)
+        ys, xs = np.nonzero(sel)
+        crop = rgba[ys.min():ys.max()+1, xs.min():xs.max()+1].copy()
+        crop[~sel[ys.min():ys.max()+1, xs.min():xs.max()+1]] = 0
+        ax = int(np.median(xs)) - xs.min()   # 몸통 기준점(가는 무기 영향 적음)
+        frames.append((crop, ax))
+    half = max(max(ax, c.shape[1] - ax) for c, ax in frames)
+    ch = max(c.shape[0] for c, _ in frames); cw = half * 2
+    strip = np.zeros((ch, cw * 5, 4), np.uint8)
+    for i, (c, ax) in enumerate(frames):  # 발바닥 기준, 기준점을 칸 가운데로
+        x0 = i * cw + half - ax; y0 = ch - c.shape[0]
+        strip[y0:y0+c.shape[0], x0:x0+c.shape[1]] = c
+    out = Image.fromarray(strip).resize((cw * 5 // SCALE, ch // SCALE), Image.BOX)
+    out.save(os.path.join(DST, name + '.png'))
+    print(name, 'ok', out.size)
