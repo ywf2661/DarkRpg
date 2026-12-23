@@ -17,7 +17,7 @@ select{font-size:13px;background:#222;color:#ddd;border:1px solid #444;padding:2
 #log{width:960px;height:110px;overflow:auto;font-size:13px;background:#0b0b0b;padding:6px;box-sizing:border-box;line-height:1.5}
 </style>
 <canvas id=c width=960 height=440></canvas>
-<div id=ui><button id=go>전투 시작</button><button id=spd>속도 x1</button><button id=pause>일시정지 (Space)</button><span id=info></span></div>
+<div id=ui><button id=go>전투 시작</button><button id=spd>속도 x1</button><button id=pause>일시정지 (Space)</button><button id=restart>원정 포기</button><span id=info></span></div>
 <div id=prep></div>
 <div id=log></div>
 <script>
@@ -124,6 +124,7 @@ function newRun(){
  log('── 원정 시작 · 망자의 군주를 쓰러뜨려라 ──','#ffd36b');toMap();
 }
 function toMap(){offers=[];phase='map';E=[];go.style.display='none';info.textContent='빛나는 칸 중 다음 갈 곳을 고르세요 · 아래에서 언제든 정비';renderPrep()}
+function setup(msg){phase='setup';go.style.display='';go.textContent='전투 시작';go.disabled=false;info.textContent=msg;renderPrep()}
 function camp(msg){phase='camp';E=[];go.style.display='';go.textContent='지도로';go.disabled=false;info.textContent=msg;renderPrep()}
 function enterNode(n){
  map.cur=n;map.visited.push(n.id);nodeType=n.type;corpses=[];
@@ -135,9 +136,7 @@ function enterNode(n){
   offers=[0,1].map(()=>{const k=pick(Object.keys(HEROES));return mk({...HEROES[k],key:k,name:`${HEROES[k].name} ${pick(NAMES)}`},'h')});
   log('🤝 떠돌이 둘이 동행을 청한다','#ffd36b');return camp('동료로 맞이할 사람을 고르세요 · 자리가 차 있으면 선택한 동료와 교체');
  }
- E=genEnemies(n.type,n.r);phase='setup';go.style.display='';go.textContent='전투 시작';go.disabled=false;
- info.textContent=`${NODE[n.type].t} · 적 진형을 보고 배치·규칙·장비를 정비하세요`;
- log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');renderPrep();
+ E=genEnemies(n.type,n.r);log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');setup(`${NODE[n.type].t} · 적 진형을 보고 배치·규칙·장비를 정비하세요`);
 }
 function genEnemies(type,row){
  const pool=['sk','sp','ar','nc',...(row>=1?['hk']:[])];
@@ -145,7 +144,7 @@ function genEnemies(type,row){
  if(type=='elite'&&!keys.includes('hk'))keys[1]='hk';
  if(type=='boss')keys=['sk','hk','hk','nc'];
  const mult=(1+.12*row)*(type=='elite'?1.3:type=='boss'?1.6:1),bonus=Math.floor(row/3)+(type=='combat'?0:1);
- const e=keys.map(k=>FOES[k]).sort((a,b)=>a.pref-b.pref).map(d=>mk(d,'e',mult,bonus));
+ const e=keys.map(k=>({...FOES[k],fkey:k})).sort((a,b)=>a.pref-b.pref).map(d=>mk(d,'e',mult,bonus));
  if(type=='boss'){e[3].name='망자의 군주';e[3].hp=e[3].max=60}
  return e;
 }
@@ -243,11 +242,36 @@ async function battle(){
  toMap();
 }
 
+// ── 저장: 전투 밖에서 상태가 바뀔 때마다(renderPrep) localStorage에 기록. 전투 도중은 저장 안 함 ──
+// ponytail: 전투 중 새로고침하면 전투 직전 상태로 돌아감(재도전 가능). 막으려면 전투 시작 때 결과를 미리 굴려 저장해야 함
+const SAVE='darkrpg-save-v1';
+const packU=u=>({key:u.key,fkey:u.fkey,name:u.name,hp:u.hp,max:u.max,bonus:u.bonus,gear:u.gear,rules:u.rules,inj:u.inj});
+const unpackU=(o,side)=>Object.assign(mk({...(side=='h'?HEROES[o.key]:FOES[o.fkey]),key:o.key,fkey:o.fkey,name:o.name},side),
+ {hp:o.hp,max:o.max,bonus:o.bonus||0,gear:o.gear,rules:o.rules,inj:o.inj});
+function save(){
+ if(phase=='end'){localStorage.removeItem(SAVE);return}
+ if(phase=='battle')return;
+ localStorage.setItem(SAVE,JSON.stringify({phase,msg:info.textContent,nodeType,inv,bag,
+  H:H.map(packU),E:E.map(packU),offers:offers.map(packU),sel:H.indexOf(sel),
+  map:{rows:map.rows,cur:map.cur&&map.cur.id,visited:map.visited}}));
+}
+function load(){
+ let d;try{d=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
+ if(!d)return false;
+ H=d.H.map(o=>unpackU(o,'h'));E=d.E.map(o=>unpackU(o,'e'));inv=d.inv;bag=d.bag;nodeType=d.nodeType;
+ const byId={};d.map.rows.flat().forEach(n=>byId[n.id]=n);
+ map={rows:d.map.rows,byId,cur:d.map.cur?byId[d.map.cur]:null,visited:d.map.visited};
+ sel=H[d.sel]||H[0];log('── 저장된 원정을 이어서 합니다 ──','#ffd36b');
+ if(d.phase=='setup')setup(d.msg);else if(d.phase=='camp'){camp(d.msg);offers=d.offers.map(o=>unpackU(o,'h'));renderPrep()}else toMap();
+ return true;
+}
+
 // ── 정비 패널(전투 중이 아니면 언제나) ──
 function equip(u,k){u.gear=k;const hp=gs(u,'hp');u.max+=hp;u.hp+=hp}
 function unequip(u){const hp=gs(u,'hp');bag.push(u.gear);u.gear=null;u.max-=hp;u.hp=Math.max(1,Math.min(u.hp,u.max))}
 const opt=(v,cur,label)=>`<option value="${v}" ${v==cur?'selected':''}>${label}</option>`;
 function renderPrep(){
+ save();
  if(phase=='battle'||phase=='end'){prepEl.style.display='none';return}
  prepEl.style.display='block';
  if(!H.includes(sel))sel=H[0];
@@ -296,6 +320,7 @@ prepEl.onclick=e=>{
 prepEl.onchange=e=>{const t=e.target,d=t.dataset,r=sel.rules;
  if(d.rc)r[+d.rc].c=t.value;if(d.rs)r[+d.rs].s=t.value;if(d.rp)r[+d.rp].p=t.value;renderPrep()};
 
+$('restart').onclick=()=>{if(phase!='battle'&&confirm('지금 원정을 포기하고 새로 시작할까요?')){localStorage.removeItem(SAVE);newRun()}};
 go.onclick=()=>phase=='setup'?battle():phase=='camp'?toMap():phase=='end'?newRun():0;
 const pb=$('pause'),togglePause=()=>{paused=!paused;pb.textContent=paused?'계속 (Space)':'일시정지 (Space)'};
 pb.onclick=togglePause;addEventListener('keydown',e=>{if(e.code=='Space'&&e.target.tagName!='SELECT'){e.preventDefault();togglePause()}});
@@ -382,6 +407,6 @@ function draw(now){
  if(paused){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,960,440);g.fillStyle='#fff';g.font='bold 28px "Malgun Gothic"';g.textAlign='center';g.fillText('일시정지',480,200)}
  requestAnimationFrame(draw);
 }
-newRun();requestAnimationFrame(draw);
+if(!load())newRun();requestAnimationFrame(draw);
 </script>
 </html>
