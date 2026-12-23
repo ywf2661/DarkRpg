@@ -3,14 +3,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="apple-mobile-web-app-title" content="DarkRpg">
 <!-- ponytail: 맛보기(spike). 한 파일. 재미가 확인되면 파일을 나눈다. -->
 <style>
 /* 한 화면 구성(가로 모드 휴대폰 기준, PC도 동일): 무대가 화면에 맞춰 늘고, 버튼·정비·기록은 무대 위에 겹쳐 뜸 */
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{display:flex;align-items:center;justify-content:center;color:#ddd;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif}
-#stage{position:relative;width:min(100vw,calc(100dvh*960/440));height:min(100dvh,calc(100vw*440/960))}
-canvas{width:100%;height:100%;display:block;cursor:pointer}
+#stage{--w:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));--h:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));position:relative;width:min(var(--w),calc(var(--h)*960/440));height:min(var(--h),calc(var(--w)*440/960))}
+canvas{width:100%;height:100%;display:block;cursor:pointer;-webkit-touch-callout:none}
 #bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;align-items:center;padding:6px max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left));background:linear-gradient(transparent,rgba(0,0,0,.8));box-sizing:border-box}
 button{font:inherit;font-size:14px;padding:6px 10px;min-height:34px;background:#2a2830;color:#e8dcc0;border:1px solid #4a4752;border-radius:6px;cursor:pointer}
 button:disabled{opacity:.4}
@@ -433,6 +433,7 @@ function draw(now){
  if(paused){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,960,440);g.fillStyle='#fff';g.font='bold 28px "Malgun Gothic"';g.textAlign='center';g.fillText('일시정지',480,200)}
  requestAnimationFrame(draw);
 }
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 if(!load())newRun();requestAnimationFrame(draw);
 </script>
 </html>
