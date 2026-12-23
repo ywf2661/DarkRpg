@@ -51,6 +51,7 @@ const COND={
  backHurt:{t:'뒷줄(3·4번) 아군이 다쳤으면',f:(u,m)=>m.slice(2).some(a=>a.hp/a.max<=.7)},
  allyDying:{t:'빈사인 아군이 있으면',f:(u,m)=>m.some(a=>a.dying)},
  allyStun:{t:'기절한 아군이 있으면',f:(u,m)=>m.some(a=>a.stun)},
+ nbNoBuff:{t:'바로 옆 아군이 고양 상태가 아니면',f:(u,m)=>nbrs(u,m).some(a=>!a.buff)},
  offPos:{t:'내가 제자리를 벗어났으면',f:(u,m)=>!mainSkill(u).from.includes(m.indexOf(u))},
  foeHook:{t:'적에 갈고리병이 있으면',f:(u,m,e)=>e.some(x=>x.hook)},
  foeLow:{t:'체력 30% 이하인 적이 있으면',f:(u,m,e)=>e.some(x=>x.hp/x.max<=.3)},
@@ -70,6 +71,15 @@ const HEROES={
   {n:'조준 사격',from:[2,3],to:[0,1,2,3],dmg:[4,8],desc:'아무 적에게 4~8'},
   {n:'단검',from:[0,1],to:[0],dmg:[2,4],desc:'앞줄에서 2~4'}],
   rules:[{c:'always',s:'조준 사격',p:'low'},{c:'always',s:'move'}]},
+ // ponytail: 전용 그림이 나오기 전까지 기존 그림에 색을 입혀 씀(tint)
+ oath:{name:'피의 맹세자',spr:'knight',tint:'sepia(.8) hue-rotate(-25deg) saturate(2.4) brightness(.85)',pose:[0,1,2,3,4],ev:.05,hp:26,spd:3,main:0,skills:[
+  {n:'피의 일격',from:[0,1],to:[0,1],dmg:[4,6],rage:true,desc:'잃은 체력이 많을수록 강해짐(최대 +6), 빈사면 피해 2배'},
+  {n:'갈증',from:[0,1],to:[0],dmg:[3,5],rage:true,drain:.5,desc:'준 피해의 절반만큼 회복'}],
+  rules:[{c:'selfLow50',s:'갈증',p:'low'},{c:'always',s:'피의 일격',p:'low'}]},
+ bugler:{name:'나팔수',spr:'archer',tint:'sepia(.9) hue-rotate(5deg) saturate(1.8) brightness(1.05)',pose:[0,2,3,1,4],ev:.10,hp:20,spd:4,main:0,skills:[
+  {n:'진군 나팔',from:[1,2],aura:true,desc:'바로 양옆 아군 2턴간 피해+2·속도+2'},
+  {n:'경적',from:[1,2,3],to:[0,1],dmg:[1,3],stun:.15,desc:'적 1·2번에게 1~3, 15% 기절'}],
+  rules:[{c:'nbNoBuff',s:'진군 나팔'},{c:'always',s:'경적'}]},
  priest:{name:'사제',spr:'priest',pose:[0,2,1,3,4],ev:.10,hp:20,spd:3,main:0,skills:[
   {n:'치유',from:[2,3],heal:[6,9],desc:'체력 비율이 가장 낮은 아군 6~9 회복'},
   {n:'정화',from:[1,2,3],cleanse:true,desc:'기절한 아군을 깨우고 3 회복'},
@@ -104,7 +114,11 @@ const setPose=(u,p,ms)=>{u.pose_=p;u.poseUntil=performance.now()+ms/speed};
 
 let H,E=[],phase,speed=1,sel=null,active=null,floats=[],paused=false,corpses=[];
 let map,inv,bag,nodeType,offers=[];
-const NAMES=['마렌','엘라','오스릭','브란','세실','토르빈','이사','롤랑','헤다','카일'];
+const NAMES=['오스릭','마렌','엘라','브란','세실','토르빈','이사','롤랑','헤다','카일','알도','베른','시그','네아','루벤','에다','가렛','미라','테스','호른','일바','다미안','렌','한스','요한','아그네스','콘라드','리브'];
+const START=['knight','spear','archer','priest'];
+const nbrs=(u,m)=>{const i=m.indexOf(u);return[m[i-1],m[i+1]].filter(Boolean)};
+const newName=()=>pick(NAMES.filter(n=>!(H||[]).some(h=>h.name==n)&&!offers.some(h=>h.name==n)));
+const hero=(k,name=newName())=>mk({...HEROES[k],key:k,cls:HEROES[k].name,name},'h');
 // 연출: focus = 지금 행동에 관여한 유닛들(카메라가 당겨지고 나머지는 어두워짐), banner = 상단 스킬명
 let focus=null,banner=null,cam={x:480,z:1};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -137,7 +151,7 @@ function genMap(){
 const avail=()=>map.cur?map.cur.conn.map(id=>map.byId[id]):map.rows[0];
 
 function newRun(){
- H=Object.keys(HEROES).map(k=>mk({...HEROES[k],key:k},'h'));
+ H=[];H=START.map(k=>{const h=hero(k);H.push(h);return h});
  inv={potion:1,bandage:2};bag=['cloak'];corpses=[];logEl.innerHTML='';map=genMap();sel=H[0];
  log('── 원정 시작 · 망자의 군주를 쓰러뜨려라 ──','#ffd36b');toMap();
 }
@@ -151,7 +165,7 @@ function enterNode(n){
  if(n.type=='treasure'){const k=pick(Object.keys(GEAR)),it=pick(Object.keys(ITEMS));bag.push(k);inv[it]++;
   log(`🎁 보물: ${GEAR[k].n}, ${ITEMS[it].n} 획득`,'#ffd36b');return camp('보물을 챙겼다 · 정비하고 출발하세요')}
  if(n.type=='recruit'){
-  offers=[0,1].map(()=>{const k=pick(Object.keys(HEROES));return mk({...HEROES[k],key:k,name:`${HEROES[k].name} ${pick(NAMES)}`},'h')});
+  offers=[];for(let i=0;i<2;i++)offers.push(hero(pick(Object.keys(HEROES))));
   log('🤝 떠돌이 둘이 동행을 청한다','#ffd36b');return camp('동료로 맞이할 사람을 고르세요 · 자리가 차 있으면 선택한 동료와 교체');
  }
  E=genEnemies(n.type,n.r);log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');setup(`${NODE[n.type].t} · 적 진형을 보고 [정비]에서 배치·규칙·장비를 조정`);
@@ -174,6 +188,7 @@ function useSkill(u,s,mine,foes,pk){
  if(s.self)return{s,targets:[u]};
  if(s.heal)return{s,targets:[mine.reduce((a,b)=>a.hp/a.max<=b.hp/b.max?a:b)]};
  if(s.cleanse){const t=mine.find(a=>a.stun);return t?{s,targets:[t]}:null}
+ if(s.aura){const t=nbrs(u,mine);return t.length?{s,targets:t}:null}
  const c=s.to.map(i=>foes[i]).filter(Boolean);
  if(!c.length)return null;
  if(s.all)return{s,targets:c};
@@ -213,6 +228,7 @@ async function turn(u){
  const mine=u.side=='h'?H:E,foes=u.side=='h'?E:H,col=u.side=='h'?'#9cf':'#f99';
  active=u;await wait(350); // 누구 차례인지 먼저 보여줌
  if(u.taunt)u.taunt--;
+ if(u.buff)u.buff--;
  if(u.stun){u.stun=false;banner={t:`${u.name} — 기절`,born:performance.now()};float(u,'기절','#aaa');log(`${u.name}: 기절해서 행동 못 함`,'#888');await wait(900);return}
  const c=decide(u,mine,foes);
  if(!c||c.move){ // 맞는 규칙이 없으면 제자리 쪽으로 한 칸, 그것도 안 되면 대기
@@ -229,12 +245,17 @@ async function turn(u){
  const parts=[];
  for(const t of targets){
   if(s.dmg&&Math.random()<t.ev+gs(t,'ev')){setPose(t,'dodge',1100);float(t,'회피','#9cf');parts.push(`${t.name} 회피`);continue}
-  if(s.dmg){setPose(t,'hit',1100);t.flash=performance.now();hurt(t,R(...s.dmg)+u.bonus+gs(u,'dmg'),parts);
+  if(s.dmg){setPose(t,'hit',1100);t.flash=performance.now();
+   let d=R(...s.dmg)+u.bonus+gs(u,'dmg')+(u.buff?2:0);
+   if(s.rage){d+=Math.floor((1-u.hp/u.max)*6);if(u.dying)d*=2}
+   hurt(t,d,parts);
+   if(s.drain&&!u.dead)heal(u,Math.ceil(d*s.drain),parts);
    if(s.stun&&!t.dead&&Math.random()<s.stun){t.stun=true;float(t,'💫','#fff');parts.push(`${t.name} 기절`)}
    if(s.pull&&!t.dead)pull(t,s.pull,parts)}
   if(s.heal)heal(t,R(...s.heal)+gs(u,'heal'),parts);
   if(s.cleanse){t.stun=false;float(t,'정화','#cfe');heal(t,3,parts)}
   if(s.taunt){u.taunt=s.taunt;parts.push('적의 시선을 끈다')}
+  if(s.aura){t.buff=3;/* 자기 턴 시작마다 1씩 줄어서 실제로 2턴 동안 효과 */float(t,'고양!','#ffd36b');parts.push(`${t.name} 고양`)}
  }
  log(`${u.name}: ${s.n} → ${parts.join(', ')}`,col);
  await wait(1000);
@@ -246,7 +267,7 @@ async function battle(){
  let round=0;
  while(H.length&&E.length){
   round++;
-  const order=[...H,...E].map(u=>({u,i:u.spd+gs(u,'spd')+Math.random()*3})).sort((a,b)=>b.i-a.i).map(o=>o.u);
+  const order=[...H,...E].map(u=>({u,i:u.spd+gs(u,'spd')+(u.buff?2:0)+Math.random()*3})).sort((a,b)=>b.i-a.i).map(o=>o.u);
   for(const u of order){if(!H.length||!E.length)break;if(!u.dead)await turn(u)}
  }
  active=null;focus=null;
@@ -264,7 +285,7 @@ async function battle(){
 // ponytail: 전투 중 새로고침하면 전투 직전 상태로 돌아감(재도전 가능). 막으려면 전투 시작 때 결과를 미리 굴려 저장해야 함
 const SAVE='darkrpg-save-v1';
 const packU=u=>({key:u.key,fkey:u.fkey,name:u.name,hp:u.hp,max:u.max,bonus:u.bonus,gear:u.gear,rules:u.rules,inj:u.inj});
-const unpackU=(o,side)=>Object.assign(mk({...(side=='h'?HEROES[o.key]:FOES[o.fkey]),key:o.key,fkey:o.fkey,name:o.name},side),
+const unpackU=(o,side)=>Object.assign(side=='h'?hero(o.key,o.name):mk({...FOES[o.fkey],fkey:o.fkey,name:o.name},side),
  {hp:o.hp,max:o.max,bonus:o.bonus||0,gear:o.gear,rules:o.rules,inj:o.inj});
 function save(){
  if(phase=='end'){localStorage.removeItem(SAVE);return}
@@ -294,8 +315,8 @@ function renderPrep(){
  prepBtn.style.display='';
  if(!H.includes(sel))sel=H[0];
  const u=sel;
- const tabs=H.map((h,i)=>`<button data-sel="${i}" style="${h===u?'outline:2px solid #ffd36b':''}">${i+1}번 ${h.name} ${h.hp}/${h.max}${h.inj?' 🩹'+h.inj:''}</button>`).join('');
- const rec=offers.length?`<h3 style="margin-top:0">떠돌이들이 동행을 청한다</h3><div class=row>${offers.map((c,i)=>`<span class=item><b>${c.name}</b> <span class=muted>체력 ${c.max} · ${c.skills.map(s=>s.n).join('/')}</span>
+ const tabs=H.map((h,i)=>`<button data-sel="${i}" style="${h===u?'outline:2px solid #ffd36b':''}">${i+1}번 ${h.name}<span class=muted>(${h.cls})</span> ${h.hp}/${h.max}${h.inj?' 🩹'+h.inj:''}</button>`).join('');
+ const rec=offers.length?`<h3 style="margin-top:0">떠돌이들이 동행을 청한다</h3><div class=row>${offers.map((c,i)=>`<span class=item><b>${c.name}</b> <span class=muted>${c.cls} · 체력 ${c.max} · ${c.skills.map(s=>s.n).join('/')}</span>
    <button data-rec="${i}">${H.length<4?'합류':`${u.name} 대신 합류`}</button></span>`).join('')}</div>`:'';
  const items=Object.keys(ITEMS).map(k=>`<span class=item>${ITEMS[k].n} ×${inv[k]} <span class=muted>+${ITEMS[k].heal}</span><button data-use="${k}" ${inv[k]&&u.hp<u.max?'':'disabled'}>${u.name}에게</button></span>`).join('');
  const gear=bag.map((k,i)=>`<span class=item>${GEAR[k].n} <span class=muted>${GEAR[k].d}</span><button data-eq="${i}">장착</button></span>`).join('')||'<span class=muted>장비 없음</span>';
@@ -309,7 +330,7 @@ function renderPrep(){
  const skills=u.skills.map(s=>`<div class=muted>· <b>${s.n}</b>: ${s.from.map(p=>p+1).join('·')}번 자리에서${s.to?` → 적 ${s.to.map(p=>p+1).join('·')}번`:''} — ${s.desc}</div>`).join('');
  prepEl.innerHTML=`${rec}<div class=row>${tabs}</div>
  <div>
-  <div><h3>${u.name}${u.inj?` · 🩹부상 ${u.inj}회`:''} · 속도 ${u.spd+gs(u,'spd')} · 회피 ${Math.round((u.ev+gs(u,'ev'))*100)}%</h3>
+  <div><h3>${u.name} <span class=muted>${u.cls}</span>${u.inj?` · 🩹부상 ${u.inj}회`:''} · 속도 ${u.spd+gs(u,'spd')} · 회피 ${Math.round((u.ev+gs(u,'ev'))*100)}%</h3>
    <div class=row>자리: <button data-mv="1">◀ 뒤로</button><button data-mv="-1">앞으로 ▶</button></div>
    <div class=row>장비: ${cur}</div>
    <h3>가방</h3><div>${items}</div><div style="margin-top:4px">${gear}</div>
@@ -361,6 +382,7 @@ function drawSpr(u,x,pose,flash,now){
  const im=IMG[u.spr];if(!im.complete||!im.width)return;
  const fw=im.width/5,fh=im.height,f=u.pose[POSE[pose]],breathe=pose=='idle'?1+Math.sin(now/500+u.max)*.012:1;
  g.save();g.translate(Math.round(x),318);if(u.side=='e')g.scale(-1,1);g.scale(1,breathe);
+ if(u.tint)g.filter=u.tint;
  if(u.dying&&!u.dead)g.filter='grayscale(.7) brightness(.75)';
  g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);
  if(flash){g.globalCompositeOperation='lighter';g.globalAlpha=.6;g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh)}
@@ -413,12 +435,13 @@ function drawBattle(now){
   const top=318-IMG[u.spr].height;
   if(u.stun){g.font='18px "Segoe UI Emoji"';g.fillText('💫',x,top-4)}
   if(u.dying){g.font='16px "Segoe UI Emoji"';g.fillText('☠️',x+22,top+8)}
+  if(u.buff){g.fillStyle='#ffd36b';g.font='bold 16px "Malgun Gothic"';g.fillText('♪',x-24,top+10)}
   if(u===active){g.fillStyle='#ffd36b';g.beginPath();g.moveTo(x-8,top-14);g.lineTo(x+8,top-14);g.lineTo(x,top-4);g.fill()}
   g.fillStyle='#000';g.fillRect(u.x-30,330,60,7);
   g.fillStyle=u.side=='h'?'#5fd36b':'#d35f5f';g.fillRect(u.x-30,330,60*Math.max(0,u.hp)/u.max,7);
   if(u.dying){g.fillStyle=`rgba(200,30,30,${.5+.4*Math.sin(now/180)})`;g.fillRect(u.x-30,330,60,7)}
   g.fillStyle=u.hook?'#ffb347':'#ddd';g.font='13px "Malgun Gothic"';g.fillText(u.name,u.x,354);
-  g.fillStyle='#777';g.font='11px "Malgun Gothic"';g.fillText(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,u.x,368);if(u.gear)g.fillText(GEAR[u.gear].n,u.x,382);
+  g.fillStyle='#777';g.font='11px "Malgun Gothic"';g.fillText(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,u.x,368);if(u.cls){g.fillStyle='#9a8f78';g.fillText(u.cls,u.x,381)}
   g.globalAlpha=1;
  }
  floats=floats.filter(f=>now-f.born<1600/speed);
