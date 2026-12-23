@@ -84,6 +84,11 @@ const HEROES={
   {n:'정화',from:[1,2,3],cleanse:true,desc:'기절한 아군을 깨우고 3 회복'},
   {n:'성광',fx:'holy',from:[1,2,3],to:[0,1],dmg:[2,4],desc:'적 1·2번에게 2~4'}],
   rules:[{c:'allyDying',s:'치유'},{c:'allyLow50',s:'치유'},{c:'allyStun',s:'정화'},{c:'always',s:'성광'}]},
+ // coin: 앞면 피해 배수(뒷면이면 꽝), recoil: 뒷면일 때 자신이 입는 피해. 그림이 오기 전까지 궁수에 색만 입혀 씀
+ gambler:{name:'도박사',spr:'archer',tint:'sepia(.7) hue-rotate(-25deg) saturate(2)',pose:[0,2,3,1,4],ev:.15,hp:18,spd:5,main:0,skills:[
+  {n:'동전 던지기',fx:'coin',from:[1,2,3],to:[0,1,2],dmg:[3,5],coin:2,stun:.25,desc:'3~5 피해. 앞면이면 2배에 25% 기절, 뒷면이면 꽝'},
+  {n:'올인',from:[0,1],to:[0],dmg:[6,9],coin:3,recoil:3,desc:'6~9 피해. 앞면이면 3배, 뒷면이면 꽝이고 자신이 3 피해'}],
+  rules:[{c:'foeLow',s:'올인',p:'low'},{c:'always',s:'동전 던지기',p:'rand'},{c:'always',s:'move'},{c:'always',s:'올인',p:'low'}]},
 };
 const FOES={
  sk:{name:'해골전사',spr:'skeleton_warrior',pose:[0,2,1,3,4],ev:.05,hp:20,spd:2,pref:0,skills:[{n:'베기',from:[0,1],to:[0,1],dmg:[4,7]}]},
@@ -143,6 +148,8 @@ const PERKS={
  blast:{c:'bugler',n:'귀청 찢기',d:'경적 기절 15→40%',f:u=>Object.assign(skl(u,'경적'),{stun:.4,desc:'적 1·2번에게 1~3, 40% 기절'})},
  mercy:{c:'priest',n:'자비',d:'치유량 +3',f:u=>Object.assign(skl(u,'치유'),{heal:[9,12],desc:'체력 비율이 가장 낮은 아군 9~12 회복'})},
  judge:{c:'priest',n:'심판',d:'성광 피해 +2',f:u=>Object.assign(skl(u,'성광'),{dmg:[4,6],desc:'적 1·2번에게 4~6'})},
+ cheat:{c:'gambler',n:'사기꾼',d:'뒷면이 나오면 한 번 더 던짐',f:u=>{u.cheat=true}},
+ jackpot:{c:'gambler',n:'대박',d:'앞면 피해 배수 +1 (동전 던지기 3배, 올인 4배)',f:u=>u.skills.forEach(s=>{s.desc=s.desc.replace(s.coin+'배',s.coin+1+'배');s.coin++})},
 };
 const GEN=['hp','dmg','ev','spd'];
 function rollOpts(u){if(!u.pend||u.opts)return;const own=Object.keys(PERKS).filter(k=>PERKS[k].c==u.key&&!u.perks.includes(k)),a=own.length?pick(own):pick(GEN);u.opts=[a,pick(GEN.filter(k=>k!=a))]}
@@ -267,15 +274,19 @@ const SFX={
  chain:()=>{for(let i=0;i<5;i++)tone(1300+i*110,.05,'square',.05,0,i*.045)},
  taunt:()=>tone(150,.32,'square',.14,.75),
  dying:()=>tone(240,.7,'triangle',.18,.45),
+ coin:()=>{tone(2100,.12,'triangle',.12,1.3);tone(3150,.3,'sine',.07,0,.05)},
+ heads:()=>[1318,1760,2637].forEach((f,i)=>tone(f,.45,'triangle',.1,0,i*.06)),
+ tails:()=>{tone(130,.35,'triangle',.28,.5);noise(.18,400,120,.2,'lowpass')},
 };
 const sfx=k=>{try{playBuf(k)||SFX[k]&&SFX[k]()}catch(e){}};
 const fxKind=s=>s.fx||(s.heal||s.cleanse?'heal':s.aura?'horn':s.self?'taunt':'slash');
-const RANGED={arrow:1,curse:1,holy:1};
+const RANGED={arrow:1,curse:1,holy:1,coin:1};
 // 시전 순간(타격 전) 연출
 function preFx(k,u,targets){
  if(k=='arrow'){sfx('bow');targets.forEach(t=>fxAdd('proj',{shape:'arrow',a:u,t,dur:300}))}
  else if(k=='curse'){sfx('curse');targets.forEach(t=>fxAdd('proj',{shape:'orb',col:'#a46bff',a:u,t,dur:380}))}
  else if(k=='holy'){sfx('holy');targets.forEach(t=>fxAdd('proj',{shape:'orb',col:'#fff3c0',a:u,t,dur:300}))}
+ else if(k=='coin'){sfx('swing');targets.forEach(t=>fxAdd('proj',{shape:'orb',col:'#ffd36b',a:u,t,dur:300}))}
  else if(k=='horn'){sfx('horn');for(let i=0;i<3;i++)fxAdd('ring',{x:ux(u),y:uy(u),col:'#ffd36b',r0:10,r1:90,dur:600,delay:i*120})}
  else if(k=='taunt'){sfx('taunt');fxAdd('ring',{x:ux(u),y:uy(u),col:'#6ab0ff',r0:20,r1:110,dur:500,w:5})}
  else if(k=='hook'){sfx('chain');targets.forEach(t=>fxAdd('chain',{a:u,t,dur:650}))}
@@ -294,6 +305,7 @@ function impactFx(k,u,t,res){
  else if(k=='pierce'||k=='hook')fxAdd('streak',{x1:x-dir*70,x2:x+dir*30,y,dur:180});
  else if(k=='holy')fxAdd('beam',{x,dur:450});
  else if(k=='curse')burst(x,y,'#7d4bc8',14,2,.5);
+ else if(k=='coin')burst(x,y,'#ffd36b',14,3);
  else if(k=='horn')fxAdd('ring',{x,y,col:'#ffd36b',r0:6,r1:40,dur:250});
  burst(x,y,gore(t),Math.min(26,6+d),crit?4.5:3);
  shake=Math.max(shake,Math.min(16,3+d*.7)*(crit?1.6:1));
@@ -316,6 +328,8 @@ function drawFx(now,dt){
    else{const gr=g.createRadialGradient(x,y,0,x,y,14);gr.addColorStop(0,f.col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,14,0,7);g.fill();if(Math.random()<.5)pts.push({x,y,vx:0,vy:0,col:f.col,born:now,life:250,sz:2,nograv:1})}}
   else if(f.type=='chain'){const x0=ux(f.a),y0=uy(f.a),x1=ux(f.t),y1=uy(f.t),reach=Math.min(1,k*2.5),xe=x0+(x1-x0)*reach,ye=y0+(y1-y0)*reach;
    g.globalAlpha=k>.8?(1-k)*5:1;g.strokeStyle='#7a6a58';g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.moveTo(x0,y0);g.lineTo(xe,ye);g.stroke();g.setLineDash([]);g.fillStyle='#8a4a2a';g.beginPath();g.arc(xe,ye,4,0,7);g.fill()}
+  else if(f.type=='coin'){const x=ux(f.u),y=318-IMG[f.u.spr].height-2-Math.sin(k*Math.PI)*55,w=Math.cos(k*Math.PI*7); // 돌면서 솟았다 떨어지는 금화
+   g.fillStyle=w>0?'#ffd36b':'#b8862f';g.strokeStyle='#4a3310';g.lineWidth=1.5;g.beginPath();g.ellipse(x,y,Math.max(1.2,Math.abs(w)*8),8,0,0,7);g.fill();g.stroke()}
   else if(f.type=='ghost'){g.globalAlpha=.45*(1-k);drawSpr(f.u,f.x,'idle',false,now)}
   else if(f.type=='glow'){const x=ux(f.u),y=uy(f.u),gr=g.createRadialGradient(x,y,0,x,y,50);gr.addColorStop(0,`rgba(${f.col},${.5*(1-k)})`);gr.addColorStop(1,`rgba(${f.col},0)`);g.fillStyle=gr;g.fillRect(x-50,y-50,100,100)}
   g.restore()}
@@ -369,6 +383,17 @@ function pull(t,n,parts){
  const arr=t.side=='h'?H:E,i=arr.indexOf(t),j=Math.max(0,i-n);if(j==i)return;
  arr.splice(i,1);arr.splice(j,0,t);float(t,'끌려옴!','#ffb347');parts.push(`${t.name} ${j+1}번 자리로 끌려옴`);
 }
+// 도박사: 행동 1회당 동전 한 번(사기꾼은 뒷면이면 한 번 더). 앞면이면 true
+async function toss(u){
+ for(let left=u.cheat?2:1;;){
+  sfx('coin');fxAdd('coin',{u,dur:650/speed});await wait(650);left--;
+  const x=ux(u),y=318-IMG[u.spr].height;
+  if(Math.random()<.5){sfx('heads');float(u,'앞면!','#ffd36b',true);burst(x,y,'#ffd36b',18,3);await wait(250);return true}
+  sfx('tails');float(u,'꽝','#9a9a9a');for(let i=0;i<10;i++)pts.push({x:x+R(-12,12),y:y+R(-4,8),vx:(Math.random()-.5)*.8,vy:-.4-Math.random()*.8,col:'#77757c',born:T(),life:700,sz:3,nograv:1});
+  await wait(350);if(!left)return false;
+  float(u,'한 번 더!','#ffd36b');await wait(250);
+ }
+}
 async function turn(u){
  const mine=u.side=='h'?H:E,foes=u.side=='h'?E:H,col=u.side=='h'?'#9cf':'#f99';
  active=u;await wait(350); // 누구 차례인지 먼저 보여줌
@@ -387,14 +412,17 @@ async function turn(u){
  focus=[u,...targets.filter(t=>t!==u)];banner={t:`${u.name} — ${s.n}`,born:T()};
  await wait(450);
  const k=fxKind(s),melee=!RANGED[k]&&!s.self&&!s.heal&&!s.cleanse&&!s.aura;
- setPose(u,'atk',1300);if(melee)u.lunge=T();preFx(k,u,targets);
+ const win=!s.coin||await toss(u); // 뒷면이면 회피·치명타 판정 없이 헛손질
+ setPose(u,'atk',1300);if(melee)u.lunge=T();if(win||melee)preFx(k,u,targets);
  await wait(RANGED[k]?380:k=='hook'?300:250);
- const parts=[];
- for(const t of targets){
+ const parts=s.coin?[win?'앞면!':'뒷면, 꽝']:[];
+ if(!win&&s.recoil){const was=u.dying;setPose(u,'hit',1100);u.flash=T();hurt(u,s.recoil,parts);impactFx(k,u,u,{d:s.recoil,dead:u.dead,dying:u.dying&&!was})}
+ for(const t of win?targets:[]){
   if(s.dmg&&Math.random()<t.ev+gs(t,'ev')){setPose(t,'dodge',1100);float(t,'회피','#9cf');impactFx(k,u,t,'dodge');parts.push(`${t.name} 회피`);continue}
   if(s.dmg){setPose(t,'hit',1100);t.flash=T();
    let d=R(...s.dmg)+u.bonus+gs(u,'dmg')+(u.buff?2:0);
    if(s.rage){d+=Math.floor((1-u.hp/u.max)*(s.rageMax||6));if(u.dying)d*=2}
+   if(s.coin)d*=s.coin;
    const crit=Math.random()<.08+(s.crit||0);if(crit)d=Math.ceil(d*1.5);
    const wasDying=t.dying;hurt(t,d,parts,crit);impactFx(k,u,t,{d,crit,dead:t.dead,dying:t.dying&&!wasDying});
    if(s.drain&&!u.dead)fxAdd('proj',{shape:'orb',col:'#c0392b',a:t,t:u,dur:450});
