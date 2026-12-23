@@ -71,12 +71,11 @@ const HEROES={
   {n:'조준 사격',from:[2,3],to:[0,1,2,3],dmg:[4,8],desc:'아무 적에게 4~8'},
   {n:'단검',from:[0,1],to:[0],dmg:[2,4],desc:'앞줄에서 2~4'}],
   rules:[{c:'always',s:'조준 사격',p:'low'},{c:'always',s:'move'}]},
- // ponytail: 전용 그림이 나오기 전까지 기존 그림에 색을 입혀 씀(tint)
- oath:{name:'피의 맹세자',spr:'knight',tint:'sepia(.8) hue-rotate(-25deg) saturate(2.4) brightness(.85)',pose:[0,1,2,3,4],ev:.05,hp:26,spd:3,main:0,skills:[
+ oath:{name:'피의 맹세자',spr:'blood_oath',pose:[0,1,2,3,4],ev:.05,hp:26,spd:3,main:0,skills:[
   {n:'피의 일격',from:[0,1],to:[0,1],dmg:[4,6],rage:true,desc:'잃은 체력이 많을수록 강해짐(최대 +6), 빈사면 피해 2배'},
   {n:'갈증',from:[0,1],to:[0],dmg:[3,5],rage:true,drain:.5,desc:'준 피해의 절반만큼 회복'}],
   rules:[{c:'selfLow50',s:'갈증',p:'low'},{c:'always',s:'피의 일격',p:'low'}]},
- bugler:{name:'나팔수',spr:'archer',tint:'sepia(.9) hue-rotate(5deg) saturate(1.8) brightness(1.05)',pose:[0,2,3,1,4],ev:.10,hp:20,spd:4,main:0,skills:[
+ bugler:{name:'나팔수',spr:'bugler',pose:[0,1,2,3,4],ev:.10,hp:20,spd:4,main:0,skills:[
   {n:'진군 나팔',from:[1,2],aura:true,desc:'바로 양옆 아군 2턴간 피해+2·속도+2'},
   {n:'경적',from:[1,2,3],to:[0,1],dmg:[1,3],stun:.15,desc:'적 1·2번에게 1~3, 15% 기절'}],
   rules:[{c:'nbNoBuff',s:'진군 나팔'},{c:'always',s:'경적'}]},
