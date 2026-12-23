@@ -1,0 +1,9 @@
+{
+  "name": "DarkRpg",
+  "short_name": "DarkRpg",
+  "start_url": "./autobattle.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}
