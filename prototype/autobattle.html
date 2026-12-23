@@ -122,7 +122,34 @@ const NAMES=['오스릭','마렌','엘라','브란','세실','토르빈','이사
 const START=['knight','spear','archer','priest'];
 const nbrs=(u,m)=>{const i=m.indexOf(u);return[m[i-1],m[i+1]].filter(Boolean)};
 const newName=()=>pick(NAMES.filter(n=>!(H||[]).some(h=>h.name==n)&&!offers.some(h=>h.name==n)));
-const hero=(k,name=newName())=>mk({...HEROES[k],key:k,cls:HEROES[k].name,name},'h');
+// 스킬은 사람마다 따로 복사(강화가 같은 직업 전체에 번지지 않게)
+const hero=(k,name=newName())=>Object.assign(mk({...HEROES[k],skills:HEROES[k].skills.map(s=>({...s})),key:k,cls:HEROES[k].name,name},'h'),{lv:0,xp:0,perks:[],pend:0,opts:null});
+// ── 성장: 전투에서 살아남으면 경험치(일반 1, 정예 2). 레벨업마다 직업 고유 강화 1개 vs 능력치 1개 중 선택 ──
+const MAXLV=5,need=u=>u.lv+1,skl=(u,n)=>u.skills.find(s=>s.n==n);
+const PERKS={
+ hp:{n:'강인함',d:'최대 체력 +5',f:u=>{u.max+=5;u.hp+=5}},
+ dmg:{n:'단련',d:'모든 공격 피해 +1',f:u=>{u.bonus++}},
+ ev:{n:'날렵함',d:'회피 +5%',f:u=>{u.ev+=.05}},
+ spd:{n:'민첩',d:'속도 +1',f:u=>{u.spd++}},
+ bash:{c:'knight',n:'뇌진탕',d:'방패 강타 기절 25→50%',f:u=>Object.assign(skl(u,'방패 강타'),{stun:.5,desc:'4~7 피해, 50% 기절'})},
+ taunt:{c:'knight',n:'불굴',d:'도발 지속 2→3턴',f:u=>Object.assign(skl(u,'도발'),{taunt:3,desc:'3턴간 적의 공격을 끌어옴'})},
+ pierce:{c:'spear',n:'관통 강화',d:'꿰뚫기 피해 +2',f:u=>Object.assign(skl(u,'꿰뚫기'),{dmg:[5,8],desc:'적 1·2번 동시에 5~8'})},
+ sweep:{c:'spear',n:'회전 베기',d:'휘두르기가 적 1·2번 동시 공격',f:u=>Object.assign(skl(u,'휘두르기'),{all:true,desc:'맨 앞에 섰을 때 적 1·2번 동시에 3~5'})},
+ aim:{c:'archer',n:'명사수',d:'조준 사격 피해 +2',f:u=>Object.assign(skl(u,'조준 사격'),{dmg:[6,10],desc:'아무 적에게 6~10'})},
+ eagle:{c:'archer',n:'급소 노리기',d:'조준 사격 치명타 확률 +25%',f:u=>{const s=skl(u,'조준 사격');s.crit=.25;s.desc+=', 치명타 +25%'}},
+ rage:{c:'oath',n:'끓는 피',d:'피의 일격 분노 보너스 최대 +6→+10',f:u=>Object.assign(skl(u,'피의 일격'),{rageMax:10,desc:'잃은 체력이 많을수록 강해짐(최대 +10), 빈사면 피해 2배'})},
+ drain:{c:'oath',n:'흡혈',d:'갈증 회복량 50→100%',f:u=>Object.assign(skl(u,'갈증'),{drain:1,desc:'준 피해만큼 회복'})},
+ aura:{c:'bugler',n:'긴 숨',d:'진군 나팔 지속 2→3턴',f:u=>Object.assign(skl(u,'진군 나팔'),{dur:4,desc:'바로 양옆 아군 3턴간 피해+2·속도+2'})},
+ blast:{c:'bugler',n:'귀청 찢기',d:'경적 기절 15→40%',f:u=>Object.assign(skl(u,'경적'),{stun:.4,desc:'적 1·2번에게 1~3, 40% 기절'})},
+ mercy:{c:'priest',n:'자비',d:'치유량 +3',f:u=>Object.assign(skl(u,'치유'),{heal:[9,12],desc:'체력 비율이 가장 낮은 아군 9~12 회복'})},
+ judge:{c:'priest',n:'심판',d:'성광 피해 +2',f:u=>Object.assign(skl(u,'성광'),{dmg:[4,6],desc:'적 1·2번에게 4~6'})},
+};
+const GEN=['hp','dmg','ev','spd'];
+function rollOpts(u){if(!u.pend||u.opts)return;const own=Object.keys(PERKS).filter(k=>PERKS[k].c==u.key&&!u.perks.includes(k)),a=own.length?pick(own):pick(GEN);u.opts=[a,pick(GEN.filter(k=>k!=a))]}
+function takePerk(u,k){PERKS[k].f(u);u.perks.push(k);u.opts=null;u.pend--;rollOpts(u)}
+function gainXp(u,n){u.xp+=n;while(u.lv<MAXLV&&u.xp>=need(u)){u.xp-=need(u);u.lv++;u.pend++;log(`⭐ ${u.name} 레벨 ${u.lv}!`,'#ffd36b')}if(u.lv>=MAXLV)u.xp=0}
+// 충원 동료는 진행한 만큼 이미 성장해 있음(강화는 무작위)
+function autoLevel(u,L){for(let i=0;i<L;i++){u.lv++;u.pend++;rollOpts(u);takePerk(u,pick(u.opts))}}
 // 연출: focus = 지금 행동에 관여한 유닛들(카메라가 당겨지고 나머지는 어두워짐), banner = 상단 스킬명
 let focus=null,banner=null,cam={x:480,z:1};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -169,7 +196,7 @@ function enterNode(n){
  if(n.type=='treasure'){const k=pick(Object.keys(GEAR)),it=pick(Object.keys(ITEMS));bag.push(k);inv[it]++;
   log(`🎁 보물: ${GEAR[k].n}, ${ITEMS[it].n} 획득`,'#ffd36b');return camp('보물을 챙겼다 · 정비하고 출발하세요')}
  if(n.type=='recruit'){
-  offers=[];for(let i=0;i<2;i++)offers.push(hero(pick(Object.keys(HEROES))));
+  offers=[];for(let i=0;i<2;i++){const c=hero(pick(Object.keys(HEROES)));autoLevel(c,Math.min(MAXLV,Math.floor(n.r/2)));offers.push(c)}
   log('🤝 떠돌이 둘이 동행을 청한다','#ffd36b');return camp('동료로 맞이할 사람을 고르세요 · 자리가 차 있으면 선택한 동료와 교체');
  }
  E=genEnemies(n.type,n.r);log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');setup(`${NODE[n.type].t} · 적 진형을 보고 [정비]에서 배치·규칙·장비를 조정`);
@@ -200,11 +227,16 @@ let AC=null,muted=localStorage.getItem('darkrpg-mute')=='1';
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state=='suspended')AC.resume();return AC}
 addEventListener('pointerdown',()=>{ac();music()});
 // 음원 파일(dungeon-crawler 저장소에서 가져옴). 로딩 전이거나 실패하면 아래 합성음이 대신 남
-const WAV={swing:'slash',hit:'hit',taunt:'guard',heal:'magicheal',curse:'cursebrand',win:'coin',lose:'gameover',dying:'fail'},BUF={};
+// 키: '파일@시작초' (앞쪽 무음 건너뜀), '+'로 여러 파일을 겹쳐 재생
+const WAV={swing:'slash',hit:'hit@.17',crit:'hit@.17+pact_lightning_strike',bash:'guard',pierce:'poisonhit',taunt:'statusapply',
+ heal:'magicheal@.27',curse:'cursebrand',win:'coin',lose:'gameover',dying:'fail'},BUF={};
 function loadWav(){const a=ac();if(!a||loadWav.done)return;loadWav.done=1;
- for(const k in WAV)fetch(`audio/sfx/${WAV[k]}.wav`).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>a.decodeAudioData(b,ok,no))).then(b=>BUF[k]=b).catch(()=>{})}
+ for(const f of new Set(Object.values(WAV).join('+').split('+').map(x=>x.split('@')[0])))
+  fetch(`audio/sfx/${f}.wav`).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>a.decodeAudioData(b,ok,no))).then(b=>BUF[f]=b).catch(()=>{})}
 addEventListener('pointerdown',loadWav,{once:true});
-function playBuf(k,vol=.6){const a=ac();if(!a||muted||!BUF[k])return false;const s=a.createBufferSource(),v=a.createGain();v.gain.value=vol;s.buffer=BUF[k];s.connect(v).connect(a.destination);s.start();return true}
+function playBuf(k,vol=.6){const a=ac();if(!a||muted||!WAV[k])return false;const parts=WAV[k].split('+').map(x=>x.split('@'));
+ if(!parts.every(([f])=>BUF[f]))return false;
+ for(const [f,off] of parts){const s=a.createBufferSource(),v=a.createGain();v.gain.value=vol;s.buffer=BUF[f];s.connect(v).connect(a.destination);s.start(0,+off||0)}return true}
 // BGM: <audio> 하나를 WebAudio 게인에 연결(아이폰은 audio.volume을 무시하므로)
 const bgm=new Audio();bgm.loop=true;let bgmSrc='',bgmGain=null;
 function music(){
@@ -362,8 +394,8 @@ async function turn(u){
   if(s.dmg&&Math.random()<t.ev+gs(t,'ev')){setPose(t,'dodge',1100);float(t,'회피','#9cf');impactFx(k,u,t,'dodge');parts.push(`${t.name} 회피`);continue}
   if(s.dmg){setPose(t,'hit',1100);t.flash=T();
    let d=R(...s.dmg)+u.bonus+gs(u,'dmg')+(u.buff?2:0);
-   if(s.rage){d+=Math.floor((1-u.hp/u.max)*6);if(u.dying)d*=2}
-   const crit=Math.random()<.08;if(crit)d=Math.ceil(d*1.5);
+   if(s.rage){d+=Math.floor((1-u.hp/u.max)*(s.rageMax||6));if(u.dying)d*=2}
+   const crit=Math.random()<.08+(s.crit||0);if(crit)d=Math.ceil(d*1.5);
    const wasDying=t.dying;hurt(t,d,parts,crit);impactFx(k,u,t,{d,crit,dead:t.dead,dying:t.dying&&!wasDying});
    if(s.drain&&!u.dead)fxAdd('proj',{shape:'orb',col:'#c0392b',a:t,t:u,dur:450});
    if(s.drain&&!u.dead)heal(u,Math.ceil(d*s.drain),parts);
@@ -372,7 +404,7 @@ async function turn(u){
   if(s.heal){heal(t,R(...s.heal)+gs(u,'heal'),parts);impactFx(k,u,t,'heal')}
   if(s.cleanse){t.stun=false;float(t,'정화','#cfe');heal(t,3,parts);impactFx(k,u,t,'heal')}
   if(s.taunt){u.taunt=s.taunt;parts.push('적의 시선을 끈다')}
-  if(s.aura){t.buff=3;/* 자기 턴 시작마다 1씩 줄어서 실제로 2턴 동안 효과 */float(t,'고양!','#ffd36b');impactFx(k,u,t,'buff');parts.push(`${t.name} 고양`)}
+  if(s.aura){t.buff=s.dur||3;/* 자기 턴 시작마다 1씩 줄어서 실제로 2턴 동안 효과 */float(t,'고양!','#ffd36b');impactFx(k,u,t,'buff');parts.push(`${t.name} 고양`)}
  }
  log(`${u.name}: ${s.n} → ${parts.join(', ')}`,col);
  await wait(1000);
@@ -390,6 +422,7 @@ async function battle(){
  active=null;focus=null;
  if(!H.length){phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='전멸 · 원정 실패';sfx('lose');log('전멸...','#ff6b6b');return renderPrep()}
  for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1;log(`${h.name}: 빈사에서 살아남았지만 부상 (최대 체력 -4)`,'#ffb347')}
+ {const xp=nodeType=='elite'?2:1;for(const h of H)gainXp(h,xp)}
  if(nodeType=='boss'){phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='원정 성공! 망자의 군주가 쓰러졌다';sfx('win');log('🏆 원정 성공!','#7dff8a');return renderPrep()}
  const loot=[];
  if(nodeType=='elite'){const k=pick(Object.keys(GEAR));bag.push(k);loot.push(GEAR[k].n)}
@@ -397,14 +430,16 @@ async function battle(){
 sfx('win');
  log(`승리! (${round}라운드)${loot.length?' 전리품: '+loot.join(', '):''}`,'#7dff8a');
  toMap();
+ if(H.some(h=>h.pend)){drawer(prepEl,true);info.textContent='레벨 업! [정비]에서 강화를 고르세요'}
 }
 
 // ── 저장: 전투 밖에서 상태가 바뀔 때마다(renderPrep) localStorage에 기록. 전투 도중은 저장 안 함 ──
 // ponytail: 전투 중 새로고침하면 전투 직전 상태로 돌아감(재도전 가능). 막으려면 전투 시작 때 결과를 미리 굴려 저장해야 함
 const SAVE='darkrpg-save-v1';
-const packU=u=>({key:u.key,fkey:u.fkey,name:u.name,hp:u.hp,max:u.max,bonus:u.bonus,gear:u.gear,rules:u.rules,inj:u.inj});
-const unpackU=(o,side)=>Object.assign(side=='h'?hero(o.key,o.name):mk({...FOES[o.fkey],fkey:o.fkey,name:o.name},side),
- {hp:o.hp,max:o.max,bonus:o.bonus||0,gear:o.gear,rules:o.rules,inj:o.inj});
+const packU=u=>({key:u.key,fkey:u.fkey,name:u.name,hp:u.hp,max:u.max,bonus:u.bonus,gear:u.gear,rules:u.rules,inj:u.inj,lv:u.lv,xp:u.xp,perks:u.perks,pend:u.pend,opts:u.opts});
+const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name):mk({...FOES[o.fkey],fkey:o.fkey,name:o.name},side);
+ if(side=='h'){(o.perks||[]).forEach(k=>PERKS[k].f(u));Object.assign(u,{lv:o.lv||0,xp:o.xp||0,perks:o.perks||[],pend:o.pend||0,opts:o.opts||null})} // 강화를 다시 적용한 뒤 저장된 체력·피해로 덮어씀
+ return Object.assign(u,{hp:o.hp,max:o.max,bonus:o.bonus||0,gear:o.gear,rules:o.rules,inj:o.inj})};
 function save(){
  if(phase=='end'){localStorage.removeItem(SAVE);return}
  if(phase=='battle')return;
@@ -428,14 +463,17 @@ function equip(u,k){u.gear=k;const hp=gs(u,'hp');u.max+=hp;u.hp+=hp}
 function unequip(u){const hp=gs(u,'hp');bag.push(u.gear);u.gear=null;u.max-=hp;u.hp=Math.max(1,Math.min(u.hp,u.max))}
 const opt=(v,cur,label)=>`<option value="${v}" ${v==cur?'selected':''}>${label}</option>`;
 function renderPrep(){
- save();music();
+ H.forEach(rollOpts);save();music();
  if(phase=='battle'||phase=='end'){drawer(prepEl,false);prepBtn.style.display='none';return}
  prepBtn.style.display='';
  if(!H.includes(sel))sel=H[0];
  const u=sel;
- const tabs=H.map((h,i)=>`<button data-sel="${i}" style="${h===u?'outline:2px solid #ffd36b':''}">${i+1}번 ${h.name}<span class=muted>(${h.cls})</span> ${h.hp}/${h.max}${h.inj?' 🩹'+h.inj:''}</button>`).join('');
+ const tabs=H.map((h,i)=>`<button data-sel="${i}" style="${h===u?'outline:2px solid #ffd36b':''}">${i+1}번 ${h.name}<span class=muted>(${h.cls} Lv${h.lv})</span> ${h.hp}/${h.max}${h.inj?' 🩹'+h.inj:''}${h.pend?' ⭐':''}</button>`).join('');
  const rec=offers.length?`<h3 style="margin-top:0">떠돌이들이 동행을 청한다</h3><div class=row>${offers.map((c,i)=>`<span class=item><b>${c.name}</b> <span class=muted>${c.cls} · 체력 ${c.max} · ${c.skills.map(s=>s.n).join('/')}</span>
    <button data-rec="${i}">${H.length<4?'합류':`${u.name} 대신 합류`}</button></span>`).join('')}</div>`:'';
+ const lvl=H.filter(h=>h.opts).map(h=>`<div class=row><b>⭐ ${h.name}</b> <span class=muted>${h.cls} Lv${h.lv}${h.pend>1?` · ${h.pend}번 더 고름`:''}</span>
+   ${h.opts.map(k=>`<button data-perk="${H.indexOf(h)}:${k}"><b>${PERKS[k].n}</b> <span class=muted>${PERKS[k].d}</span></button>`).join('')}</div>`).join('');
+ const lvSec=lvl?`<h3 style="margin-top:0">레벨 업! 강화를 하나씩 고르세요</h3>${lvl}`:'';
  const items=Object.keys(ITEMS).map(k=>`<span class=item>${ITEMS[k].n} ×${inv[k]} <span class=muted>+${ITEMS[k].heal}</span><button data-use="${k}" ${inv[k]&&u.hp<u.max?'':'disabled'}>${u.name}에게</button></span>`).join('');
  const gear=bag.map((k,i)=>`<span class=item>${GEAR[k].n} <span class=muted>${GEAR[k].d}</span><button data-eq="${i}">장착</button></span>`).join('')||'<span class=muted>장비 없음</span>';
  const cur=u.gear?`${GEAR[u.gear].n} <span class=muted>${GEAR[u.gear].d}</span><button data-uneq=1>해제</button>`:'<span class=muted>없음</span>';
@@ -446,13 +484,13 @@ function renderPrep(){
    ${s&&s.to&&!s.all?`<select data-rp="${i}">${Object.keys(PICK).map(p=>opt(p,r.p||'rand',PICK[p])).join('')}</select>`:''}
    <button data-up="${i}">▲</button><button data-dn="${i}">▼</button><button data-del="${i}">✕</button></div>`}).join('');
  const skills=u.skills.map(s=>`<div class=muted>· <b>${s.n}</b>: ${s.from.map(p=>p+1).join('·')}번 자리에서${s.to?` → 적 ${s.to.map(p=>p+1).join('·')}번`:''} — ${s.desc}</div>`).join('');
- prepEl.innerHTML=`${rec}<div class=row>${tabs}</div>
+ prepEl.innerHTML=`${lvSec}${rec}<div class=row>${tabs}</div>
  <div>
-  <div><h3>${u.name} <span class=muted>${u.cls}</span>${u.inj?` · 🩹부상 ${u.inj}회`:''} · 속도 ${u.spd+gs(u,'spd')} · 회피 ${Math.round((u.ev+gs(u,'ev'))*100)}%</h3>
+  <div><h3>${u.name} <span class=muted>${u.cls} Lv${u.lv}${u.lv<MAXLV?` (경험 ${u.xp}/${need(u)})`:' (최고)'}</span>${u.inj?` · 🩹부상 ${u.inj}회`:''} · 속도 ${u.spd+gs(u,'spd')} · 회피 ${Math.round((u.ev+gs(u,'ev'))*100)}%</h3>
    <div class=row>자리: <button data-mv="1">◀ 뒤로</button><button data-mv="-1">앞으로 ▶</button></div>
    <div class=row>장비: ${cur}</div>
    <h3>가방</h3><div>${items}</div><div style="margin-top:4px">${gear}</div>
-   <h3>스킬</h3>${skills}</div>
+   <h3>스킬</h3>${skills}${u.perks.length?`<div class=muted style="margin-top:4px">강화: ${u.perks.map(k=>PERKS[k].n).join(', ')}</div>`:''}</div>
   <div><h3>행동 규칙</h3><div class=muted style="margin-bottom:4px">위에서부터 검사해서, 조건이 맞고 지금 자리에서 쓸 수 있는 첫 행동을 한다. 하나도 없으면 제자리 쪽으로 한 칸 이동.</div>
    ${rules}<div class=row style="margin-top:6px"><button data-add=1>+ 규칙 추가</button><button data-reset=1>기본값으로</button></div>
    <div class=row style="margin-top:14px"><button data-close=1>닫기</button><button data-restart=1>원정 포기</button></div></div>
@@ -461,6 +499,7 @@ function renderPrep(){
 prepEl.onclick=e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,u=sel;
  if(d.sel)sel=H[+d.sel];
+ else if(d.perk){const [i,k]=d.perk.split(':'),h=H[+i];takePerk(h,k);sel=h;log(`⭐ ${h.name}: ${PERKS[k].n} (${PERKS[k].d})`,'#ffd36b')}
  else if(d.rec){const c=offers[+d.rec];offers=[];
   if(H.length<4)H.push(c);else{const i=H.indexOf(u);if(u.gear)unequip(u);log(`${u.name}을(를) 떠나보냈다`,'#888');H[i]=c}
   sel=c;log(`🤝 ${c.name} 합류`,'#ffd36b')}
@@ -536,7 +575,7 @@ function drawBattle(now){
  // 배경 원본에서 발이 닿는 흙바닥 윗선(높이의 83%)이 y=318에 오도록 맞춤. 좌우로 이어 붙여 카메라가 움직여도 끊기지 않음
  g.imageSmoothingEnabled=true;
  for(const {i,p} of BG){if(!i.complete||!i.width)continue;const h=440,w=i.width*h/i.height,y0=318-.83*h,off=(cam.x-480)*(1-p);
-  for(let k=-1;k<=2;k++)g.drawImage(i,off+k*w-(w-960)/2,y0,w,h)}
+  for(let k=-1;k<=2;k++){const x=off+k*w-(w-960)/2;if(x<cam.x+560&&x+w>cam.x-560)g.drawImage(i,x,y0,w,h)}} // 화면에 걸치는 조각만 그림
  g.imageSmoothingEnabled=false;
  corpses=corpses.filter(c=>now-c.born<1500);
  for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
@@ -563,7 +602,7 @@ function drawBattle(now){
   // 배경 그림 위에서도 읽히게 글자에 어두운 테두리
   const txt=(t,y,c,f)=>{g.font=f;g.lineWidth=3;g.strokeStyle='rgba(8,8,12,.85)';g.strokeText(t,u.x,y);g.fillStyle=c;g.fillText(t,u.x,y)};
   txt(u.name,354,u.hook?'#ffb347':'#e6e2d8','bold 13px "Malgun Gothic"');
-  txt(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,368,'#a8a8a8','11px "Malgun Gothic"');if(u.cls)txt(u.cls,381,'#b5a886','11px "Malgun Gothic"');
+  txt(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,368,'#a8a8a8','11px "Malgun Gothic"');if(u.cls)txt(`${u.cls} Lv${u.lv}`,381,'#b5a886','11px "Malgun Gothic"');
   g.globalAlpha=1;
  }
  drawFx(now,dt);
