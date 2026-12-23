@@ -533,9 +533,9 @@ function drawBattle(now){
  const dt=Math.min(3,(now-(drawBattle.last||now))/16.7);drawBattle.last=now;shake*=Math.pow(.86,dt);
  g.save();g.translate(480+(Math.random()-.5)*shake,300+(Math.random()-.5)*shake);g.scale(cam.z,cam.z);g.translate(-cam.x,-300);
  g.fillStyle='#24283a';g.fillRect(-500,-300,1960,900);g.fillStyle='#111017';g.fillRect(-500,400,1960,300); // 그림 로딩 전·화면 가장자리용 바탕
- // 배경 원본에서 발이 닿는 풀밭 선(높이의 78%)이 y=318에 오도록 맞춤. 좌우로 이어 붙여 카메라가 움직여도 끊기지 않음
+ // 배경 원본에서 발이 닿는 흙바닥 윗선(높이의 83%)이 y=318에 오도록 맞춤. 좌우로 이어 붙여 카메라가 움직여도 끊기지 않음
  g.imageSmoothingEnabled=true;
- for(const {i,p} of BG){if(!i.complete||!i.width)continue;const h=440,w=i.width*h/i.height,y0=318-.78*h,off=(cam.x-480)*(1-p);
+ for(const {i,p} of BG){if(!i.complete||!i.width)continue;const h=440,w=i.width*h/i.height,y0=318-.83*h,off=(cam.x-480)*(1-p);
   for(let k=-1;k<=2;k++)g.drawImage(i,off+k*w-(w-960)/2,y0,w,h)}
  g.imageSmoothingEnabled=false;
  corpses=corpses.filter(c=>now-c.born<1500);
@@ -548,7 +548,7 @@ function drawBattle(now){
   u.fx+=((inF?(tcx-u.x)*.3:0)-u.fx)*.1; // 관여한 유닛은 가운데로 조금 다가섬
   g.globalAlpha=focus&&!inF?.3:1;
   const dir=u.side=='h'?1:-1,lp=(now-u.lunge)/(300/speed),ox=lp>=0&&lp<1?Math.sin(lp*Math.PI)*45*dir:0;u.kb=(u.kb||0)*Math.pow(.82,dt);const x=u.x+u.fx+ox+u.kb;
-  g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(u.x,318,26,6,0,0,7);g.fill();
+  g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(u.x,317,30,7,0,0,7);g.fill();
   const showSel=u===sel&&phase!='battle';
   if(u.taunt||showSel){g.strokeStyle=showSel?'#ffd36b':'#6ab0ff';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,30,8,0,0,7);g.stroke()}
   drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':'idle',now-u.flash<120,now);
