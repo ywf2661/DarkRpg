@@ -7,6 +7,8 @@ import numpy as np
 from PIL import Image
 SRC, DST = sys.argv[1], sys.argv[2]
 SCALE, STEP = 4, 2           # 결과 1/4 축소, 라벨링은 1/2 해상도
+# 시트마다 원본 해상도·원하는 덩치가 다를 때 축소 비율을 따로 준다(작을수록 크게 나옴)
+SCALE_BY_NAME = {'hook_brute': 1.4}   # 887px 시트 + 기사보다 약 1.3배 큰 덩치
 os.makedirs(DST, exist_ok=True)
 
 def label(m):
@@ -24,7 +26,15 @@ def label(m):
 
 for f in sorted(glob.glob(os.path.join(SRC, '*.png'))):
     name = os.path.splitext(os.path.basename(f))[0].lower().replace(' ', '_')
-    im = Image.open(f).convert('RGBA'); A = np.array(im)[:, :, 3]
+    im = Image.open(f).convert('RGBA')
+    px = np.array(im); corners = px[[0, 0, -1, -1], [0, -1, 0, -1]]
+    if corners[:, 3].min() == 255 and np.abs(corners.astype(int) - corners[0]).max() <= 3:
+        # 배경이 안 지워진 시트: 모서리 색과 거의 같은 픽셀을 투명하게
+        bg = corners[0, :3].astype(int)
+        px[np.abs(px[:, :, :3].astype(int) - bg).max(axis=2) <= 8] = 0
+        im = Image.fromarray(px); print(name, '배경색', tuple(bg), '제거')
+    A = np.array(im)[:, :, 3]
+    scale = SCALE_BY_NAME.get(name, SCALE)
     small = A[::STEP, ::STEP] > 40
     lab, n = label(small)
     areas = np.bincount(lab.ravel())[1:]
@@ -55,6 +65,6 @@ for f in sorted(glob.glob(os.path.join(SRC, '*.png'))):
     for i, (c, ax) in enumerate(frames):  # 발바닥 기준, 기준점을 칸 가운데로
         x0 = i * cw + half - ax; y0 = ch - c.shape[0]
         strip[y0:y0+c.shape[0], x0:x0+c.shape[1]] = c
-    out = Image.fromarray(strip).resize((cw * 5 // SCALE, ch // SCALE), Image.BOX)
+    out = Image.fromarray(strip).resize((5 * round(cw / scale), round(ch / scale)), Image.BOX)
     out.save(os.path.join(DST, name + '.png'))
     print(name, 'ok', out.size)
