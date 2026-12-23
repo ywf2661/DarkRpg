@@ -107,6 +107,8 @@ const NODE={combat:{i:'⚔️',t:'전투',w:50},elite:{i:'💀',t:'정예',w:12}
 const gs=(u,k)=>u.gear&&GEAR[u.gear][k]||0;
 const mainSkill=u=>u.main!=null?u.skills[u.main]:(u.skills.find(s=>s.to)||u.skills[0]);
 const mk=(d,side,mult=1,bonus=0)=>{const hp=Math.round(d.hp*mult);return{...d,hp,max:hp,side,bonus,x:side=='h'?-100:1060,lunge:-1e9,flash:-1e9,fx:0,gear:null,rules:d.rules&&d.rules.map(r=>({...r}))}};
+// 배경 4겹: [파일, 원근 계수(1=땅과 같이 움직임, 0=고정)]
+const BG=[['bg/bg_sky.jpg',.05],['bg/bg_far.png',.25],['bg/bg_near.png',.6],['bg/bg_ground.png',1]].map(([f,p])=>{const i=new Image();i.src=f;return{i,p}});
 const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){if(!IMG[d.spr]){IMG[d.spr]=new Image();IMG[d.spr].src=`sprites/${d.spr}.png`}}
 const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 let clkOff=0,fz0=0,fz1=0;
@@ -196,7 +198,22 @@ const gore=t=>t.side=='h'?'#8a1c1c':t.hook?'#6b2a22':'#cfc3a0';
 // 효과음: 파일 없이 WebAudio로 합성. 아이폰은 첫 터치 이후에만 소리가 남
 let AC=null,muted=localStorage.getItem('darkrpg-mute')=='1';
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state=='suspended')AC.resume();return AC}
-addEventListener('pointerdown',ac);
+addEventListener('pointerdown',()=>{ac();music()});
+// 음원 파일(dungeon-crawler 저장소에서 가져옴). 로딩 전이거나 실패하면 아래 합성음이 대신 남
+const WAV={swing:'slash',hit:'hit',taunt:'guard',heal:'magicheal',curse:'cursebrand',win:'coin',lose:'gameover',dying:'fail'},BUF={};
+function loadWav(){const a=ac();if(!a||loadWav.done)return;loadWav.done=1;
+ for(const k in WAV)fetch(`audio/sfx/${WAV[k]}.wav`).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,no)=>a.decodeAudioData(b,ok,no))).then(b=>BUF[k]=b).catch(()=>{})}
+addEventListener('pointerdown',loadWav,{once:true});
+function playBuf(k,vol=.6){const a=ac();if(!a||muted||!BUF[k])return false;const s=a.createBufferSource(),v=a.createGain();v.gain.value=vol;s.buffer=BUF[k];s.connect(v).connect(a.destination);s.start();return true}
+// BGM: <audio> 하나를 WebAudio 게인에 연결(아이폰은 audio.volume을 무시하므로)
+const bgm=new Audio();bgm.loop=true;let bgmSrc='',bgmGain=null;
+function music(){
+ const want=phase=='end'?'':phase=='battle'?(nodeType=='boss'?'finalboss':'battle1'):'dungeon1';
+ if(!bgmGain&&ac()){try{bgmGain=AC.createGain();bgmGain.gain.value=.35;AC.createMediaElementSource(bgm).connect(bgmGain).connect(AC.destination)}catch(e){}}
+ if(muted||!want){bgm.pause();return}
+ if(want!=bgmSrc){bgmSrc=want;bgm.src=`audio/bgm/${want}.mp3`}
+ if(bgm.paused)bgm.play().catch(()=>{});
+}
 function noise(dur,f0,f1,vol,type='bandpass',delay=0){const a=ac();if(!a||muted)return;const t=a.currentTime+delay,n=a.createBufferSource(),b=a.createBuffer(1,Math.ceil(a.sampleRate*dur),a.sampleRate),d=b.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const f=a.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
  const v=a.createGain();v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(f).connect(v).connect(a.destination);n.start(t)}
@@ -219,7 +236,7 @@ const SFX={
  taunt:()=>tone(150,.32,'square',.14,.75),
  dying:()=>tone(240,.7,'triangle',.18,.45),
 };
-const sfx=k=>{try{SFX[k]&&SFX[k]()}catch(e){}};
+const sfx=k=>{try{playBuf(k)||SFX[k]&&SFX[k]()}catch(e){}};
 const fxKind=s=>s.fx||(s.heal||s.cleanse?'heal':s.aura?'horn':s.self?'taunt':'slash');
 const RANGED={arrow:1,curse:1,holy:1};
 // 시전 순간(타격 전) 연출
@@ -371,12 +388,13 @@ async function battle(){
   for(const u of order){if(!H.length||!E.length)break;if(!u.dead)await turn(u)}
  }
  active=null;focus=null;
- if(!H.length){phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='전멸 · 원정 실패';log('전멸...','#ff6b6b');return renderPrep()}
+ if(!H.length){phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='전멸 · 원정 실패';sfx('lose');log('전멸...','#ff6b6b');return renderPrep()}
  for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1;log(`${h.name}: 빈사에서 살아남았지만 부상 (최대 체력 -4)`,'#ffb347')}
- if(nodeType=='boss'){phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='원정 성공! 망자의 군주가 쓰러졌다';log('🏆 원정 성공!','#7dff8a');return renderPrep()}
+ if(nodeType=='boss'){phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='원정 성공! 망자의 군주가 쓰러졌다';sfx('win');log('🏆 원정 성공!','#7dff8a');return renderPrep()}
  const loot=[];
  if(nodeType=='elite'){const k=pick(Object.keys(GEAR));bag.push(k);loot.push(GEAR[k].n)}
  if(Math.random()<.6){const k=pick(Object.keys(ITEMS));inv[k]++;loot.push(ITEMS[k].n)}
+sfx('win');
  log(`승리! (${round}라운드)${loot.length?' 전리품: '+loot.join(', '):''}`,'#7dff8a');
  toMap();
 }
@@ -410,7 +428,7 @@ function equip(u,k){u.gear=k;const hp=gs(u,'hp');u.max+=hp;u.hp+=hp}
 function unequip(u){const hp=gs(u,'hp');bag.push(u.gear);u.gear=null;u.max-=hp;u.hp=Math.max(1,Math.min(u.hp,u.max))}
 const opt=(v,cur,label)=>`<option value="${v}" ${v==cur?'selected':''}>${label}</option>`;
 function renderPrep(){
- save();
+ save();music();
  if(phase=='battle'||phase=='end'){drawer(prepEl,false);prepBtn.style.display='none';return}
  prepBtn.style.display='';
  if(!H.includes(sel))sel=H[0];
@@ -466,7 +484,7 @@ const prepBtn=$('prepBtn'),drawer=(el,open)=>el.classList.toggle('open',open);
 prepBtn.onclick=()=>drawer(prepEl,!prepEl.classList.contains('open'));
 $('logBtn').onclick=()=>{drawer(logEl,!logEl.classList.contains('open'));logEl.scrollTop=1e9};
 const muteBtn=$('mute'),showMute=()=>muteBtn.textContent=muted?'🔇':'🔊';showMute();
-muteBtn.onclick=()=>{muted=!muted;localStorage.setItem('darkrpg-mute',muted?'1':'0');showMute();if(!muted)sfx('hit')};
+muteBtn.onclick=()=>{muted=!muted;localStorage.setItem('darkrpg-mute',muted?'1':'0');showMute();music();if(!muted)sfx('hit')};
 const fsBtn=$('fs');if(!document.documentElement.requestFullscreen)fsBtn.style.display='none';
 fsBtn.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();await screen.orientation?.lock?.('landscape')}}catch(e){}setTimeout(fit,300)};
 go.onclick=()=>phase=='setup'?battle():phase=='camp'?toMap():phase=='end'?newRun():0;
@@ -514,13 +532,12 @@ function drawBattle(now){
  cam.z+=(tz-cam.z)*.1;cam.x+=(tcx-cam.x)*.1;const dim=(cam.z-1)/.3;
  const dt=Math.min(3,(now-(drawBattle.last||now))/16.7);drawBattle.last=now;shake*=Math.pow(.86,dt);
  g.save();g.translate(480+(Math.random()-.5)*shake,300+(Math.random()-.5)*shake);g.scale(cam.z,cam.z);g.translate(-cam.x,-300);
- const sky=g.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#0c0d12');sky.addColorStop(1,'#2a2c33');
- g.fillStyle=sky;g.fillRect(-500,-300,1960,600);
- g.fillStyle='rgba(200,205,215,.12)';g.beginPath();g.arc(780,80,34,0,7);g.fill();
- g.fillStyle='#15161a';for(let i=-6;i<20;i++){const bx=i*73+((i*37+400)%29);g.fillRect(bx,170+((i*53+600)%60),6,130)}
- g.fillStyle='#1c1b1d';g.fillRect(-500,300,1960,300);
- const fog=g.createLinearGradient(0,250,0,330);fog.addColorStop(0,'rgba(120,125,135,0)');fog.addColorStop(1,'rgba(120,125,135,.18)');
- g.fillStyle=fog;g.fillRect(-500,250,1960,80);
+ g.fillStyle='#24283a';g.fillRect(-500,-300,1960,900);g.fillStyle='#111017';g.fillRect(-500,400,1960,300); // 그림 로딩 전·화면 가장자리용 바탕
+ // 배경 원본에서 발이 닿는 풀밭 선(높이의 78%)이 y=318에 오도록 맞춤. 좌우로 이어 붙여 카메라가 움직여도 끊기지 않음
+ g.imageSmoothingEnabled=true;
+ for(const {i,p} of BG){if(!i.complete||!i.width)continue;const h=440,w=i.width*h/i.height,y0=318-.78*h,off=(cam.x-480)*(1-p);
+  for(let k=-1;k<=2;k++)g.drawImage(i,off+k*w-(w-960)/2,y0,w,h)}
+ g.imageSmoothingEnabled=false;
  corpses=corpses.filter(c=>now-c.born<1500);
  for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
  if(dim>.01){g.fillStyle=`rgba(0,0,0,${.6*dim})`;g.fillRect(-500,-300,1960,900)}
@@ -543,8 +560,10 @@ function drawBattle(now){
   g.fillStyle='#000';g.fillRect(u.x-30,330,60,7);
   g.fillStyle=u.side=='h'?'#5fd36b':'#d35f5f';g.fillRect(u.x-30,330,60*Math.max(0,u.hp)/u.max,7);
   if(u.dying){g.fillStyle=`rgba(200,30,30,${.5+.4*Math.sin(now/180)})`;g.fillRect(u.x-30,330,60,7)}
-  g.fillStyle=u.hook?'#ffb347':'#ddd';g.font='13px "Malgun Gothic"';g.fillText(u.name,u.x,354);
-  g.fillStyle='#777';g.font='11px "Malgun Gothic"';g.fillText(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,u.x,368);if(u.cls){g.fillStyle='#9a8f78';g.fillText(u.cls,u.x,381)}
+  // 배경 그림 위에서도 읽히게 글자에 어두운 테두리
+  const txt=(t,y,c,f)=>{g.font=f;g.lineWidth=3;g.strokeStyle='rgba(8,8,12,.85)';g.strokeText(t,u.x,y);g.fillStyle=c;g.fillText(t,u.x,y)};
+  txt(u.name,354,u.hook?'#ffb347':'#e6e2d8','bold 13px "Malgun Gothic"');
+  txt(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,368,'#a8a8a8','11px "Malgun Gothic"');if(u.cls)txt(u.cls,381,'#b5a886','11px "Malgun Gothic"');
   g.globalAlpha=1;
  }
  drawFx(now,dt);
