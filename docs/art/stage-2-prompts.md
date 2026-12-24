@@ -33,6 +33,11 @@ CHARACTER: "The Gate Guard", a castle gate soldier whose left arm and tall tower
 
 PLAGUE LOOK: the sickness shows as thick, cracked BLACK SCAB growing over the body like rough bark, with thin lines of dull, sickly yellow-green in the cracks. Keep the yellow-green dim and thin; it is the only accent color. This is a living person frozen halfway through a change: NOT undead. No skull, no skeleton, no exposed bones, no blood, no gore.
 
+ARMS AND WEAPONS (very important)
+- He has exactly TWO arms: ONE shield arm and ONE mace arm. There is exactly ONE shield and ONE mace in each pose.
+- The shield arm is always the arm nearest the enemy on the right. The other arm never grows scab, a shield or a spike.
+- Copy the legs, torso lean and head position from Image 1, but follow the pose text below for the arms.
+
 POSES, left to right, always facing RIGHT
 1. IDLE: feet wide apart, shield planted upright in front of the body on the right side, mace hanging low.
 2. ATTACK: heavy step forward, the whole shield shoved out to the right at chest height, body weight behind it, mace arm pulled back.
@@ -71,15 +76,21 @@ CHARACTER: "The Sentry", a gate watchman whose right arm is slowly turning into 
 - Lean, upright adult soldier. Same height as the knight but narrower.
 - Rusty kettle helmet with a small spike on top, dark scarf wrapped over nose and mouth, eyes hidden in shadow.
 - Torn dull-red tabard over old mail, rope belt with a ring of keys and a small unlit lantern, worn boots.
-- The FRONT arm is covered in black scab from the shoulder down and stretches into one long, straight, dark spear with a rusty iron tip. There is no hand: arm and spear are one piece.
-- The BACK hand is still human, pale and thin, and holds a small leather logbook tightly against the chest in every pose.
+- The NEAR arm (his right arm, closest to the viewer) is the SPEAR ARM: covered in black scab from the shoulder down, it stretches into one long, straight, dark spear with a rusty iron tip. There is no hand: arm and spear are one piece.
+- The FAR arm (his left arm) is the BOOK ARM: a normal thin human arm in a dark sleeve with a pale hand, always bent, always pressing a small leather logbook to the chest.
 - Mood: dutiful, exhausted, still on watch.
 
 PLAGUE LOOK: the sickness shows as thick, cracked BLACK SCAB growing over the body like rough bark, with thin lines of dull, sickly yellow-green in the cracks. Keep the yellow-green dim and thin; it is the only accent color. This is a living person frozen halfway through a change: NOT undead. No skull, no skeleton, no exposed bones, no blood, no gore.
 
+ARMS AND WEAPONS (very important)
+- He has exactly TWO arms: ONE spear arm and ONE book arm. There is exactly ONE spear in each pose, five spears in the whole image.
+- Copy only the legs, torso lean and head position from Image 1. IGNORE the mannequin's arms. In its attack pose one arm trails behind the body: do NOT draw that trailing arm.
+- The spear arm is the same arm in every pose; it only swings to a new angle. When it points forward, there is nothing at its old place: no second spear, no spare arm, no spike behind the back.
+- Black scab grows only on the spear arm, never on the book arm.
+
 POSES, left to right, always facing RIGHT
 1. IDLE: standing at attention but sagging, spear arm hanging down with the tip near the front foot, logbook held to the chest.
-2. ATTACK: long forward lunge, spear arm thrust straight out to the right at chest height, back leg stretched. Keep the spear short enough to stay inside this pose's own fifth.
+2. ATTACK: long forward lunge, back leg stretched. The one spear arm is thrust straight out to the right at shoulder height. The book arm stays bent with the logbook on the chest. Behind the back, on the left side, there is ONLY tabard cloth and the back leg. Keep the spear short enough to stay inside this pose's own fifth.
 3. HIT: torso and head thrown back to the left, spear arm swung up across the body, logbook still clutched.
 4. DODGE: weight on the back leg, body leaning away to the left, spear arm pulled in close.
 5. DOWN: lying face-down flat, head to the right, spear arm stretched along the ground beside the body, logbook under the other hand. The TORSO itself rests flat on the ground line. No weapon, shield or limb reaches lower than the torso, and nothing props the body up.
@@ -95,6 +106,7 @@ TECHNICAL RULES
 
 | 문제 | 이어서 보낼 문장 |
 |---|---|
+| 공격 자세에 창이 두 개 | `Edit only pose 2 (the attack). It wrongly has two spears. Delete the spear arm that hangs down behind the back on the left side, and fill that spot with transparent background and the edge of the torso and tabard. Keep the one spear that points forward to the right, and keep the other hand holding the logbook. Do not change anything else in the image.` |
 | 찌르는 창이 옆 자세에 닿음 | `Keep everything identical, but shorten the spear in pose 2 so there is a clear empty gap before pose 3.` |
 | 해골이나 언데드처럼 보임 | `This is a living man, not undead. Remove any skull or bones. The face is only shadow and a dark scarf.` |
 
@@ -121,6 +133,10 @@ CHARACTER: "The Chain Hauler", a huge laborer who used to winch the castle gate 
 - Colors: cold grey-blue and slate, clearly different from the brown hook brute.
 
 PLAGUE LOOK: the sickness shows as thick, cracked BLACK SCAB growing over the body like rough bark, with thin lines of dull, sickly yellow-green in the cracks. Keep the yellow-green dim and thin; it is the only accent color. This is a living person frozen halfway through a change: NOT undead. No skull, no skeleton, no exposed bones, no blood, no gore.
+
+ARMS AND WEAPONS (very important)
+- He has exactly TWO arms. There is exactly ONE chain and ONE hook in each pose, always on the front arm. The other hand never holds a second hook.
+- Copy the legs, torso lean and head position from Image 1, but follow the pose text below for the arms.
 
 POSES, left to right, always facing RIGHT
 1. IDLE: slumped heavy stance, hook hanging from the front hand on a short length of chain.
