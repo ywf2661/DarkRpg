@@ -231,6 +231,8 @@ const mk=(d,side,mult=1,bonus=0)=>{const hp=Math.round(d.hp*mult);return{...d,hp
 const BG=[['bg/bg_sky.jpg',.05],['bg/bg_far.png',.25],['bg/bg_near.png',.6],['bg/bg_ground.png',1]].map(([f,p])=>{const i=new Image();i.src=f;return{i,p}});
 const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){if(!IMG[d.spr]){IMG[d.spr]=new Image();IMG[d.spr].src=`sprites/${d.spr}.png`}}
 const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
+// 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
+const DOWN_Y={hook_brute:20,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8},downY=u=>DOWN_Y[u.spr]??5;
 let clkOff=0,fz0=0,fz1=0;
 const T=()=>{const n=performance.now();return n<fz1?fz0:n-clkOff}; // 연출용 시계(타격 정지 중엔 멈춤)
 function hitstop(ms){const n=performance.now();if(n<fz1)return;fz0=n-clkOff;fz1=n+ms;clkOff+=ms}
@@ -946,7 +948,7 @@ cv.onclick=e=>{
 function drawSpr(u,x,pose,flash,now){
  const im=IMG[u.spr];if(!im.complete||!im.width)return;
  const fw=im.width/5,fh=im.height,f=u.pose[POSE[pose]],breathe=pose=='idle'?1+Math.sin(now/500+u.max)*.012:1;
- g.save();g.translate(Math.round(x),318);if(u.side=='e')g.scale(-1,1);g.scale(1,breathe);
+ g.save();g.translate(Math.round(x),318+(pose=='down'?downY(u):0));if(u.side=='e')g.scale(-1,1);g.scale(1,breathe);
  if(u.tint)g.filter=u.tint;
  if(u.dying&&!u.dead)g.filter='grayscale(.7) brightness(.75)';
  g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);
@@ -1014,7 +1016,7 @@ function drawBattle(now){
   for(let k=-1;k<=2;k++){const x=off+k*w-(w-960)/2;if(x<cam.x+560&&x+w>cam.x-560)g.drawImage(i,x,y0,w,h)}} // 화면에 걸치는 조각만 그림
  g.imageSmoothingEnabled=false;
  corpses=corpses.filter(c=>now-c.born<1500);
- for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
+ for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(c.u.x,320,IMG[c.u.spr].height*.45,6,0,0,7);g.fill();drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
  if(dim>.01){g.fillStyle=`rgba(0,0,0,${.6*dim})`;g.fillRect(-500,-300,1960,900)}
  const night=phase=='camp'&&nodeType=='rest';if(night)drawCamp(now);
  if(phase=='camp'&&loot)drawLoot(now);

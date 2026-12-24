@@ -51,6 +51,8 @@ for f in sorted(glob.glob(os.path.join(SRC, '*.png'))):
         if not owner[i]:
             x = np.nonzero(lab == i)[1].mean()
             owner[i] = min(range(5), key=lambda k: abs(cx[bodies[k]] - x)) + 1
+            # 쓰러진 몸보다 위에 떠 있는 조각(옆 포즈가 쏜 화살, 티끌)은 시체 것이 아니므로 버림
+            if owner[i] == 5 and np.nonzero(lab == i)[0].max() < np.nonzero(lab == bodies[4])[0].min(): owner[i] = 0
     frame_of = owner[lab].repeat(STEP, 0).repeat(STEP, 1)[:A.shape[0], :A.shape[1]]
     rgba = np.array(im); frames = []
     for k in range(1, 6):
