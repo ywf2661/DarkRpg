@@ -310,7 +310,7 @@ function genMap(){
  rows.forEach((row,r)=>row.forEach(n=>{byId[n.id]=n;if(!n.type)n.type=r==0?'combat':pick(pool)}));
  pick(rows.slice(2,6).flat()).type='recruit'; // 충원 칸은 최소 하나 보장
  rows.flat().forEach(n=>{if(n.type=='rest')n.conn.forEach(id=>{if(byId[id].type=='rest')byId[id].type='combat'})}); // 야영 연속 방지
- rows.forEach((row,r)=>row.forEach((n,i)=>{n.x=90+r*780/N;n.y=225+(i-(row.length-1)/2)*120+(n.type=='boss'?0:R(-12,12))}));
+ rows.forEach((row,r)=>row.forEach((n,i)=>{n.x=150+r*690/N;n.y=212+(i-(row.length-1)/2)*105+(n.type=='boss'?0:R(-10,10))}));
  return{rows,byId,cur:null,visited:[]};
 }
 const avail=()=>map.cur?map.cur.conn.map(id=>map.byId[id]):map.rows[0];
@@ -934,23 +934,53 @@ function drawSpr(u,x,pose,flash,now){
  if(flash){g.globalCompositeOperation='lighter';g.globalAlpha=.6;g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh)}
  g.restore();
 }
+// ── 양피지 지도: 바탕(map/parchment.jpg)과 칸 아이콘(map/icons.png, 3×2)은 그림, 길·칸·위치는 코드 ──
+// 그림이 없거나 아직 안 불렸으면 코드로 만든 종이와 잉크색 이모지로 대신한다
+const MAPIMG={bg:new Image(),ico:new Image()};MAPIMG.bg.src='map/parchment.jpg';MAPIMG.ico.src='map/icons.png';
+const ICO_AT={combat:0,elite:1,rest:2,treasure:3,recruit:4,boss:5},INK='#3b2414',RED_INK='#7a1f14';
+const imgOk=i=>i.complete&&i.naturalWidth>0;
+let paperC=null;
+function paper(){ // 임시 종이: 한 번만 만들어 둔다
+ if(paperC)return paperC;const c=paperC=document.createElement('canvas');c.width=960;c.height=440;const x=c.getContext('2d');
+ x.fillStyle='#b8976a';x.fillRect(0,0,960,440);
+ for(let i=0;i<14;i++){const cx=Math.random()*960,cy=Math.random()*440,r=30+Math.random()*90,gr=x.createRadialGradient(cx,cy,0,cx,cy,r);
+  gr.addColorStop(0,'rgba(120,80,40,.18)');gr.addColorStop(1,'rgba(120,80,40,0)');x.fillStyle=gr;x.fillRect(cx-r,cy-r,r*2,r*2)}
+ for(let i=0;i<5000;i++){x.fillStyle=Math.random()<.5?'rgba(80,50,20,.08)':'rgba(255,240,200,.07)';x.fillRect(Math.random()*960|0,Math.random()*440|0,2,2)}
+ const v=x.createRadialGradient(480,220,180,480,220,560);v.addColorStop(0,'rgba(40,20,5,0)');v.addColorStop(1,'rgba(30,14,4,.85)');x.fillStyle=v;x.fillRect(0,0,960,440);
+ return c;
+}
+const hash=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
+function inkLine(n,m,walked){ // 손으로 그은 듯 살짝 휜 선
+ const h=hash(n.id+m.id),dx=m.x-n.x,dy=m.y-n.y,len=Math.hypot(dx,dy),bend=((h%7)-3)*len*.03;
+ const cx=(n.x+m.x)/2-dy/len*bend,cy=(n.y+m.y)/2+dx/len*bend;
+ g.strokeStyle=walked?RED_INK:'rgba(70,42,20,.6)';g.lineWidth=walked?3.2:2;g.setLineDash(walked?[]:[6,6]);g.lineCap='round';
+ g.beginPath();g.moveTo(n.x,n.y);g.quadraticCurveTo(cx,cy,m.x,m.y);g.stroke();g.setLineDash([]);
+}
+function mapIcon(type,x,y,sz){
+ if(imgOk(MAPIMG.ico)){const i=ICO_AT[type],cw=MAPIMG.ico.naturalWidth/3,ch=MAPIMG.ico.naturalHeight/2;
+  g.drawImage(MAPIMG.ico,(i%3)*cw,(i/3|0)*ch,cw,ch,x-sz/2,y-sz/2,sz,sz);return}
+ g.save();g.filter='sepia(1) saturate(.7) brightness(.55) contrast(1.4)';g.font=`${sz*.62|0}px "Segoe UI Emoji"`;g.textBaseline='middle';g.textAlign='center';
+ g.fillText(NODE[type].i,x,y+1);g.restore();
+}
 function drawMap(now){
- g.fillStyle='#0f0f13';g.fillRect(0,0,960,440);
- g.textAlign='left';g.fillStyle='#e8dcc0';g.font='bold 18px "Malgun Gothic"';g.fillText('망자의 길',20,32);
- g.fillStyle='#777';g.font='12px "Malgun Gothic"';g.fillText('⚔️ 전투  💀 정예(장비 획득)  🔥 야영(회복·붕대)  🎁 보물  🤝 충원(동료 합류)  👑 보스',20,52);
+ g.imageSmoothingEnabled=true;
+ if(imgOk(MAPIMG.bg)){const im=MAPIMG.bg,k=Math.max(960/im.naturalWidth,440/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;g.drawImage(im,(960-w)/2,(440-h)/2,w,h)}
+ else g.drawImage(paper(),0,0);
+ g.textAlign='center';g.fillStyle=INK;g.font='bold 18px "Malgun Gothic"';g.fillText('회랑으로 가는 길',156,37); // 바탕 그림 왼쪽 위 두루마리 안
  const av=avail(),vis=new Set(map.visited),all=map.rows.flat();
- for(const n of all)for(const id of n.conn){const m=map.byId[id],walked=vis.has(n.id)&&vis.has(m.id);
-  g.strokeStyle=walked?'#c9b48a':'#34323b';g.lineWidth=walked?3:2;g.setLineDash(walked?[]:[4,5]);
-  g.beginPath();g.moveTo(n.x,n.y);g.lineTo(m.x,m.y);g.stroke()}
- g.setLineDash([]);g.textAlign='center';
+ for(const n of all)for(const id of n.conn){const m=map.byId[id];inkLine(n,m,vis.has(n.id)&&vis.has(m.id))}
+ g.textAlign='center';
  for(const n of all){
-  const a=av.includes(n),v=vis.has(n.id),r=n.type=='boss'?28:20;
-  g.fillStyle=v?'#3d382c':'#1d1c22';g.beginPath();g.arc(n.x,n.y,r,0,7);g.fill();
-  g.lineWidth=a?3:1.5;g.strokeStyle=a?`rgba(255,211,107,${.6+.4*Math.sin(now/250)})`:n===map.cur?'#e8dcc0':'#4a4752';g.stroke();
-  g.globalAlpha=a||v||n.type=='boss'?1:.5;
-  g.font=`${n.type=='boss'?26:18}px "Segoe UI Emoji"`;g.textBaseline='middle';g.fillText(NODE[n.type].i,n.x,n.y+1);g.textBaseline='alphabetic';
-  g.font='11px "Malgun Gothic"';g.fillStyle='#aaa';g.fillText(NODE[n.type].t,n.x,n.y+r+14);g.globalAlpha=1;
+  const a=av.includes(n),v=vis.has(n.id),boss=n.type=='boss',sz=boss?60:42;
+  if(n===map.cur){g.fillStyle='#8e1e14';g.beginPath();g.arc(n.x,n.y,sz*.55,0,7);g.fill(); // 지금 위치: 붉은 밀랍 인장
+   g.strokeStyle='rgba(255,180,150,.35)';g.lineWidth=2;g.beginPath();g.arc(n.x-3,n.y-3,sz*.42,3.6,5.2);g.stroke()}
+  if(a){g.strokeStyle=`rgba(122,31,20,${.55+.45*Math.sin(now/250)})`;g.lineWidth=2.5;g.beginPath(); // 갈 수 있는 칸: 잉크 동그라미
+   for(let t=0;t<=1.05;t+=.05){const r=sz*.62+Math.sin(t*19+hash(n.id))*1.5,an=t*Math.PI*2-1;t?g.lineTo(n.x+Math.cos(an)*r,n.y+Math.sin(an)*r):g.moveTo(n.x+Math.cos(an)*r,n.y+Math.sin(an)*r)}g.stroke()}
+  g.globalAlpha=a||v||boss||n===map.cur?1:.7;mapIcon(n.type,n.x,n.y,sz);
+  if(v&&n!==map.cur){g.strokeStyle=RED_INK;g.lineWidth=2.5;g.beginPath();g.moveTo(n.x-9,n.y+sz*.3-9);g.lineTo(n.x+9,n.y+sz*.3+9);g.moveTo(n.x+9,n.y+sz*.3-9);g.lineTo(n.x-9,n.y+sz*.3+9);g.stroke()} // 지나온 칸: 붉은 X
+  g.font='bold 11px "Malgun Gothic"';g.fillStyle=INK;g.fillText(NODE[n.type].t,n.x,n.y+sz/2+14);g.globalAlpha=1;
  }
+ g.imageSmoothingEnabled=false;
 }
 function drawBattle(now){
  // 카메라: 행동 중이면 관여한 유닛들 가운데로 당겨짐(다키스트 던전식 클로즈업)
