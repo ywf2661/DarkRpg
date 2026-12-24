@@ -232,7 +232,17 @@ const START=['knight','spear','archer','priest'];
 const nbrs=(u,m)=>{const i=m.indexOf(u);return[m[i-1],m[i+1]].filter(Boolean)};
 const newName=()=>pick(NAMES.filter(n=>!(H||[]).some(h=>h.name==n)&&!offers.some(h=>h.name==n)));
 // 스킬은 사람마다 따로 복사(강화가 같은 직업 전체에 번지지 않게)
-const hero=(k,name=newName())=>Object.assign(mk({...HEROES[k],skills:HEROES[k].skills.map(s=>({...s})),key:k,cls:HEROES[k].name,name},'h'),{lv:0,xp:0,perks:[],pend:0,opts:null});
+// 성격: 영웅마다 하나, 무작위. 장점과 단점이 하나씩(docs/story.md 9장). 화면엔 이름만 보인다
+// hp·dmg·ev·spd: 능력치 증감, crit: 치명타 확률+, heal: 전투 중 받는 치유+, stunRes: 기절 확률 배수, deathP: 빈사 중 피격 사망 확률
+const TRAITS={
+ brave:{n:'용감한',dmg:1,ev:-.05},timid:{n:'겁 많은',ev:.1,dmg:-1},hasty:{n:'성급한',spd:2,hp:-4},careful:{n:'신중한',ev:.05,spd:-1},
+ stolid:{n:'우직한',hp:6,spd:-1},nervy:{n:'예민한',spd:1,ev:.05,hp:-6},reckless:{n:'무모한',dmg:2,hp:-6},cruel:{n:'잔혹한',crit:.1,ev:-.05},
+ devout:{n:'독실한',heal:3,dmg:-1},calm:{n:'냉정한',stunRes:.5,spd:-1},stubborn:{n:'고집 센',deathP:.2,hp:-4},
+};
+function applyTrait(u,k){const t=TRAITS[k];u.trait=k;u.max+=t.hp||0;u.hp=u.max;u.bonus+=t.dmg||0;u.ev=Math.max(0,u.ev+(t.ev||0));u.spd+=t.spd||0;
+ for(const f of['crit','heal','stunRes','deathP'])if(t[f]!=null)u[f]=t[f];return u}
+const who=u=>(u.trait?TRAITS[u.trait].n+' ':'')+u.cls; // 「겁 많은 결투가」
+const hero=(k,name=newName(),tr=pick(Object.keys(TRAITS)))=>applyTrait(Object.assign(mk({...HEROES[k],skills:HEROES[k].skills.map(s=>({...s})),key:k,cls:HEROES[k].name,name},'h'),{lv:0,xp:0,perks:[],pend:0,opts:null}),tr);
 // ── 성장: 전투에서 살아남으면 경험치(일반 1, 정예 2). 레벨업마다 직업 고유 강화 1개 vs 능력치 1개 중 선택 ──
 const MAXLV=5,need=u=>u.lv+1,skl=(u,n)=>u.skills.find(s=>s.n==n);
 // x: 레벨 업 카드 설명, v: [아이콘, 바뀌는 수치, 전, 후]
@@ -580,13 +590,14 @@ function decide(u,mine,foes){
 }
 // 빈사: 아군은 0이 되면 바로 죽지 않고 빈사. 빈사 중에 맞으면 40% 확률로 사망
 function hurt(t,d,parts,crit){
- if(t.dying){if(Math.random()<.4){t.dead=true;float(t,'사망','#ff4444');parts.push(`${t.name} 숨을 거둠!`)}else{float(t,'버텨냄','#ffb347');parts.push(`${t.name} 죽음을 버텨냄`)}return}
+ if(t.dying){if(Math.random()<(t.deathP??.4)){t.dead=true;float(t,'사망','#ff4444');parts.push(`${t.name} 숨을 거둠!`)}else{float(t,'버텨냄','#ffb347');parts.push(`${t.name} 죽음을 버텨냄`)}return}
  t.hp-=d;float(t,'-'+d,crit?'#ffd36b':'#ff6b6b',crit||d>=10);parts.push(`${t.name} -${d}${crit?'(치명타)':''}`);
  if(t.hp>0)return;
  if(t.side=='h'){t.hp=0;t.dying=true;float(t,'빈사!','#ff4444');parts.push(`${t.name} 빈사 상태!`)}
  else{t.dead=true;parts.push(`${t.name} 쓰러짐!`)}
 }
 function heal(t,h,parts){
+ h+=t.heal||0; // 독실한
  t.hp=Math.min(t.max,t.hp+h);float(t,'+'+h,'#7dff8a');parts.push(`${t.name} +${h}`);
  if(t.dying&&t.hp>0){t.dying=false;parts.push(`${t.name} 빈사에서 벗어남`)}
 }
@@ -634,12 +645,12 @@ async function turn(u){
    let d=R(...s.dmg)+u.bonus+gs(u,'dmg')+(u.buff?2:0);
    if(s.rage){d+=Math.floor((1-u.hp/u.max)*(s.rageMax||4));if(u.dying)d*=2}
    if(s.coin)d*=s.coin;
-   const crit=Math.random()<.08+(s.crit||0);if(crit)d=Math.ceil(d*1.5);
+   const crit=Math.random()<.08+(s.crit||0)+(u.crit||0);if(crit)d=Math.ceil(d*1.5);
    if(t.mark)d+=t.markAmt;if(s.vs&&t.braced)d+=s.vs; // 배수 계산이 끝난 뒤 더함
    const wasDying=t.dying;hurt(t,d,parts,crit);impactFx(k,u,t,{d,crit,dead:t.dead,dying:t.dying&&!wasDying});
    if(s.drain&&!u.dead)fxAdd('proj',{shape:'orb',col:'#c0392b',a:t,t:u,dur:450});
    if(s.drain&&!u.dead)heal(u,Math.ceil(d*s.drain),parts);
-   if(s.stun&&!t.dead&&Math.random()<s.stun){t.stun=true;float(t,'💫','#fff');parts.push(`${t.name} 기절`)}
+   if(s.stun&&!t.dead&&Math.random()<s.stun*(t.stunRes??1)){t.stun=true;float(t,'💫','#fff');parts.push(`${t.name} 기절`)}
    if(s.pull&&!t.dead){pull(t,s.pull,parts);t.braced=2} // 끌린 쪽은 적이든 아군이든 자기 차례가 두 번 올 때까지 다시 안 끌림
    if(s.mark&&!t.dead){t.mark=s.mark;t.markAmt=s.amt;float(t,'표식','#ffb347');parts.push(`${t.name} 표식`)}
    if(s.exec&&t.dead){slain=true;float(u,'처형!','#ff4444',true);if(s.feast)heal(u,s.feast,parts)}}
@@ -686,8 +697,8 @@ sfx('win');
 // ── 저장: 전투 밖에서 상태가 바뀔 때마다(renderPrep) localStorage에 기록. 전투 도중은 저장 안 함 ──
 // ponytail: 전투 중 새로고침하면 전투 직전 상태로 돌아감(재도전 가능). 막으려면 전투 시작 때 결과를 미리 굴려 저장해야 함
 const SAVE='darkrpg-save-v1';
-const packU=u=>({key:u.key,fkey:u.fkey,name:u.name,hp:u.hp,max:u.max,bonus:u.bonus,gear:u.gear,rules:u.rules,inj:u.inj,lv:u.lv,xp:u.xp,perks:u.perks,pend:u.pend,opts:u.opts});
-const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name):mk({...FOES[o.fkey],fkey:o.fkey,name:o.name},side);
+const packU=u=>({trait:u.trait,key:u.key,fkey:u.fkey,name:u.name,hp:u.hp,max:u.max,bonus:u.bonus,gear:u.gear,rules:u.rules,inj:u.inj,lv:u.lv,xp:u.xp,perks:u.perks,pend:u.pend,opts:u.opts});
+const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name,TRAITS[o.trait]?o.trait:undefined):mk({...FOES[o.fkey],fkey:o.fkey,name:o.name},side);
  if(side=='h'){(o.perks||[]).forEach(k=>PERKS[k].f(u));Object.assign(u,{lv:o.lv||0,xp:o.xp||0,perks:o.perks||[],pend:o.pend||0,opts:o.opts||null})} // 강화를 다시 적용한 뒤 저장된 체력·피해로 덮어씀
  return Object.assign(u,{hp:o.hp,max:o.max,bonus:o.bonus||0,gear:o.gear,rules:o.rules,inj:o.inj})};
 function save(){
@@ -744,13 +755,13 @@ function mainView(u){
  const foes=phase=='setup'?` · 적 ${E.map((e,k)=>`${k+1} ${e.name}`).join(', ')}`:'';
  const slots=[3,2,1,0].map(k=>{const h=H[k];if(!h)return `<div class="card empty">빈 자리</div>`;
   return `<button data-sel="${k}" class="card ${h===u?'on':''}" aria-pressed=${h===u}><span class=no>${k+1}</span>${h.opts?'<span class="tag gold lvup">LV UP</span>':''}
-   <div class=stand>${spr(h,126,104)}</div><div style="margin-top:.08rem;font-size:.16rem;font-weight:900;line-height:1.3">${h.name}</div><div class=dim style="font-size:.12rem">${h.cls} · Lv${h.lv}</div>
+   <div class=stand>${spr(h,126,104)}</div><div style="margin-top:.08rem;font-size:.16rem;font-weight:900;line-height:1.3">${h.name}</div><div class=dim style="font-size:.12rem">${who(h)} · Lv${h.lv}</div>
    <div style="width:100%;margin-top:.08rem">${hpBar(h)}</div><div style="margin-top:.03rem;font-size:.11rem;color:#b9b0c4">${h.hp} / ${h.max}${h.inj?` <span style="color:#ff8a7a">부상 ${h.inj}</span>`:''}</div>${mainSkill(h).from.includes(k)?'':`<span class="tag red" style="margin-top:.05rem">자리 안 맞음 · ${homeTxt(h)}</span>`}</button>`}).join('');
  return `<div class=ui><div class=top><h1>정비</h1><span class="dim cut" style="flex:1">${where}${foes}</span>
    <span class=pill><i class=dot style="background:#d0493c"></i>회복약 <b>${inv.potion}</b></span><span class=pill><i class=dot style="background:#d9cfb8"></i>붕대 <b>${inv.bandage}</b></span>
    <button class=rnd data-close=1 aria-label="닫기">${ICO.x}</button></div>
   <div class=mid><div class=line><div class=cap><span>후열</span><span>진형 · 눌러서 선택</span><span>전열 →</span></div><div class=slots>${slots}</div></div>
-   <div class=panel><div style="display:flex;align-items:center;gap:.08rem"><b style="font-size:.2rem;font-weight:900;line-height:1.3">${u.name}</b><span class="dim cut" style="flex:1">${u.cls} · Lv${u.lv}</span>
+   <div class=panel><div style="display:flex;align-items:center;gap:.08rem"><b style="font-size:.2rem;font-weight:900;line-height:1.3">${u.name}</b><span class="dim cut" style="flex:1">${who(u)} · Lv${u.lv}</span>
      <button class=mv data-mv="1" aria-label="뒤로 한 칸" ${H[i+1]?'':'disabled'}>${ICO.l}</button><button class=mv data-mv="-1" aria-label="앞으로 한 칸" ${i?'':'disabled'}>${ICO.r}</button></div>
     <div class=dim style="display:flex;align-items:center;gap:.08rem;font-size:.11rem"><span>경험</span><div class=bar style="flex:1;height:.05rem"><i style="width:${u.lv<MAXLV?u.xp/need(u)*100:100}%;background:#e6b450"></i></div><span>${u.lv<MAXLV?`${u.xp}/${need(u)}`:'최고'}</span></div>
     <div class=stats><div><small>체력</small>${u.hp}<span>/${u.max}</span></div><div><small>속도</small>${u.spd+gs(u,'spd')}</div><div><small>회피</small>${evOf(u)}</div></div>
@@ -770,7 +781,7 @@ function rulesView(u){
    <div class=sp style="display:flex;justify-content:flex-end">${i==live?'<span class="tag gold">지금 발동</span>':''}</div>
    <button class=mv data-up="${i}" aria-label="위로" ${i?'':'disabled'}>${ICO.up}</button><button class=mv data-dn="${i}" aria-label="아래로" ${i<u.rules.length-1?'':'disabled'}>${ICO.dn}</button><button class=mv style="background:none;color:#8a8296" data-del="${i}" aria-label="삭제">${ICO.del}</button></div>`}).join('');
  return `<div class=ui><div class=top><button class=rnd data-view=main aria-label="뒤로">${ICO.back}</button><h1>행동 규칙</h1>
-   <span class=pill style="height:.32rem;padding-left:.04rem;border-radius:.16rem">${face(u,26,64).replace('class=face style="','class=face style="border-radius:50%;')}<b>${u.name}</b><span class=dim style="font-size:.12rem">${u.cls} · ${H.indexOf(u)+1}번 자리</span></span>
+   <span class=pill style="height:.32rem;padding-left:.04rem;border-radius:.16rem">${face(u,26,64).replace('class=face style="','class=face style="border-radius:50%;')}<b>${u.name}</b><span class=dim style="font-size:.12rem">${who(u)} · ${H.indexOf(u)+1}번 자리</span></span>
    <span class="dim cut" style="flex:1;font-size:.12rem;text-align:right">위에서부터 확인해서, 처음 맞는 행동을 해요</span></div>
   <div class=rules>${rows}<div class=else><b>맞는 게 없으면</b>${ICO.to}<span>제자리 쪽으로 한 칸 이동</span></div></div>
   <div class=foot><button class=btn data-add=1>+ 규칙 추가</button><button class="btn ghost" data-reset=1>기본값으로</button><div class=sp></div><button class="btn main" data-view=main>완료</button></div></div>`;
@@ -778,10 +789,10 @@ function rulesView(u){
 function recruitView(){
  const full=H.length>=4,o=offers[pickOffer],out=full&&H[pickOut];
  const cards=offers.map((c,i)=>`<button class="card ${c===o?'on':''}" data-offer="${i}" aria-pressed=${c===o}><span class=tag>${c.role}</span><div class=stand>${spr(c,100,150)}</div>
-   <div style="display:flex;align-items:baseline;gap:.06rem"><b style="font-size:.18rem;font-weight:900;line-height:1.3">${c.name}</b><span class=dim style="font-size:.12rem">${c.cls} · Lv${c.lv}</span></div>
+   <div style="display:flex;align-items:baseline;gap:.06rem"><b style="font-size:.18rem;font-weight:900;line-height:1.3">${c.name}</b><span class=dim style="font-size:.12rem">${who(c)} · Lv${c.lv}</span></div>
    <div class=mini><span>체력 <b>${c.max}</b></span><span>속도 <b>${c.spd}</b></span><span>회피 <b>${evOf(c)}</b></span></div>${c.skills.map(s=>skillRow(s)).join('')}</button>`).join('');
  const rows=[0,1,2,3].map(i=>{const p=H[i];if(!p)return `<div class="card empty">${i==H.length?`${i+1}번 · ${o.name}${josa(o.name,'이','가')} 설 자리`:'빈 자리'}</div>`;const bye=p===out;
-  return `<${full?`button data-out="${i}" aria-pressed=${bye}`:'div'} class="card ${bye?'bye':''}">${face(p,44,108)}<div style="flex:1;min-width:0"><div class=cut style="font-size:.14rem;font-weight:900;${bye?'text-decoration:line-through;color:#9a92a6':''}">${p.name} <span class=dim style="font-size:.11rem;font-weight:500">${p.cls} Lv${p.lv}</span></div><div style="margin-top:.04rem">${hpBar(p)}</div></div>
+  return `<${full?`button data-out="${i}" aria-pressed=${bye}`:'div'} class="card ${bye?'bye':''}">${face(p,44,108)}<div style="flex:1;min-width:0"><div class=cut style="font-size:.14rem;font-weight:900;${bye?'text-decoration:line-through;color:#9a92a6':''}">${p.name} <span class=dim style="font-size:.11rem;font-weight:500">${who(p)} Lv${p.lv}</span></div><div style="margin-top:.04rem">${hpBar(p)}</div></div>
    ${bye?'<span class="tag red">떠남</span>':''}<span style="width:.3rem;text-align:right;font-size:.12rem;font-weight:900;color:#e6b450">${i+1}번</span></${full?'button':'div'}>`}).join('');
  const inn=`<b style="color:#e6b450">${o.name}</b>${josa(o.name,'이','가')}`;
  const sum=!full?`${inn} ${H.length+1}번 자리에 들어옵니다`:out?`${inn} ${pickOut+1}번 자리에 들어오고, <b style="color:#ff8a7a">${out.name}</b>${josa(out.name,'은','는')} 떠납니다`:`${inn} 들어오려면 한 명이 떠나야 해요`;
@@ -796,7 +807,7 @@ function levelView(){
    <div style="font-size:.22rem;font-weight:900;line-height:1.35">${p.n}</div><div style="color:#b9b0c4;line-height:1.5">${p.x}</div><div class=sp></div>
    <div class=delta><span class=dim style="font-size:.12rem">${label}</span><div class=sp></div><span class=dim style="font-size:.15rem">${from}</span><span style="color:#7fcf6a">${svg('M1 5h13M10 1l4 4-4 4',16,10,14,10)}</span><b style="font-size:.17rem;font-weight:900;color:#7fcf6a">${to}</b></div></button>`}).join('');
  return `<div class="ui lv"><div class=who><h1>LEVEL UP</h1><div style="margin-top:.02rem;display:flex;align-items:center;gap:.08rem;font-size:.15rem;font-weight:900"><span class=dim>Lv${lv-1}</span><span style="color:#e6b450">${ICO.to}</span><span style="color:#e6b450">Lv${lv}</span></div>
-   <div class=stand>${spr(h,196,200)}</div><div style="margin-top:.1rem;font-size:.18rem;font-weight:900;line-height:1.35">${h.name}</div><div class=dim style="font-size:.12rem">${h.cls} · 강화 1개 고르기</div></div>
+   <div class=stand>${spr(h,196,200)}</div><div style="margin-top:.1rem;font-size:.18rem;font-weight:900;line-height:1.35">${h.name}</div><div class=dim style="font-size:.12rem">${who(h)} · 강화 1개 고르기</div></div>
   <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem"><div class=cap style="font-size:.12rem;line-height:.22rem"><span>하나를 골라 영구 강화${left>1?` · ${left}번 남음`:''}</span><span>${h.lv<MAXLV?`다음 레벨 업 <b style="color:#d9cfb8">${h.xp} / ${need(h)}</b>`:'최고 레벨'}</span></div>
    <div class=perks>${cards}</div>
    <div class=foot><button class="btn ghost" data-later=1>나중에 고르기</button><div class=sp></div><button class="btn main" style="width:2.2rem" data-learn="${H.indexOf(h)}:${h.opts[pickPerk]}">${PERKS[h.opts[pickPerk]].n} 배우기</button></div></div></div>`;
