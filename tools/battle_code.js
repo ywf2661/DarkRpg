@@ -1,0 +1,33 @@
+// autobattle.html의 실제 전투 코드를 잘라 와서 연출만 빼고 Node에서 쓸 수 있게 한다.
+// balance_sim.js(밸런스 시뮬)와 test_battle.js(규칙 테스트)가 같이 쓴다.
+// 줄 단위 패턴으로 잘라 오므로, autobattle.html의 함수 경계가 바뀌면 아래 cut() 패턴도 고쳐야 한다.
+const fs=require('fs'),path=require('path');
+const L=fs.readFileSync(path.join(__dirname,'../prototype/autobattle.html'),'utf8').replace(/\r/g,'').split('\n');
+const find=(re,from=0)=>{for(let i=from;i<L.length;i++)if(re.test(L[i]))return i;throw re};
+const cut=(a,b)=>{const i=find(a);return L.slice(i,find(b,i)+1).join("\n")};
+const code=[
+ cut(/^const R=\(a,b\)/,/^function autoLevel/),
+ cut(/^function genEnemies/,/^ return e;/)+'\n}',
+ cut(/^const fxKind=/,/^const RANGED=/),
+ cut(/^function useSkill/,/^ const d=R\(\.\.\.t\.riposte\)/)+'\n}',
+].join("\n").split("\n").filter(l=>!/^(const (BG|IMG|T|setPose)=|let (clkOff|H,E)|function hitstop)/.test(l)).join("\n");
+const stub=`
+const noop=()=>{};let paused=false,speed=1,focus,banner,active,pts=[],fxs=[],floats=[],corpses=[];
+const T=()=>0,sleep=async()=>{},wait=async()=>{},float=noop,fxAdd=noop,burst=noop,sfx=noop,impactFx=noop,preFx=noop,setPose=noop,hitstop=noop,log=noop;
+const IMG=new Proxy({},{get:()=>({height:100,width:500})});const ux=()=>0,uy=()=>0;
+let H=[],E=[],sel;
+`;
+const tail=`
+async function fight(){let round=0;
+ for(const h of H)h.last=null;
+ while(H.length&&E.length&&round<60){round++;
+  const order=[...H,...E].map(u=>({u,i:u.spd+gs(u,'spd')+(u.buff?2:0)+Math.random()*3})).sort((a,b)=>b.i-a.i).map(o=>o.u);
+  for(const u of order){if(!H.length||!E.length)break;if(!u.dead)await turn(u)}}
+ for(const h of H){h.stance=0;h.taunt=0;h.buff=0;h.stun=false;h.mark=0;h.braced=0}
+ for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1}
+ return E.length==0&&H.length>0}
+module.exports={HEROES,FOES,PERKS,COND,OATHS,hero,mk,autoLevel,genEnemies,pickOath,useSkill,decide,turn,mainSkill,gainXp,rollOpts,takePerk,pick,R,fight,MAXLV,
+ setH:x=>H=x,setE:x=>E=x,getH:()=>H,getE:()=>E,setStage:x=>stage=x,setOath:x=>oath=x};
+`;
+const m={exports:{}};new Function('module',stub+code+tail)(m);
+module.exports=m.exports;

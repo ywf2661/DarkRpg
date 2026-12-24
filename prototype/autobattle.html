@@ -53,7 +53,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #result .res{display:flex;align-items:center;gap:18px;width:80%;max-height:92%;box-sizing:border-box;padding:14px 22px;border-radius:14px;background:rgba(13,12,17,.95);animation:resIn .35s ease-out}
 #result img{width:44%;max-height:100%;object-fit:contain;image-rendering:pixelated;flex:none}#result .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
 #result h2{margin:0;font:400 40px 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:1px}#result .row{display:flex;gap:10px}#result .row b{flex:none;width:52px;color:#8a8296;font-weight:700}
-#result .note{color:#d9cfb8}#result button.big{align-self:flex-end;margin-top:6px;background:#e6b450;color:#1a1408;font-weight:900;padding:8px 22px}
+#result .note{color:#d9cfb8}#result button.big{align-self:flex-end;margin-top:6px;background:#e6b450;color:#1a1408;font-weight:900;padding:8px 22px}#result button.big.alt{margin-top:0;background:none;color:#b9b0c4;border:1px solid #4a4454;font-weight:700}
 @keyframes resIn{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 #campUi.open{display:flex}#campUi b{color:#e6b450;font-size:15px}#campUi button{text-align:left;padding:8px 10px;line-height:1.35}#campUi small{display:block;font-weight:400;color:#9a92a6;font-size:12px}
 .skill{display:flex;align-items:center;gap:.08rem;min-width:0}.skill b{white-space:nowrap}.skill .cut{flex:1;font-size:.11rem}
@@ -66,7 +66,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #prep .card.bye{background:#1f1312;border-color:#d0493c}
 #prep .card.empty{background:none;border:1px dashed #34303d;color:#6a6276;display:flex;align-items:center;justify-content:center}
 .tag{height:.22rem;line-height:.22rem;padding:0 .09rem;border-radius:.11rem;font-size:.11rem;font-weight:900;white-space:nowrap;flex:none;background:#2a2632;color:#d9cfb8}
-.tag.gold{background:#e6b450;color:#1a1408}.tag.amber{background:#2b2416;color:#e6b450}.tag.red{background:#3a1714;color:#ff8a7a}
+.rch{flex:none;font-size:.1rem;font-weight:700;color:#d9a08a}.rch.far{color:#8ab0d9}.tag.gold{background:#e6b450;color:#1a1408}.tag.amber{background:#2b2416;color:#e6b450}.tag.red{background:#3a1714;color:#ff8a7a}
 /* 1. 파티 진형 */
 .line{flex:0 0 5rem;display:flex;flex-direction:column;gap:.06rem}
 .slots{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.08rem}
@@ -146,11 +146,12 @@ const COND={
  allyStun:{t:'기절 아군 있음',g:'ally',f:(u,m)=>m.some(a=>a.stun)},
  nbNoBuff:{t:'옆 아군 고양 아님',g:'ally',f:(u,m)=>nbrs(u,m).some(a=>!a.buff)},
  offPos:{t:'내가 제자리 벗어남',g:'self',f:(u,m)=>!mainSkill(u).from.includes(m.indexOf(u))},
- foeHook:{t:'적 갈고리병 있음',g:'foe',f:(u,m,e)=>e.some(x=>x.hook)},
+ notLast:{t:'방금 이 기술을 안 씀',g:'self',f:(u,m,e,r)=>!r||u.last!=r.s},
+ foeHook:{t:'적 갈고리 있음',g:'foe',f:(u,m,e)=>e.some(x=>x.hook)},
  foeLow:{t:'적 체력 30%↓',g:'foe',f:(u,m,e)=>e.some(x=>x.hp/x.max<=.3)},
 };
 const GRP={any:'#9a92a6',ally:'#7fcf6a',self:'#e6b450',foe:'#ff8a7a'},MOVE='제자리로 이동'; // 조건의 색: 누구를 보고 판단하나
-const PICK={rand:'무작위',low:'체력 낮은 적',front:'맨 앞 적',back:'맨 뒤 적',hook:'갈고리병 우선',pulled:'끌려온 적',mark:'표식 있는 적'};
+const PICK={rand:'무작위',low:'체력 낮은 적',front:'맨 앞 적',back:'맨 뒤 적',hook:'갈고리 든 적',pulled:'끌려온 적',mark:'표식 있는 적'};
 
 const HEROES={
  knight:{name:'기사',role:'전열 방어',spr:'knight',pose:[0,1,2,3,4],ev:.05,hp:30,spd:2,main:1,skills:[
@@ -212,6 +213,33 @@ const FOES={
  ar:{name:'해골궁수',spr:'skeleton_archer',pose:[0,3,2,1,4],ev:.15,hp:14,spd:5,pref:2,skills:[{n:'화살',fx:'arrow',from:[2,3],to:[1,2,3],dmg:[3,6]},{n:'할퀴기',from:[0,1],to:[0],dmg:[2,3]}]},
  nc:{name:'강령술사',spr:'necromancer',pose:[0,3,2,1,4],ev:.10,hp:16,spd:4,pref:3,skills:[{n:'저주',fx:'curse',from:[2,3],to:[0,1,2,3],dmg:[2,4],stun:.3}]},
 };
+// ── 2스테이지 「가라앉은 성문」(docs/design/2026-12-24-stage-2.md). wall: 서 있는 동안 근접 공격이 뒤로 못 넘어감 ──
+Object.assign(FOES,{
+ gd:{name:'방패가 되어가는 위병',spr:'gate_guard',wall:true,pose:[0,1,2,3,4],ev:0,hp:26,spd:1,pref:0,skills:[{n:'밀치기',fx:'bash',from:[0,1],to:[0,1],dmg:[3,5],stun:.15}]},
+ st:{name:'창이 되어가는 초병',spr:'gate_sentry',pose:[0,1,2,3,4],ev:.05,hp:20,spd:3,pref:1,skills:[{n:'꿰뚫기',fx:'pierce',from:[0,1,2],to:[0,1],dmg:[3,5],all:true}]},
+ gh:{...FOES.hk,name:'회랑의 갈고리꾼',spr:'gate_hook'},
+ wh:{name:'찢긴 속삭임들',spr:'whispers',gore:'#b9c46a',pose:[0,1,2,3,4],ev:.25,hp:13,spd:6,pref:2,skills:[{n:'속삭임',fx:'curse',from:[1,2,3],to:[2,3],dmg:[3,5]},{n:'할퀴기',from:[0,1,2,3],to:[0,1],dmg:[2,3]}]},
+ wl:{name:'옭아맨 통곡',spr:'wail',gore:'#c9d2f0',pose:[0,1,2,3,4],ev:.10,hp:16,spd:4,pref:3,skills:[{n:'옭아매기',fx:'curse',from:[1,2,3],to:[0,1,2,3],dmg:[2,4],stun:.3},{n:'흐느낌',fx:'curse',from:[0],to:[0,1],dmg:[2,3]}]},
+ tb:{name:'감시자의 석판',spr:'watcher',oath:true,gore:'#8d8574',pose:[0,1,2,3,4],ev:0,hp:50,spd:3,pref:3,skills:[{n:'깜빡이지 않는 시선',fx:'curse',from:[0,1,2,3],to:[0,1,2,3],dmg:[3,5]}]},
+});
+function genGate(type,row){
+ const n=Math.min(4,(row<2?2:row<4?3:4)+(type=='elite'?1:0)),wall=row>0; // 첫 전투에는 방패병이 없다
+ let keys=Array.from({length:n},()=>pick(['st','wh','wl','gh']));
+ keys[0]=wall?'gd':'st';if(n==2)keys[1]=pick(['st','wh']);
+ if(type=='elite'&&!keys.includes('gh'))keys[1]='gh';
+ if(type=='boss')keys=['gd','st','wl','tb'];
+ const mult=(1+.07*row)*(type=='combat'?1:1.2),bonus=Math.floor(row/3)+(type=='combat'?0:1);
+ return keys.map(k=>({...FOES[k],fkey:k})).sort((a,b)=>a.pref-b.pref).map(d=>mk(d,'e',mult,bonus));
+}
+// 석판의 서약: 전투 내내 하나. f: 이 기술을 쓰면 어기는가. 어긴 사람은 행동 뒤 OATH_DMG 피해
+const OATH_DMG=4,OATHS={
+ heal:{t:'상처를 감추지 마라',d:'치유·정화·갈증을 쓰면',f:s=>!!(s.heal||s.cleanse||s.drain)},
+ hide:{t:'숨지 마라',d:'도발·응수 자세를 쓰면',f:s=>!!(s.taunt||s.stance)},
+ same:{t:'같은 짓을 되풀이하지 마라',d:'같은 기술을 연달아 쓰면',f:(s,u)=>u.last==s.n},
+};
+const pickOath=()=>pick(['same',...['heal','hide'].filter(k=>H.some(h=>h.skills.some(s=>OATHS[k].f(s,h))))]); // 이 파티가 어길 수 있는 것 중에서
+let stage=1,oath=null; // oath: 지금 보스전에 걸린 서약(OATHS의 키)
+const STAGE={1:'회랑으로 가는 길',2:'가라앉은 성문'};
 const GEAR={
  sword:{n:'녹슨 장검',d:'공격 피해 +2',dmg:2},
  cloak:{n:'해진 망토',d:'회피 +15%',ev:.15},
@@ -227,12 +255,12 @@ const gs=(u,k)=>u.gear&&GEAR[u.gear][k]||0;
 const evNow=u=>Math.min(.75,u.ev+gs(u,'ev')+(u.stance?u.stanceEv:0)); // 회피는 최대 75%
 const mainSkill=u=>u.main!=null?u.skills[u.main]:(u.skills.find(s=>s.to)||u.skills[0]);
 const mk=(d,side,mult=1,bonus=0)=>{const hp=Math.round(d.hp*mult);return{...d,hp,max:hp,side,bonus,x:side=='h'?-100:1060,lunge:-1e9,flash:-1e9,fx:0,gear:null,rules:d.rules&&d.rules.map(r=>({...r}))}};
-// 배경 4겹: [파일, 원근 계수(1=땅과 같이 움직임, 0=고정)]
-const BG=[['bg/bg_sky.jpg',.05],['bg/bg_far.png',.25],['bg/bg_near.png',.6],['bg/bg_ground.png',1]].map(([f,p])=>{const i=new Image();i.src=f;return{i,p}});
+// 스테이지별 배경 겹: [파일, 원근 계수(1=땅과 같이 움직임, 0=고정)]
+const BG=Object.fromEntries(Object.entries({1:[['bg_sky.jpg',.05],['bg_far.png',.25],['bg_near.png',.6],['bg_ground.png',1]],2:[['gate_far.jpg',.25],['gate_ground.png',1]]}).map(([k,a])=>[k,a.map(([f,p])=>{const i=new Image();i.src='bg/'+f;return{i,p}})]));
 const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){if(!IMG[d.spr]){IMG[d.spr]=new Image();IMG[d.spr].src=`sprites/${d.spr}.png`}}
 const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 // 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
-const DOWN_Y={hook_brute:20,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8},downY=u=>DOWN_Y[u.spr]??5;
+const DOWN_Y={hook_brute:20,gate_hook:20,gate_sentry:9,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8},downY=u=>DOWN_Y[u.spr]??5;
 let clkOff=0,fz0=0,fz1=0;
 const T=()=>{const n=performance.now();return n<fz1?fz0:n-clkOff}; // 연출용 시계(타격 정지 중엔 멈춤)
 function hitstop(ms){const n=performance.now();if(n<fz1)return;fz0=n-clkOff;fz1=n+ms;clkOff+=ms}
@@ -325,32 +353,45 @@ function genMap(){
 const avail=()=>map.cur?map.cur.conn.map(id=>map.byId[id]):map.rows[0];
 
 // ── 직업 해금(docs/story.md 8장): 조건 하나에 직업 하나. 원정과 무관하게 영구 기록 ──
-// runs: 전멸하거나 클리어해서 끝난 원정 수, clears: 1스테이지 클리어 수. 2스테이지 클리어 → 등불지기는 2스테이지가 생기면 추가
+// runs: 전멸·귀환·2스테이지 클리어로 끝난 원정 수, clears·clears2: 1·2스테이지 클리어 수
 const META='darkrpg-meta',meta=(()=>{try{return JSON.parse(localStorage.getItem(META))}catch(e){}})()||{runs:0,clears:0,unlocked:[]};
-const UNLOCKS=[{k:'headsman',t:'원정을 한 번 마치기',f:m=>m.runs>=1},{k:'oath',t:'1스테이지 클리어',f:m=>m.clears>=1}];
-const RECRUIT1=['bugler','gambler','hunter']; // 1스테이지 고용 칸에만 나오는 직업(해금 아님)
+const UNLOCKS=[{k:'headsman',t:'원정을 한 번 마치기',f:m=>m.runs>=1},{k:'oath',t:'1스테이지 클리어',f:m=>m.clears>=1},{k:'lantern',t:'2스테이지 클리어',f:m=>m.clears2>=1}];
+const RECRUIT1=['bugler','gambler','hunter']; // 고용 칸에만 나오는 직업(해금 아님)
 const POOL=()=>[...START,...meta.unlocked]; // 출전 파티로 고를 수 있는 직업
-function endRun(win){ // 전멸·클리어 때 한 번: 기록하고, 새로 열린 직업을 돌려줌(결과 창에 표시)
- meta.runs++;if(win)meta.clears++;
+const endRun=()=>record('runs'),clearStage=()=>record(stage==1?'clears':'clears2');
+function record(k){ // 기록 하나를 올려 저장하고, 새로 열린 직업을 돌려줌(결과 창에 표시)
+ meta[k]=(meta[k]||0)+1;
  const fresh=UNLOCKS.filter(u=>!meta.unlocked.includes(u.k)&&u.f(meta));fresh.forEach(u=>{meta.unlocked.push(u.k);log(`🔓 새 동료 해금: ${HEROES[u.k].name} (${u.t})`,'#ffd36b')});
  localStorage.setItem(META,JSON.stringify(meta));return fresh;
 }
-// ── 결과 창: 승리·전멸·클리어. rows: [[항목, 내용]], unl: 새로 열린 직업, btn: 버튼 글자, then: 누르면 할 일 ──
+// ── 결과 창: 승리·전멸·클리어. rows: [[항목, 내용]], unl: 새로 열린 직업, btn: 버튼 글자, then: 누르면 할 일, alt: 두 번째 버튼 [글자, 할 일] ──
 const resEl=$('result'),RES_IMG={win:'result/victory.png',lose:'result/defeat.png'};
-function showResult({kind,title,col,note,rows,unl=[],btn,then}){
+function showResult({kind,title,col,note,rows,unl=[],btn,then,alt}){
  resEl.innerHTML=`<div class=res><img src="${RES_IMG[kind]}" alt="" onerror="this.remove()"><div class=txt><h2 style="color:${col}">${title}</h2>${note?`<div class=note>${note}</div>`:''}
   ${rows.filter(r=>r[1]).map(([k,v])=>`<div class=row><b>${k}</b><span>${v}</span></div>`).join('')}
   ${unl.map(u=>`<div class=row><b style="color:#e6b450">🔓 해금</b><span><b style="color:#ece3cf;width:auto">${HEROES[u.k].name}</b> · ${u.t} · 다음 원정부터 데려갈 수 있습니다</span></div>`).join('')}
-  <button class=big>${btn}</button></div></div>`;
- resEl.querySelector('button').onclick=()=>{resEl.classList.remove('open');then&&then()};resEl.classList.add('open');
+  <button class=big>${btn}</button>${alt?`<button class="big alt">${alt[0]}</button>`:''}</div></div>`;
+ resEl.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{resEl.classList.remove('open');const f=i?alt[1]:then;f&&f()});resEl.classList.add('open');
 }
 function newRun(){
- campEl.classList.remove('open');resEl.classList.remove('open');H=[];runWins=0;
+ campEl.classList.remove('open');resEl.classList.remove('open');H=[];runWins=0;stage=1;oath=null;
  inv={potion:1,bandage:2};bag=['cloak'];corpses=[];logEl.innerHTML='';map=genMap();
  log('── 원정 시작 · 망자의 군주를 쓰러뜨려라 ──','#ffd36b');
  if(!meta.runs){START.forEach(k=>H.push(hero(k)));sel=H[0];return toMap()} // 처음엔 고를 게 없으니 바로 출발
  phase='pick';E=[];go.style.display='none';info.textContent='출전할 넷을 고르십시오';openPrep('party');renderPrep();
 }
+// ── 1스테이지 클리어 뒤: 회랑으로 들어갈지 고른다. 새로고침해도 이 창으로 돌아옴(phase 'gate') ──
+function gate(rows=[],unl=[]){
+ phase='gate';E=[];go.style.display='none';info.textContent='1스테이지 클리어! 회랑의 문이 열렸다';renderPrep();
+ showResult({kind:'win',title:'1스테이지 클리어!',col:'#7dff8a',note:'사령술사가 쓰러지고, 회랑의 문이 열렸다.',rows,unl,btn:'회랑으로 들어간다',then:enterGate,
+  alt:['여기서 돌아간다',()=>{phase='end';renderPrep();const u=endRun();u.length?showResult({kind:'win',title:'귀환',col:'#ffd36b',note:'문 너머는 다음 사람들의 몫으로 남겨 두었다.',rows:[],unl:u,btn:'새 원정',then:newRun}):newRun()}]});
+}
+function enterGate(){ // 2스테이지: 같은 파티로 이어서. 성문 앞에서 한 번 쉬고 새 지도로
+ stage=2;map=genMap();nodeType='rest';log('── 2스테이지 · 가라앉은 성문 ──','#ffd36b');log('문 안쪽은 아래로 이어져 있었다. 하늘이 있어야 할 자리를 바위가 막고 있다.','#b9b0c4');
+ rest();banner={t:'문 안쪽은 아래로 이어져 있었다',born:T()};
+}
+const RECRUIT_MSG='동료로 맞이할 사람을 [정비]의 고용에서 고르십시오';
+function rollOffers(lv){offers=[];for(let i=0;i<2;i++){const c=hero(pick([...POOL(),...RECRUIT1]));autoLevel(c,Math.min(MAXLV,lv));offers.push(c)}log('🤝 떠돌이 둘이 동행을 청한다','#ffd36b')}
 const MAPMSG='빛나는 칸 중 다음 갈 곳을 고르십시오 · [정비]는 언제든';
 function toMap(){offers=[];restPick=false;loot=null;campEl.classList.remove('open');drawer(prepEl,false);phase='map';E=[];go.style.display='none';info.textContent=MAPMSG;renderPrep()}
 function setup(msg){phase='setup';go.style.display='';go.textContent='전투 시작';go.disabled=false;info.textContent=msg;renderPrep()}
@@ -372,6 +413,7 @@ campEl.onclick=e=>{
  if(k=='all'){for(const h of H){const v=Math.min(h.max-h.hp,Math.ceil(h.max*.3));h.hp+=v;if(v)float(h,'+'+v,'#7dff8a')}log('🔥 모두 푹 쉬었다 (체력 30% 회복)','#ffd36b')}
  else{const h=H[+k];h.inj--;h.max+=4;h.hp=h.max;float(h,'부상 치료','#7dff8a',true);log(`🔥 ${h.name}의 상처를 돌봤다 (부상 -1, 최대 체력 +4, 체력 회복)`,'#ffd36b')}
  sfx('heal');restPick=false;campEl.classList.remove('open');
+ if(!map.cur&&H.length<4){rollOffers(3);return camp(RECRUIT_MSG)} // 성문 앞: 빈자리가 있으면 바로 고용
  go.style.display='';go.textContent='지도로';go.disabled=false;info.textContent='야영지 · 정비하고 출발하십시오';renderPrep();
 };
 // 밤 장면: 어둡게 덮고, 모닥불 불빛이 파티를 비춘다
@@ -453,12 +495,14 @@ function enterNode(n){
  if(n.type=='rest'){inv.bandage++;log('🔥 야영지에 도착했다. 모닥불 곁에서 붕대를 하나 만들었다','#ffd36b');return rest()}
  if(n.type=='treasure')return treasure({g:pick(Object.keys(GEAR)),i:pick(Object.keys(ITEMS))});
  if(n.type=='recruit'){
-  offers=[];for(let i=0;i<2;i++){const c=hero(pick([...POOL(),...RECRUIT1]));autoLevel(c,Math.min(MAXLV,Math.floor(n.r/2)));offers.push(c)}
-  log('🤝 떠돌이 둘이 동행을 청한다','#ffd36b');return camp('동료로 맞이할 사람을 [정비]의 고용에서 고르십시오');
+  rollOffers((stage==2?3:0)+Math.floor(n.r/2));return camp(RECRUIT_MSG);
  }
- E=genEnemies(n.type,n.r);log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');setup(`${NODE[n.type].t} · 적 진형을 보고 [정비]에서 배치·규칙·장비를 조정`);
+ E=genEnemies(n.type,n.r);oath=E.some(e=>e.oath)?pickOath():null;log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');
+ if(oath){banner={t:'성문 앞의 석판이 눈을 떴다',born:T()};log(`석판의 서약: 「${OATHS[oath].t}」 (${OATHS[oath].d} ${OATH_DMG} 피해)`,'#ff8a5a')}
+ setup(`${NODE[n.type].t} · ${oath?'서약을 보고':E.some(e=>e.wall)?'방패 뒤에는 근접 공격이 닿지 않습니다 ·':'적 진형을 보고'} [정비]에서 배치·규칙·장비를 조정`);
 }
 function genEnemies(type,row){
+ if(stage==2)return genGate(type,row);
  const pool=['sk','sp','ar','nc',...(row>=1?['hk']:[])];
  // 초반엔 적 수를 줄임: 1~2구역 2명, 3~4구역 3명, 그 뒤 4명 (정예는 +1)
  const n=Math.min(4,(row<2?2:row<4?3:4)+(type=='elite'?1:0));
@@ -478,7 +522,7 @@ const ux=u=>u.x+u.fx,uy=u=>318-IMG[u.spr].height*.55;
 const fxAdd=(type,o)=>fxs.push({type,born:T(),dur:400,...o});
 function burst(x,y,col,n=10,spd=3,up=1.5){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=spd*(.4+Math.random());
  pts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-up,col,born:T(),life:450+Math.random()*350,sz:Math.random()<.5?2:3})}}
-const gore=t=>t.side=='h'?'#8a1c1c':t.hook?'#6b2a22':'#cfc3a0';
+const gore=t=>t.gore||(t.side=='h'?'#8a1c1c':t.hook?'#6b2a22':'#cfc3a0');
 // 효과음: 파일 없이 WebAudio로 합성. 아이폰은 첫 터치 이후에만 소리가 남
 let AC=null,muted=localStorage.getItem('darkrpg-mute')=='1';
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state=='suspended')AC.resume();return AC}
@@ -596,7 +640,7 @@ function drawFx(now,dt){
 }
 
 // ── 전투 ──
-function useSkill(u,s,mine,foes,pk){
+function useSkill(u,s,mine,foes,pk){ // 결과의 blocked: 방패병 때문에 노리던 적에게 못 닿음
  const p=mine.indexOf(u);
  if(!s||!s.from.includes(p)||(s.if&&!s.if(u,mine)))return null;
  if(s.self)return{s,targets:[u]};
@@ -604,20 +648,24 @@ function useSkill(u,s,mine,foes,pk){
  if(s.cleanse){const t=mine.find(a=>a.stun);return t?{s,targets:[t]}:null}
  if(s.aura){const t=nbrs(u,mine);return t.length?{s,targets:t}:null}
  if(s.mark&&foes.some(x=>x.mark))return null;
- const c=s.to.map(i=>foes[i]).filter(x=>x&&!(s.pull&&x.braced)&&!(s.exec&&x.hp/x.max>s.exec));
+ const wall=isMelee(s)?wallAt(foes):-1,reach=x=>wall<0||foes.indexOf(x)<=wall;
+ const all=s.to.map(i=>foes[i]).filter(x=>x&&!(s.pull&&x.braced)&&!(s.exec&&x.hp/x.max>s.exec)),c=all.filter(reach);
  if(!c.length)return null;
- if(s.all)return{s,targets:c};
- const tt=c.find(x=>x.taunt);if(tt)return{s,targets:[tt]};
+ if(s.all)return{s,targets:c,blocked:c.length<all.length};
  pk=pk||s.pick||'rand';
- const low=()=>c.reduce((a,b)=>a.hp<=b.hp?a:b);
- const t=pk=='low'?low():pk=='back'?c[c.length-1]:pk=='pulled'?c.find(x=>x.braced)||low():pk=='mark'?c.find(x=>x.mark)||low():pk=='front'?c[0]:pk=='hook'?(c.find(x=>x.hook)||pick(c)):pick(c);
- return{s,targets:[t]};
+ const aim=c=>{const tt=c.find(x=>x.taunt);if(tt)return tt;
+  const low=()=>c.reduce((a,b)=>a.hp<=b.hp?a:b);
+  return pk=='low'?low():pk=='back'?c[c.length-1]:pk=='pulled'?c.find(x=>x.braced)||low():pk=='mark'?c.find(x=>x.mark)||low():pk=='front'?c[0]:pk=='hook'?(c.find(x=>x.hook)||pick(c)):pick(c)};
+ return{s,targets:[aim(c)],blocked:c.length<all.length&&!reach(aim(all))};
 }
+// 막기: 기절하지 않은 방패병(wall)보다 뒤에 있는 적에게는 근접 기술이 닿지 않는다
+const FAR={arrow:1,curse:1,holy:1,coin:1,light:1,hook:1,horn:1},isMelee=s=>!!s.dmg&&!FAR[fxKind(s)];
+const wallAt=foes=>foes.findIndex(x=>x.wall&&!x.stun&&!x.dead);
 const canStepHome=(u,mine)=>{const p=mine.indexOf(u),m=mainSkill(u);return!m.from.includes(p)&&!!mine[p+(p<Math.min(...m.from)?1:-1)]};
 function decide(u,mine,foes){
  if(!u.rules){for(const s of u.skills){const r=useSkill(u,s,mine,foes);if(r)return r}return null}
  for(const r of u.rules){
-  if(!COND[r.c].f(u,mine,foes))continue;
+  if(!COND[r.c].f(u,mine,foes,r))continue;
   if(r.s=='move'){if(canStepHome(u,mine))return{move:true};continue}
   const res=useSkill(u,u.skills.find(x=>x.n==r.s),mine,foes,r.p);if(res)return res;
  }
@@ -656,9 +704,9 @@ async function turn(u){
  const mine=u.side=='h'?H:E,foes=u.side=='h'?E:H,col=u.side=='h'?'#9cf':'#f99';
  active=u;await wait(350); // 누구 차례인지 먼저 보여줌
  if(!u.again)for(const k of['taunt','buff','braced','mark','stance'])if(u[k])u[k]--; // 처형으로 얻은 추가 행동에서는 줄지 않음
- if(u.stun){u.stun=false;banner={t:`${u.name} — 기절`,born:T()};float(u,'기절','#aaa');log(`${u.name}: 기절해서 행동 못 함`,'#888');await wait(900);return}
+ if(u.stun){u.stun=false;u.last=null;banner={t:`${u.name} — 기절`,born:T()};float(u,'기절','#aaa');log(`${u.name}: 기절해서 행동 못 함`,'#888');await wait(900);return}
  const c=decide(u,mine,foes);
- if(!c||c.move){ // 맞는 규칙이 없으면 제자리 쪽으로 한 칸, 그것도 안 되면 대기
+ if(!c||c.move){u.last=null; // 맞는 규칙이 없으면 제자리 쪽으로 한 칸, 그것도 안 되면 대기
   const p=mine.indexOf(u),m=mainSkill(u),dir=p<Math.min(...m.from)?1:-1,q=p+dir;
   if(!m.from.includes(p)&&mine[q]){[mine[p],mine[q]]=[mine[q],mine[p]];float(u,'이동','#ddd');log(`${u.name}: ${dir>0?'뒤로':'앞으로'} 이동 (${mine[p].name}와 자리 교대)`,col)}
   else{float(u,'대기','#888');log(`${u.name}: 할 수 있는 행동이 없어 대기`,col)}
@@ -670,6 +718,7 @@ async function turn(u){
  await wait(450);
  const k=fxKind(s),melee=!RANGED[k]&&!s.self&&!s.heal&&!s.cleanse&&!s.aura;
  const win=!s.coin||await toss(u); // 뒷면이면 회피·치명타 판정 없이 헛손질
+ if(c.blocked){const w=foes[wallAt(foes)];float(w,'막음!','#9fc4e8');fxAdd('ring',{x:ux(w),y:uy(w),col:'#9fc4e8',r0:14,r1:52,dur:350,w:4})}
  setPose(u,'atk',1300);if(melee)u.lunge=T();if(win||melee)preFx(k,u,targets);
  await wait(RANGED[k]?380:k=='hook'?300:250);
  let slain=false;const parts=s.coin?[win?'앞면!':'뒷면, 꽝']:[];
@@ -695,10 +744,16 @@ async function turn(u){
   if(s.taunt){u.taunt=s.taunt;parts.push('적의 시선을 끈다')}
   if(s.aura){t.buff=s.dur||3;/* 자기 턴 시작마다 1씩 줄어서 실제로 2턴 동안 효과 */float(t,'고양!','#ffd36b');impactFx(k,u,t,'buff');parts.push(`${t.name} 고양`)}
  }
+ const st=foes.find(x=>x.oath&&!x.dead);
+ if(oath&&st&&!u.dead&&!u.dying&&OATHS[oath].f(s,u)){ // 서약을 어김: 석판의 시선이 어긴 사람을 친다(회피 불가)
+  await wait(500);if(!focus.includes(st))focus.push(st);fxAdd('glow',{u:st,col:'255,90,40',dur:700});fxAdd('proj',{shape:'orb',col:'#ff5a28',a:st,t:u,dur:300});sfx('curse');await wait(300);
+  float(u,'서약을 어김','#ff8a5a');setPose(u,'hit',900);u.flash=T();parts.push('서약을 어김');hurt(u,OATH_DMG,parts);impactFx('curse',st,u,{d:OATH_DMG,dead:u.dead,dying:u.dying});
+ }
+ u.last=s.n;
  log(`${u.name}: ${s.n} → ${parts.join(', ')}`,col);
  await wait(1000);
  focus=null;await wait(350);
- for(const arr of[H,E])for(let i=arr.length-1;i>=0;i--)if(arr[i].dead)corpses.push({u:arr.splice(i,1)[0],born:T()});
+ for(const arr of[H,E])for(let i=arr.length-1;i>=0;i--)if(arr[i].dead){if(arr[i].oath&&oath&&E.length>1){banner={t:'석판이 무너지고, 서약이 사라졌다',born:T()};log('석판이 무너지고, 서약이 사라졌다','#ffd36b')}corpses.push({u:arr.splice(i,1)[0],born:T()})}
  if(slain&&!u.again&&foes.length){u.again=true;log(`${u.name}: 처형 성공, 한 번 더 행동`,col);await turn(u);u.again=false}
 }
 // 결투가: 회피 직후 때린 적에게 반격
@@ -708,7 +763,7 @@ async function riposte(t,u,parts){
 }
 async function battle(){
  phase='battle';go.disabled=true;renderPrep();info.textContent='전투 중 · Space 일시정지';
- let round=0;const before=H.map(h=>({h,lv:h.lv})),names=H.map(h=>`${h.name}(${who(h)})`).join(', ');
+ let round=0;for(const h of H)h.last=null;const before=H.map(h=>({h,lv:h.lv})),names=H.map(h=>`${h.name}(${who(h)})`).join(', ');
  while(H.length&&E.length){
   round++;
   const order=[...H,...E].map(u=>({u,i:u.spd+gs(u,'spd')+(u.buff?2:0)+Math.random()*3})).sort((a,b)=>b.i-a.i).map(o=>o.u);
@@ -716,15 +771,17 @@ async function battle(){
  }
  active=null;focus=null;
  if(!H.length){phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='전멸 · 원정 실패';sfx('lose');log('전멸...','#ff6b6b');
-  showResult({kind:'lose',title:'전멸',col:'#ff6b6b',note:'회랑의 문 앞에서, 또 한 무리가 쓰러졌다.',rows:[['도달',`${map.cur?map.cur.r+1:1}구역`],['승리',`전투 ${runWins}번`],['일행',names]],unl:endRun(false),btn:'새 원정',then:newRun});
+  showResult({kind:'lose',title:'전멸',col:'#ff6b6b',note:stage==2?'성문 안쪽에서, 또 한 무리가 돌아오지 못했다.':'회랑의 문 앞에서, 또 한 무리가 쓰러졌다.',rows:[['도달',`${STAGE[stage]} ${map.cur?map.cur.r+1:1}구역`],['승리',`전투 ${runWins}번`],['일행',names]],unl:endRun(),btn:'새 원정',then:newRun});
   return renderPrep()}
- for(const h of H){h.stance=0;h.braced=0}
+ for(const h of H){h.stance=0;h.braced=0;h.last=null}oath=null;
  const hurtN=[];for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1;hurtN.push(h.name);log(`${h.name}: 빈사에서 살아남았지만 부상 (최대 체력 -4)`,'#ffb347')}
  const xp=nodeType=='elite'?2:1;for(const h of H)gainXp(h,xp);runWins++;
  const fell=before.filter(b=>!H.includes(b.h)).map(b=>b.h.name),ups=before.filter(b=>H.includes(b.h)&&b.h.lv>b.lv).map(b=>`⭐ ${b.h.name} Lv${b.h.lv}`);
  const resRows=loot=>[['라운드',`${round}라운드 만에 승리`],['전리품',loot.join(' · ')||'없음'],['경험치',`모두 +${xp}${ups.length?' · '+ups.join(', '):''}`],['부상',hurtN.length?hurtN.join(', ')+' (최대 체력 -4)':''],['쓰러짐',fell.join(', ')]];
- if(nodeType=='boss'){phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='1스테이지 클리어! 회랑의 문이 열렸다';sfx('win');log('🏆 1스테이지 클리어!','#7dff8a');
-  showResult({kind:'win',title:'1스테이지 클리어!',col:'#7dff8a',note:'사령술사가 쓰러지고, 회랑의 문이 열렸다.',rows:resRows([]).slice(0,1).concat(resRows([]).slice(2)),unl:endRun(true),btn:'새 원정',then:newRun});
+ if(nodeType=='boss'){const rows=[resRows([])[0],...resRows([]).slice(2)];go.disabled=false;sfx('win');log(`🏆 ${stage}스테이지 클리어!`,'#7dff8a');
+  if(stage==1)return gate(rows,clearStage());
+  phase='end';go.style.display='';go.textContent='새 원정';info.textContent='2스테이지 클리어! 안쪽 길이 드러났다';
+  showResult({kind:'win',title:'2스테이지 클리어!',col:'#7dff8a',note:'석판이 갈라지고, 안쪽 길이 드러났다. 어디선가 마른 꽃 냄새가 난다.',rows,unl:[...clearStage(),...endRun()],btn:'새 원정',then:newRun});
   return renderPrep()}
  const loot=[];
  if(nodeType=='elite'){const k=pick(Object.keys(GEAR));bag.push(k);loot.push(GEAR[k].n)}
@@ -745,18 +802,18 @@ const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name,TRAITS[o.trait]?o.t
 function save(){
  if(phase=='end'||phase=='pick'){localStorage.removeItem(SAVE);return}
  if(phase=='battle')return;
- localStorage.setItem(SAVE,JSON.stringify({phase,msg:info.textContent,nodeType,inv,bag,restPick,runWins,loot:loot&&!loot.opened?loot:null,
+ localStorage.setItem(SAVE,JSON.stringify({phase,stage,oath,msg:info.textContent,nodeType,inv,bag,restPick,runWins,loot:loot&&!loot.opened?loot:null,
   H:H.map(packU),E:E.map(packU),offers:offers.map(packU),sel:H.indexOf(sel),
   map:{rows:map.rows,cur:map.cur&&map.cur.id,visited:map.visited}}));
 }
 function load(){
  let d;try{d=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
  if(!d)return false;
- H=d.H.map(o=>unpackU(o,'h'));E=d.E.map(o=>unpackU(o,'e'));inv=d.inv;bag=d.bag;nodeType=d.nodeType;runWins=d.runWins||0;
+ H=d.H.map(o=>unpackU(o,'h'));E=d.E.map(o=>unpackU(o,'e'));inv=d.inv;bag=d.bag;nodeType=d.nodeType;stage=d.stage||1;oath=OATHS[d.oath]?d.oath:null;runWins=d.runWins||0;
  const byId={};d.map.rows.flat().forEach(n=>byId[n.id]=n);
  map={rows:d.map.rows,byId,cur:d.map.cur?byId[d.map.cur]:null,visited:d.map.visited};
  sel=H[d.sel]||H[0];log('── 저장된 원정을 이어 갑니다 ──','#ffd36b');
- if(d.phase=='setup')setup(d.msg);else if(d.phase=='camp'&&d.restPick)rest();else if(d.phase=='camp'&&d.loot)treasure(d.loot);else if(d.phase=='camp'){offers=(d.offers||[]).map(o=>unpackU(o,'h'));camp(d.msg)}else toMap();
+ if(d.phase=='gate')gate();else if(d.phase=='setup')setup(d.msg);else if(d.phase=='camp'&&d.restPick)rest();else if(d.phase=='camp'&&d.loot)treasure(d.loot);else if(d.phase=='camp'){offers=(d.offers||[]).map(o=>unpackU(o,'h'));camp(d.msg)}else toMap();
  return true;
 }
 
@@ -783,22 +840,24 @@ for(const d of Object.values(HEROES))IMG[d.spr].addEventListener('load',()=>{if(
 const face=(u,s,h)=>`<span class=face style="width:${s/100}rem;height:${s/100}rem">${spr(u,h,999)}</span>`;
 const posDots=(from,p)=>`<span class=pos role=img aria-label="${from.map(p=>p+1).join('·')}번 자리">${[3,2,1,0].map(k=>`<i class="${from.includes(k)?'on':''} ${k===p?'cur':''}"></i>`).join('')}</span>`; // 왼쪽=후열(4번), 오른쪽=전열(1번)
 const hpBar=u=>`<div class=bar style="width:100%"><i style="width:${Math.round(u.hp/u.max*100)}%;background:${u.hp/u.max<=.4?'#d0493c':'#7fcf6a'}"></i></div>`;
-const skillRow=(s,p)=>{const off=p!=null&&!s.from.includes(p);return `<div class="skill ${off?'off':''}">${posDots(s.from,p)}<b>${s.n}</b><span class="cut dim">${s.desc}</span>${off?`<span class=no>${p+1}번에선 못 씀</span>`:''}</div>`};
+const reachTag=s=>s.dmg?`<small class="rch ${isMelee(s)?'':'far'}">${isMelee(s)?'근접':'원거리'}</small>`:'';
+const oathPill=()=>phase=='setup'&&oath?`<span class="tag red">서약 「${OATHS[oath].t}」 · ${OATHS[oath].d} ${OATH_DMG} 피해</span>`:'';
+const skillRow=(s,p)=>{const off=p!=null&&!s.from.includes(p);return `<div class="skill ${off?'off':''}">${posDots(s.from,p)}<b>${s.n}</b>${reachTag(s)}<span class="cut dim">${s.desc}</span>${off?`<span class=no>${p+1}번에선 못 씀</span>`:''}</div>`};
 const homeTxt=u=>mainSkill(u).from.map(p=>p+1).join('·')+'번';
 const evOf=u=>Math.round(evNow(u)*100)+'%';
 // 지금 상태에서 이 규칙이 실행되는가(적이 없을 땐 조건과 자리만 봄)
-function fires(u,r){if(!COND[r.c].f(u,H,E))return false;if(r.s=='move')return canStepHome(u,H);const s=skl(u,r.s);
+function fires(u,r){if(!COND[r.c].f(u,H,E,r))return false;if(r.s=='move')return canStepHome(u,H);const s=skl(u,r.s);
  return E.length||!s.to?!!useSkill(u,s,H,E,r.p):s.from.includes(H.indexOf(u))}
 
 function mainView(u){
  const n=map.cur,ups=H.filter(h=>h.opts).length,i=H.indexOf(u);
- const where=n?`${n.r+1}구역 · ${{rest:'야영지',recruit:'동료 고용'}[n.type]||NODE[n.type].t}`:'원정 출발 전';
+ const where=n?`${n.r+1}구역 · ${{rest:'야영지',recruit:'동료 고용'}[n.type]||NODE[n.type].t}`:stage==2?'성문 앞':'원정 출발 전';
  const foes=phase=='setup'?` · 적 ${E.map((e,k)=>`${k+1} ${e.name}`).join(', ')}`:'';
  const slots=[3,2,1,0].map(k=>{const h=H[k];if(!h)return `<div class="card empty">빈 자리</div>`;
   return `<button data-sel="${k}" class="card ${h===u?'on':''}" aria-pressed=${h===u}><span class=no>${k+1}</span>${h.opts?'<span class="tag gold lvup">LV UP</span>':''}
    <div class=stand>${spr(h,126,104)}</div><div style="margin-top:.08rem;font-size:.16rem;font-weight:900;line-height:1.3">${h.name}</div><div class=dim style="font-size:.12rem">${who(h)} · Lv${h.lv}</div>
    <div style="width:100%;margin-top:.08rem">${hpBar(h)}</div><div style="margin-top:.03rem;font-size:.11rem;color:#b9b0c4">${h.hp} / ${h.max}${h.inj?` <span style="color:#ff8a7a">부상 ${h.inj}</span>`:''}</div>${mainSkill(h).from.includes(k)?'':`<span class="tag red" style="margin-top:.05rem">자리 안 맞음 · ${homeTxt(h)}</span>`}</button>`}).join('');
- return `<div class=ui><div class=top><h1>정비</h1><span class="dim cut" style="flex:1">${where}${foes}</span>
+ return `<div class=ui><div class=top><h1>정비</h1><span class="dim cut" style="flex:1">${where}${foes}</span>${oathPill()}
    <span class=pill><i class=dot style="background:#d0493c"></i>회복약 <b>${inv.potion}</b></span><span class=pill><i class=dot style="background:#d9cfb8"></i>붕대 <b>${inv.bandage}</b></span>
    <button class=rnd data-close=1 aria-label="닫기">${ICO.x}</button></div>
   <div class=mid><div class=line><div class=cap><span>후열</span><span>진형 · 눌러서 선택</span><span>전열 →</span></div><div class=slots>${slots}</div></div>
@@ -823,7 +882,7 @@ function rulesView(u){
    <button class=mv data-up="${i}" aria-label="위로" ${i?'':'disabled'}>${ICO.up}</button><button class=mv data-dn="${i}" aria-label="아래로" ${i<u.rules.length-1?'':'disabled'}>${ICO.dn}</button><button class=mv style="background:none;color:#8a8296" data-del="${i}" aria-label="삭제">${ICO.del}</button></div>`}).join('');
  return `<div class=ui><div class=top><button class=rnd data-view=main aria-label="뒤로">${ICO.back}</button><h1>행동 규칙</h1>
    <span class=pill style="height:.32rem;padding-left:.04rem;border-radius:.16rem">${face(u,26,64).replace('class=face style="','class=face style="border-radius:50%;')}<b>${u.name}</b><span class=dim style="font-size:.12rem">${who(u)} · ${H.indexOf(u)+1}번 자리</span></span>
-   <span class="dim cut" style="flex:1;font-size:.12rem;text-align:right">위에서부터 확인해서, 처음 맞는 행동을 합니다</span></div>
+   <span class="dim cut" style="flex:1;font-size:.12rem;text-align:right">${oathPill()||'위에서부터 확인해서, 처음 맞는 행동을 합니다'}</span></div>
   <div class=rules>${rows}<div class=else><b>맞는 게 없으면</b>${ICO.to}<span>제자리 쪽으로 한 칸 이동</span></div></div>
   <div class=foot><button class=btn data-add=1>+ 규칙 추가</button><button class="btn ghost" data-reset=1>기본값으로</button><div class=sp></div><button class="btn main" data-view=main>완료</button></div></div>`;
 }
@@ -873,7 +932,7 @@ function sheetView(u){
  }else{
   const r=u.rules[sheet.i],o=(v,label,col,on)=>`<button class="opt ${on?'on':''}" data-set="${v}"><i class=dot style="background:${col}"></i><span class=cut>${label}</span></button>`;
   if(sheet.f=='c'){t='조건';hint='초록 아군 · 노랑 나 · 빨강 적';body=box(Object.keys(COND).map(k=>o(k,COND[k].t,GRP[COND[k].g],r.c==k)).join(''))}
-  if(sheet.f=='s'){t='행동';hint='지금 자리에서 못 쓰면 다음 규칙으로 넘어갑니다';body=box([...u.skills.map(s=>s.n),'move'].map(k=>o(k,k=='move'?MOVE:k,GRP.self,r.s==k)).join(''))}
+  if(sheet.f=='s'){t='행동';hint='지금 자리에서 못 쓰면 다음 규칙으로 넘어갑니다';body=box([...u.skills.map(s=>s.n),'move'].map(k=>o(k,k=='move'?MOVE:k+(skl(u,k).dmg?` · ${isMelee(skl(u,k))?'근접':'원거리'}`:''),GRP.self,r.s==k)).join(''))}
   if(sheet.f=='p'){t='대상';hint='공격할 적을 고르는 방법';body=box(Object.keys(PICK).map(k=>o(k,PICK[k],GRP.foe,(r.p||'rand')==k)).join(''))}
   t=`${sheet.i+1}번 규칙 · ${t}`;
  }
@@ -881,7 +940,7 @@ function sheetView(u){
 }
 function renderPrep(){
  H.forEach(rollOpts);save();music();
- if(phase=='battle'||phase=='end'){drawer(prepEl,false);prepBtn.style.display='none';return}
+ if(phase=='battle'||phase=='end'||phase=='gate'){drawer(prepEl,false);prepBtn.style.display='none';return}
  const ups=H.some(h=>h.opts);
  prepBtn.style.display=phase=='pick'?'none':'';prepBtn.textContent=ups?'정비 · 레벨 업':'정비';prepBtn.classList.toggle('hot',ups);
  if(!H.includes(sel))sel=H[0];
@@ -987,7 +1046,7 @@ function drawMap(now){
  g.imageSmoothingEnabled=true;
  if(imgOk(MAPIMG.bg)){const im=MAPIMG.bg,k=Math.max(960/im.naturalWidth,440/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;g.drawImage(im,(960-w)/2,(440-h)/2,w,h)}
  else g.drawImage(paper(),0,0);
- g.textAlign='center';g.fillStyle=INK;g.font='bold 18px "Malgun Gothic"';g.fillText('회랑으로 가는 길',156,37); // 바탕 그림 왼쪽 위 두루마리 안
+ g.textAlign='center';g.fillStyle=INK;g.font='bold 18px "Malgun Gothic"';g.fillText(STAGE[stage],156,37); // 바탕 그림 왼쪽 위 두루마리 안
  const av=avail(),vis=new Set(map.visited),all=map.rows.flat();
  for(const n of all)for(const id of n.conn){const m=map.byId[id];inkLine(n,m,vis.has(n.id)&&vis.has(m.id))}
  g.textAlign='center';
@@ -1012,7 +1071,7 @@ function drawBattle(now){
  g.fillStyle='#24283a';g.fillRect(-500,-300,1960,900);g.fillStyle='#111017';g.fillRect(-500,400,1960,300); // 그림 로딩 전·화면 가장자리용 바탕
  // 배경 원본에서 발이 닿는 흙바닥 윗선(높이의 83%)이 y=318에 오도록 맞춤. 좌우로 이어 붙여 카메라가 움직여도 끊기지 않음
  g.imageSmoothingEnabled=true;
- for(const {i,p} of BG){if(!i.complete||!i.width)continue;const h=440,w=i.width*h/i.height,y0=318-.83*h,off=(cam.x-480)*(1-p);
+ for(const {i,p} of BG[stage]){if(!i.complete||!i.width)continue;const h=440,w=i.width*h/i.height,y0=318-.83*h,off=(cam.x-480)*(1-p);
   for(let k=-1;k<=2;k++){const x=off+k*w-(w-960)/2;if(x<cam.x+560&&x+w>cam.x-560)g.drawImage(i,x,y0,w,h)}} // 화면에 걸치는 조각만 그림
  g.imageSmoothingEnabled=false;
  corpses=corpses.filter(c=>now-c.born<1500);
@@ -1032,6 +1091,7 @@ function drawBattle(now){
   if(u.taunt||u.stance||showSel){g.strokeStyle=showSel?'#ffd36b':u.taunt?'#6ab0ff':'#e8e2d0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,30,8,0,0,7);g.stroke()}
   drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':'idle',now-u.flash<120,now);
   const top=318-IMG[u.spr].height;
+  if(u.wall&&!u.stun&&!u.dead){g.strokeStyle='#7fb0e0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,34,9,0,0,7);g.stroke();g.font='17px "Segoe UI Emoji"';g.fillText('🛡️',x+26,top+10)}
   if(u.stun){g.font='18px "Segoe UI Emoji"';g.fillText('💫',x,top-4)}
   if(u.dying){g.font='16px "Segoe UI Emoji"';g.fillText('☠️',x+22,top+8)}
   if(u.mark){g.font='18px "Segoe UI Emoji"';g.fillText('🏮',x+24,top+10)}
@@ -1042,7 +1102,7 @@ function drawBattle(now){
   g.fillStyle=u.side=='h'?'#5fd36b':'#d35f5f';g.fillRect(u.x-30,330,60*Math.max(0,u.hp)/u.max,7);
   if(u.dying){g.fillStyle=`rgba(200,30,30,${.5+.4*Math.sin(now/180)})`;g.fillRect(u.x-30,330,60,7)}
   // 배경 그림 위에서도 읽히게 글자에 어두운 테두리
-  const txt=(t,y,c,f)=>{g.font=f;g.lineWidth=3;g.strokeStyle='rgba(8,8,12,.85)';g.strokeText(t,u.x,y);g.fillStyle=c;g.fillText(t,u.x,y)};
+  const txt=(t,y,c,f)=>{g.font=f;g.lineWidth=3;g.strokeStyle='rgba(8,8,12,.85)';g.strokeText(t,u.x,y,100);g.fillStyle=c;g.fillText(t,u.x,y,100)};
   txt(u.name,354,u.hook?'#ffb347':'#e6e2d8','bold 13px "Malgun Gothic"');
   txt(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,368,'#a8a8a8','11px "Malgun Gothic"');if(u.cls)txt(`${u.cls} Lv${u.lv}`,381,'#b5a886','11px "Malgun Gothic"');
   g.globalAlpha=1;
@@ -1053,6 +1113,8 @@ function drawBattle(now){
  for(const f of floats){const k=(now-f.born)/(1600/speed),pop=1+(f.big?.9:.5)*Math.max(0,1-k*7),sz=Math.round((f.big?26:20)*pop);
   g.globalAlpha=Math.min(1,(1-k)*2);g.font=`bold ${sz}px "Malgun Gothic"`;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(f.t,f.x,f.y-k*30);g.fillStyle=f.c;g.fillText(f.t,f.x,f.y-k*30);g.globalAlpha=1}
  g.restore();
+ if(oath&&(phase=='setup'||phase=='battle'&&E.some(e=>e.oath))){ // 석판의 서약: 전투 내내 화면 위에
+  g.textAlign='center';g.fillStyle='rgba(20,6,4,.75)';g.fillRect(250,74,460,44);g.fillStyle='#ff9a6a';g.font='bold 17px "Malgun Gothic"';g.fillText(`서약 「${OATHS[oath].t}」`,480,93);g.fillStyle='#cdb9ae';g.font='12px "Malgun Gothic"';g.fillText(`${OATHS[oath].d} 석판의 시선에 ${OATH_DMG} 피해`,480,110)}
  if(banner&&now-banner.born<1800/speed){const k=(now-banner.born)/(1800/speed);g.globalAlpha=Math.min(1,(1-k)*3,k*8);
   g.fillStyle='rgba(0,0,0,.7)';g.fillRect(0,24,960,44);g.fillStyle='#e8dcc0';g.font='bold 22px "Malgun Gothic"';g.textAlign='center';g.fillText(banner.t,480,54);g.globalAlpha=1}
 }
