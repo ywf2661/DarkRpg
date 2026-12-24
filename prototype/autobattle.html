@@ -46,7 +46,10 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #prep .btn.main{width:1.7rem;background:#e6b450;color:#1a1408;font-size:.16rem;font-weight:900;text-align:center}
 .cap{display:flex;justify-content:space-between;font-size:.11rem;font-weight:700;letter-spacing:.01rem;color:#8a8296;padding:0 .04rem;flex:none}
 .bar{height:.06rem;border-radius:.03rem;background:#2a2632;overflow:hidden}.bar i{display:block;height:100%}
-.pos{display:flex;gap:.02rem;flex:none}.pos i{width:.07rem;height:.07rem;border-radius:.02rem;background:#34303d}.pos i.on{background:#e6b450}
+.pos{display:flex;gap:.02rem;flex:none}.pos i{width:.07rem;height:.07rem;border-radius:.02rem;background:#34303d}.pos i.on{background:#e6b450}.pos i.cur{outline:.015rem solid #ece3cf;outline-offset:.01rem}.skill.off{opacity:.4}.skill .no{color:#ff8a7a;font-size:.1rem;white-space:nowrap}
+/* 야영지: 무대 오른쪽(적 자리가 빈 곳)에 뜨는 선택지 */
+#campUi{position:absolute;right:3%;top:16%;width:34%;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:rgba(13,12,17,.88);font-size:13px}
+#campUi.open{display:flex}#campUi b{color:#e6b450;font-size:15px}#campUi button{text-align:left;padding:8px 10px;line-height:1.35}#campUi small{display:block;font-weight:400;color:#9a92a6;font-size:12px}
 .skill{display:flex;align-items:center;gap:.08rem;min-width:0}.skill b{white-space:nowrap}.skill .cut{flex:1;font-size:.11rem}
 .spr{display:block;flex:none;image-rendering:pixelated;background-repeat:no-repeat;position:relative}
 .stand{position:relative;display:flex;align-items:flex-end;justify-content:center;width:100%}
@@ -110,6 +113,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 <div id=stage>
  <canvas id=c width=960 height=440></canvas>
  <div id=log class=drawer></div>
+ <div id=campUi></div>
  <div id=bar><button id=prepBtn>정비</button><button id=logBtn>기록</button><button id=go>전투 시작</button><button id=spd>속도 x1</button><button id=pause>일시정지</button><span id=info></span><button id=mute title="소리">🔊</button><button id=fs title="전체 화면">⛶</button></div>
 </div>
 <div id=prep></div>
@@ -222,7 +226,7 @@ function hitstop(ms){const n=performance.now();if(n<fz1)return;fz0=n-clkOff;fz1=
 const setPose=(u,p,ms)=>{u.pose_=p;u.poseUntil=T()+ms/speed};
 
 let H,E=[],phase,speed=1,sel=null,active=null,floats=[],paused=false,corpses=[];
-let map,inv,bag,nodeType,offers=[];
+let map,inv,bag,nodeType,offers=[],restPick=false; // restPick: 야영지에서 아직 무엇을 할지 안 고름
 const NAMES=['오스릭','마렌','엘라','브란','세실','토르빈','이사','롤랑','헤다','카일','알도','베른','시그','네아','루벤','에다','가렛','미라','테스','호른','일바','다미안','렌','한스','요한','아그네스','콘라드','리브'];
 const START=['knight','spear','archer','priest'];
 const nbrs=(u,m)=>{const i=m.indexOf(u);return[m[i-1],m[i+1]].filter(Boolean)};
@@ -303,13 +307,61 @@ function newRun(){
  log('── 원정 시작 · 망자의 군주를 쓰러뜨려라 ──','#ffd36b');toMap();
 }
 const MAPMSG='빛나는 칸 중 다음 갈 곳을 고르세요 · [정비]는 언제든';
-function toMap(){offers=[];drawer(prepEl,false);phase='map';E=[];go.style.display='none';info.textContent=MAPMSG;renderPrep()}
+function toMap(){offers=[];restPick=false;campEl.classList.remove('open');drawer(prepEl,false);phase='map';E=[];go.style.display='none';info.textContent=MAPMSG;renderPrep()}
 function setup(msg){phase='setup';go.style.display='';go.textContent='전투 시작';go.disabled=false;info.textContent=msg;renderPrep()}
 function camp(msg){openPrep(offers.length?'recruit':'main');phase='camp';E=[];go.style.display='';go.textContent='지도로';go.disabled=false;info.textContent=msg;renderPrep()}
+// ── 야영지: 모닥불 장면 + 전원 회복 / 한 명 부상 치료 중 하나 ──
+const campEl=$('campUi'),FIRE_X=540;
+function rest(){
+ restPick=true;phase='camp';E=[];corpses=[];drawer(prepEl,false);go.style.display='none';
+ banner={t:'🔥 야영지',born:T()};sfx('fire');info.textContent='모닥불 곁에서 무엇을 할지 고르세요';
+ const hurtH=H.filter(h=>h.inj);
+ campEl.innerHTML=`<b>모닥불 곁에서</b>
+  <button data-rest=all>모두 쉬기<small>전원 체력 30% 회복</small></button>
+  ${hurtH.length?hurtH.map(h=>`<button data-rest="${H.indexOf(h)}">상처 돌보기 · ${h.name} (부상 ${h.inj})<small>부상 1 치료(최대 체력 +4), 체력 모두 회복</small></button>`).join('')
+   :'<button disabled>상처 돌보기<small>부상당한 동료가 없어요</small></button>'}`;
+ campEl.classList.add('open');renderPrep();
+}
+campEl.onclick=e=>{
+ const b=e.target.closest('button');if(!b||b.disabled||!restPick)return;const k=b.dataset.rest;
+ if(k=='all'){for(const h of H){const v=Math.min(h.max-h.hp,Math.ceil(h.max*.3));h.hp+=v;if(v)float(h,'+'+v,'#7dff8a')}log('🔥 모두 푹 쉬었다 (체력 30% 회복)','#ffd36b')}
+ else{const h=H[+k];h.inj--;h.max+=4;h.hp=h.max;float(h,'부상 치료','#7dff8a',true);log(`🔥 ${h.name}의 상처를 돌봤다 (부상 -1, 최대 체력 +4, 체력 회복)`,'#ffd36b')}
+ sfx('heal');restPick=false;campEl.classList.remove('open');
+ go.style.display='';go.textContent='지도로';go.disabled=false;info.textContent='야영지 · 정비하고 출발하세요';renderPrep();
+};
+// 밤 장면: 어둡게 덮고, 모닥불 불빛이 파티를 비춘다
+function drawCamp(now){
+ g.fillStyle='rgba(8,6,24,.6)';g.fillRect(-500,-300,1960,900);
+ const fl=1+Math.sin(now/90)*.04+Math.sin(now/37)*.03,gr=g.createRadialGradient(FIRE_X,300,10,FIRE_X,300,420*fl);
+ gr.addColorStop(0,'rgba(255,160,60,.45)');gr.addColorStop(.4,'rgba(255,110,40,.15)');gr.addColorStop(1,'rgba(255,90,30,0)');
+ g.save();g.globalCompositeOperation='lighter';g.fillStyle=gr;g.fillRect(FIRE_X-450,-100,900,600);g.restore();
+ if(!muted&&Math.random()<.03)noise(.03,R(1500,3500),700,.06); // 장작 타닥거림
+}
+// 픽셀 모닥불: 18×24 칸짜리 작은 캔버스에 불꽃 열(0~7)을 퍼뜨려 그린 뒤 4배로 확대(둠 파이어 방식)
+const PF={w:18,h:24,s:4,heat:new Uint8Array(432),c:document.createElement('canvas'),t:-1e9};PF.c.width=18;PF.c.height=24;
+const PFC=[null,'#3a0d08','#6b1a0c','#a8300f','#d8541a','#f08a2a','#ffc24a','#ffeaa0'];
+function fireStep(){
+ const {w,h,heat}=PF,src=h-4,x2=PF.c.getContext('2d');
+ for(let x=0;x<w;x++){const d=Math.abs(x-w/2+.5);heat[src*w+x]=d<3?(Math.random()<.85?7:5):d<4.5&&Math.random()<.5?6:0} // 장작 위 불씨 줄
+ for(let y=0;y<src;y++)for(let x=0;x<w;x++){const sx=Math.min(w-1,Math.max(0,x+(Math.random()*3|0)-1));heat[y*w+x]=Math.max(0,heat[(y+1)*w+sx]-(Math.random()<.28+.09*Math.abs(x-w/2+.5)?1:0))} // 가장자리일수록 빨리 식어서 위로 갈수록 좁아짐
+ x2.clearRect(0,0,w,h);
+ for(let i=0;i<w*src;i++)if(heat[i]>1){x2.fillStyle=PFC[heat[i]];x2.fillRect(i%w,i/w|0,1,1)}
+ // 장작 두 개(엇갈림)와 양옆 돌
+ for(const [y,x0,x1,c] of[[h-4,4,13,'#2a180c'],[h-3,2,15,'#5a3620'],[h-3,4,6,'#7a4a2a'],[h-3,11,13,'#7a4a2a'],[h-2,1,16,'#3e2414'],[h-2,8,9,'#c0391b'],[h-1,3,14,'#24150a']]){x2.fillStyle=c;x2.fillRect(x0,y,x1-x0+1,1)}
+ for(const [x,y] of[[-1,h-2],[0,h-3],[17,h-2],[16,h-3]]){x2.fillStyle='#55515e';x2.fillRect(x,y,2,2)}
+}
+function drawFire(now){
+ if(now-PF.t>1000||now<PF.t)for(let i=0;i<30;i++)fireStep(); // 오랜만에 그리면 미리 데워 둠
+ if(now-PF.t>50||now<PF.t){fireStep();PF.t=now}
+ const {w,h,s}=PF;g.drawImage(PF.c,FIRE_X-w*s/2,320-h*s,w*s,h*s);
+ for(let i=0;i<10;i++){ // 불씨: 3픽셀 격자에 맞춰 솟음
+  const k=(now/1600+i*.37)%1,x=FIRE_X+Math.sin(i*7.3+now/500)*16*k+(i%5-2)*5,y=290-k*110;
+  g.globalAlpha=1-k;g.fillStyle=i%3?'#f08a2a':'#ffeaa0';g.fillRect(Math.round(x/3)*3,Math.round(y/3)*3,3,3)}
+ g.globalAlpha=1;
+}
 function enterNode(n){
  map.cur=n;map.visited.push(n.id);nodeType=n.type;corpses=[];
- if(n.type=='rest'){H.forEach(h=>h.hp=Math.min(h.max,h.hp+Math.ceil(h.max*.3)));inv.bandage++;
-  log('🔥 야영: 모두 체력 30% 회복, 붕대를 하나 만들었다','#ffd36b');return camp('야영지 · 정비하고 출발하세요')}
+ if(n.type=='rest'){inv.bandage++;log('🔥 야영지에 도착했다. 모닥불 곁에서 붕대를 하나 만들었다','#ffd36b');return rest()}
  if(n.type=='treasure'){const k=pick(Object.keys(GEAR)),it=pick(Object.keys(ITEMS));bag.push(k);inv[it]++;
   log(`🎁 보물: ${GEAR[k].n}, ${ITEMS[it].n} 획득`,'#ffd36b');return camp('보물을 챙겼다 · 정비하고 출발하세요')}
  if(n.type=='recruit'){
@@ -386,6 +438,7 @@ const SFX={
  dying:()=>tone(240,.7,'triangle',.18,.45),
  coin:()=>{tone(2100,.12,'triangle',.12,1.3);tone(3150,.3,'sine',.07,0,.05)},
  heads:()=>[1318,1760,2637].forEach((f,i)=>tone(f,.45,'triangle',.1,0,i*.06)),
+ fire:()=>{noise(.5,500,150,.25,'lowpass');for(let i=0;i<6;i++)noise(.03,2500,800,.12,'bandpass',.1+i*.09)},
  tails:()=>{tone(130,.35,'triangle',.28,.5);noise(.18,400,120,.2,'lowpass')},
 };
 const sfx=k=>{try{playBuf(k)||SFX[k]&&SFX[k]()}catch(e){}};
@@ -597,7 +650,7 @@ const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name):mk({...FOES[o.fkey
 function save(){
  if(phase=='end'){localStorage.removeItem(SAVE);return}
  if(phase=='battle')return;
- localStorage.setItem(SAVE,JSON.stringify({phase,msg:info.textContent,nodeType,inv,bag,
+ localStorage.setItem(SAVE,JSON.stringify({phase,msg:info.textContent,nodeType,inv,bag,restPick,
   H:H.map(packU),E:E.map(packU),offers:offers.map(packU),sel:H.indexOf(sel),
   map:{rows:map.rows,cur:map.cur&&map.cur.id,visited:map.visited}}));
 }
@@ -608,7 +661,7 @@ function load(){
  const byId={};d.map.rows.flat().forEach(n=>byId[n.id]=n);
  map={rows:d.map.rows,byId,cur:d.map.cur?byId[d.map.cur]:null,visited:d.map.visited};
  sel=H[d.sel]||H[0];log('── 저장된 원정을 이어서 합니다 ──','#ffd36b');
- if(d.phase=='setup')setup(d.msg);else if(d.phase=='camp'){offers=(d.offers||[]).map(o=>unpackU(o,'h'));camp(d.msg)}else toMap();
+ if(d.phase=='setup')setup(d.msg);else if(d.phase=='camp'&&d.restPick)rest();else if(d.phase=='camp'){offers=(d.offers||[]).map(o=>unpackU(o,'h'));camp(d.msg)}else toMap();
  return true;
 }
 
@@ -633,9 +686,10 @@ function spr(u,H_,W_){const b=sprBox(u.spr);if(!b)return '';const im=IMG[u.spr],
  return `<span class=spr role=img aria-label="${u.cls}" style="width:${r(b.w)};height:${r(b.h)};background-image:url(sprites/${u.spr}.png);background-size:${r(im.width)} ${r(im.height)};background-position:${r(-b.x)} ${r(-b.y)}${u.tint?';filter:'+u.tint:''}"></span>`}
 for(const d of Object.values(HEROES))IMG[d.spr].addEventListener('load',()=>{if(prepEl.classList.contains('open'))renderPrep()});
 const face=(u,s,h)=>`<span class=face style="width:${s/100}rem;height:${s/100}rem">${spr(u,h,999)}</span>`;
-const posDots=from=>`<span class=pos role=img aria-label="${from.map(p=>p+1).join('·')}번 자리">${[3,2,1,0].map(k=>`<i class="${from.includes(k)?'on':''}"></i>`).join('')}</span>`; // 왼쪽=후열(4번), 오른쪽=전열(1번)
+const posDots=(from,p)=>`<span class=pos role=img aria-label="${from.map(p=>p+1).join('·')}번 자리">${[3,2,1,0].map(k=>`<i class="${from.includes(k)?'on':''} ${k===p?'cur':''}"></i>`).join('')}</span>`; // 왼쪽=후열(4번), 오른쪽=전열(1번)
 const hpBar=u=>`<div class=bar style="width:100%"><i style="width:${Math.round(u.hp/u.max*100)}%;background:${u.hp/u.max<=.4?'#d0493c':'#7fcf6a'}"></i></div>`;
-const skillRow=s=>`<div class=skill>${posDots(s.from)}<b>${s.n}</b><span class="cut dim">${s.desc}</span></div>`;
+const skillRow=(s,p)=>{const off=p!=null&&!s.from.includes(p);return `<div class="skill ${off?'off':''}">${posDots(s.from,p)}<b>${s.n}</b><span class="cut dim">${s.desc}</span>${off?`<span class=no>${p+1}번에선 못 씀</span>`:''}</div>`};
+const homeTxt=u=>mainSkill(u).from.map(p=>p+1).join('·')+'번';
 const evOf=u=>Math.round(evNow(u)*100)+'%';
 // 지금 상태에서 이 규칙이 실행되는가(적이 없을 땐 조건과 자리만 봄)
 function fires(u,r){if(!COND[r.c].f(u,H,E))return false;if(r.s=='move')return canStepHome(u,H);const s=skl(u,r.s);
@@ -648,7 +702,7 @@ function mainView(u){
  const slots=[3,2,1,0].map(k=>{const h=H[k];if(!h)return `<div class="card empty">빈 자리</div>`;
   return `<button data-sel="${k}" class="card ${h===u?'on':''}" aria-pressed=${h===u}><span class=no>${k+1}</span>${h.opts?'<span class="tag gold lvup">LV UP</span>':''}
    <div class=stand>${spr(h,126,104)}</div><div style="margin-top:.08rem;font-size:.16rem;font-weight:900;line-height:1.3">${h.name}</div><div class=dim style="font-size:.12rem">${h.cls} · Lv${h.lv}</div>
-   <div style="width:100%;margin-top:.08rem">${hpBar(h)}</div><div style="margin-top:.03rem;font-size:.11rem;color:#b9b0c4">${h.hp} / ${h.max}${h.inj?` <span style="color:#ff8a7a">부상 ${h.inj}</span>`:''}</div></button>`}).join('');
+   <div style="width:100%;margin-top:.08rem">${hpBar(h)}</div><div style="margin-top:.03rem;font-size:.11rem;color:#b9b0c4">${h.hp} / ${h.max}${h.inj?` <span style="color:#ff8a7a">부상 ${h.inj}</span>`:''}</div>${mainSkill(h).from.includes(k)?'':`<span class="tag red" style="margin-top:.05rem">자리 안 맞음 · ${homeTxt(h)}</span>`}</button>`}).join('');
  return `<div class=ui><div class=top><h1>정비</h1><span class="dim cut" style="flex:1">${where}${foes}</span>
    <span class=pill><i class=dot style="background:#d0493c"></i>회복약 <b>${inv.potion}</b></span><span class=pill><i class=dot style="background:#d9cfb8"></i>붕대 <b>${inv.bandage}</b></span>
    <button class=rnd data-close=1 aria-label="닫기">${ICO.x}</button></div>
@@ -658,9 +712,9 @@ function mainView(u){
     <div class=dim style="display:flex;align-items:center;gap:.08rem;font-size:.11rem"><span>경험</span><div class=bar style="flex:1;height:.05rem"><i style="width:${u.lv<MAXLV?u.xp/need(u)*100:100}%;background:#e6b450"></i></div><span>${u.lv<MAXLV?`${u.xp}/${need(u)}`:'최고'}</span></div>
     <div class=stats><div><small>체력</small>${u.hp}<span>/${u.max}</span></div><div><small>속도</small>${u.spd+gs(u,'spd')}</div><div><small>회피</small>${evOf(u)}</div></div>
     <button class=slot data-bag=1><small>장비</small><span class=cut style="flex:1">${u.gear?GEAR[u.gear].n:'비어 있음'}</span><span style="font-size:.11rem;color:#7fcf6a;white-space:nowrap">${u.gear?GEAR[u.gear].d:''}</span></button>
-    ${u.skills.map(skillRow).join('')}${u.perks.length?`<div class=dim style="font-size:.11rem">강화 · ${u.perks.map(k=>PERKS[k].n).join(', ')}</div>`:''}</div></div>
+    ${u.skills.map(s=>skillRow(s,i)).join('')}${u.perks.length?`<div class=dim style="font-size:.11rem">강화 · ${u.perks.map(k=>PERKS[k].n).join(', ')}</div>`:''}</div></div>
   <div class=foot><button class=btn data-view=rules>행동 규칙</button><button class=btn data-bag=1>가방</button>${offers.length?'<button class="btn hot" data-view=recruit>고용</button>':''}${ups?`<button class="btn hot" data-view=level>레벨 업 ${ups}</button>`:''}
-   <div class=sp></div><button class="btn ghost" data-restart=1>원정 포기</button><button class="btn main" data-go=1>${phase=='setup'?'전투 시작':'지도로'}</button></div></div>`;
+   <div class=sp></div><button class="btn ghost" data-restart=1>원정 포기</button><button class="btn main" data-go=1>${phase=='setup'?'전투 시작':restPick?'모닥불로':'지도로'}</button></div></div>`;
 }
 function rulesView(u){
  const live=u.rules.findIndex(r=>fires(u,r));
@@ -682,7 +736,7 @@ function recruitView(){
  const full=H.length>=4,o=offers[pickOffer],out=full&&H[pickOut];
  const cards=offers.map((c,i)=>`<button class="card ${c===o?'on':''}" data-offer="${i}" aria-pressed=${c===o}><span class=tag>${c.role}</span><div class=stand>${spr(c,100,150)}</div>
    <div style="display:flex;align-items:baseline;gap:.06rem"><b style="font-size:.18rem;font-weight:900;line-height:1.3">${c.name}</b><span class=dim style="font-size:.12rem">${c.cls} · Lv${c.lv}</span></div>
-   <div class=mini><span>체력 <b>${c.max}</b></span><span>속도 <b>${c.spd}</b></span><span>회피 <b>${evOf(c)}</b></span></div>${c.skills.map(skillRow).join('')}</button>`).join('');
+   <div class=mini><span>체력 <b>${c.max}</b></span><span>속도 <b>${c.spd}</b></span><span>회피 <b>${evOf(c)}</b></span></div>${c.skills.map(s=>skillRow(s)).join('')}</button>`).join('');
  const rows=[0,1,2,3].map(i=>{const p=H[i];if(!p)return `<div class="card empty">${i==H.length?`${i+1}번 · ${o.name}${josa(o.name,'이','가')} 설 자리`:'빈 자리'}</div>`;const bye=p===out;
   return `<${full?`button data-out="${i}" aria-pressed=${bye}`:'div'} class="card ${bye?'bye':''}">${face(p,44,108)}<div style="flex:1;min-width:0"><div class=cut style="font-size:.14rem;font-weight:900;${bye?'text-decoration:line-through;color:#9a92a6':''}">${p.name} <span class=dim style="font-size:.11rem;font-weight:500">${p.cls} Lv${p.lv}</span></div><div style="margin-top:.04rem">${hpBar(p)}</div></div>
    ${bye?'<span class="tag red">떠남</span>':''}<span style="width:.3rem;text-align:right;font-size:.12rem;font-weight:900;color:#e6b450">${i+1}번</span></${full?'button':'div'}>`}).join('');
@@ -758,7 +812,7 @@ prepEl.onclick=e=>{
  else if(d.add)u.rules.push({c:'always',s:u.skills[0].n});
  else if(d.reset)u.rules=HEROES[u.key].rules.map(r=>({...r}));
  else if(d.close)return drawer(prepEl,false);
- else if(d.go){drawer(prepEl,false);return phase=='map'?0:go.onclick()}
+ else if(d.go){drawer(prepEl,false);return phase=='map'||restPick?0:go.onclick()}
  else if(d.restart){if(confirm('지금 원정을 포기하고 새로 시작할까요?')){localStorage.removeItem(SAVE);newRun()}return}
  renderPrep();
  if(d.add)prepEl.querySelector('.rules').scrollTo(0,1e9);
@@ -825,6 +879,7 @@ function drawBattle(now){
  corpses=corpses.filter(c=>now-c.born<1500);
  for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
  if(dim>.01){g.fillStyle=`rgba(0,0,0,${.6*dim})`;g.fillRect(-500,-300,1960,900)}
+ const night=phase=='camp'&&nodeType=='rest';if(night)drawCamp(now);
  g.textAlign='center';
  for(const u of[...H,...E]){
   u.x+=(tx(u)-u.x)*.15;
@@ -852,6 +907,7 @@ function drawBattle(now){
   txt(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,368,'#a8a8a8','11px "Malgun Gothic"');if(u.cls)txt(`${u.cls} Lv${u.lv}`,381,'#b5a886','11px "Malgun Gothic"');
   g.globalAlpha=1;
  }
+ if(night)drawFire(now);
  drawFx(now,dt);
  floats=floats.filter(f=>now-f.born<1600/speed);
  for(const f of floats){const k=(now-f.born)/(1600/speed),pop=1+(f.big?.9:.5)*Math.max(0,1-k*7),sz=Math.round((f.big?26:20)*pop);
