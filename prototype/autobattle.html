@@ -255,9 +255,11 @@ const gs=(u,k)=>u.gear&&GEAR[u.gear][k]||0;
 const evNow=u=>Math.min(.75,u.ev+gs(u,'ev')+(u.stance?u.stanceEv:0)); // 회피는 최대 75%
 const mainSkill=u=>u.main!=null?u.skills[u.main]:(u.skills.find(s=>s.to)||u.skills[0]);
 const mk=(d,side,mult=1,bonus=0)=>{const hp=Math.round(d.hp*mult);return{...d,hp,max:hp,side,bonus,x:side=='h'?-100:1060,lunge:-1e9,flash:-1e9,fx:0,gear:null,rules:d.rules&&d.rules.map(r=>({...r}))}};
+// 그림은 만들 때 주소만 적어 두고, 실제로 받는 순서는 맨 아래 loadArt가 정한다(지금 화면에 필요한 것부터)
+const art=src=>Object.assign(new Image(),{want:src});
 // 스테이지별 배경 겹: [파일, 원근 계수(1=땅과 같이 움직임, 0=고정)]
-const BG=Object.fromEntries(Object.entries({1:[['bg_sky.jpg',.05],['bg_far.png',.25],['bg_near.png',.6],['bg_ground.png',1]],2:[['gate_far.jpg',.25],['gate_ground.png',1]]}).map(([k,a])=>[k,a.map(([f,p])=>{const i=new Image();i.src='bg/'+f;return{i,p}})]));
-const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){if(!IMG[d.spr]){IMG[d.spr]=new Image();IMG[d.spr].src=`sprites/${d.spr}.png`}}
+const BG=Object.fromEntries(Object.entries({1:[['bg_sky',.05],['bg_far',.25],['bg_near',.6],['bg_ground',1]],2:[['gate_far',.25],['gate_ground',1]]}).map(([k,a])=>[k,a.map(([f,p])=>({i:art(`bg/${f}.webp`),p}))]));
+const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){IMG[d.spr]??=art(`sprites/${d.spr}.png`)}
 const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 // 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
 const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8},downY=u=>DOWN_Y[u.spr]??5;
@@ -367,13 +369,13 @@ function record(k){ // 기록 하나를 올려 저장하고, 새로 열린 직�
  localStorage.setItem(META,JSON.stringify(meta));return fresh;
 }
 // ── 결과 창: 승리·전멸·클리어. rows: [[항목, 내용]], unl: 새로 열린 직업, btn: 버튼 글자, then: 누르면 할 일, alt: 두 번째 버튼 [글자, 할 일] ──
-const resEl=$('result'),RES_IMG={win:'result/victory.png',lose:'result/defeat.png'};
+const resEl=$('result'),RES_IMG={win:art('result/victory.webp'),lose:art('result/defeat.webp')};
 function showResult({kind,title,col,note,rows,unl=[],btn,then,alt}){
- resEl.innerHTML=`<div class=res><img src="${RES_IMG[kind]}" alt="" onerror="this.remove()"><div class=txt><h2 style="color:${col}">${title}</h2>${note?`<div class=note>${note}</div>`:''}
+ resEl.innerHTML=`<div class=res><div class=txt><h2 style="color:${col}">${title}</h2>${note?`<div class=note>${note}</div>`:''}
   ${rows.filter(r=>r[1]).map(([k,v])=>`<div class=row><b>${k}</b><span>${v}</span></div>`).join('')}
   ${unl.map(u=>`<div class=row><b style="color:#e6b450">🔓 해금</b><span><b style="color:#ece3cf;width:auto">${HEROES[u.k].name}</b> · ${u.t} · 다음 원정부터 데려갈 수 있습니다</span></div>`).join('')}
   <button class=big>${btn}</button>${alt?`<button class="big alt">${alt[0]}</button>`:''}</div></div>`;
- resEl.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{resEl.classList.remove('open');const f=i?alt[1]:then;f&&f()});resEl.classList.add('open');
+ resEl.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{resEl.classList.remove('open');const f=i?alt[1]:then;f&&f()});if(imgOk(RES_IMG[kind]))resEl.firstChild.prepend(RES_IMG[kind]);resEl.classList.add('open'); // 미리 받아 둔 그림을 그대로 끼워 바로 보이게
 }
 function newRun(){
  campEl.classList.remove('open');resEl.classList.remove('open');H=[];runWins=0;stage=1;oath=null;
@@ -1016,9 +1018,9 @@ function drawSpr(u,x,pose,flash,now){
  if(flash){g.globalCompositeOperation='lighter';g.globalAlpha=.6;g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh)}
  g.restore();
 }
-// ── 양피지 지도: 바탕(map/parchment.jpg)과 칸 아이콘(map/icons.png, 3×2)은 그림, 길·칸·위치는 코드 ──
+// ── 양피지 지도: 바탕(map/parchment.webp)과 칸 아이콘(map/icons.webp, 3×2)은 그림, 길·칸·위치는 코드 ──
 // 그림이 없거나 아직 안 불렸으면 코드로 만든 종이와 잉크색 이모지로 대신한다
-const MAPIMG={bg:new Image(),ico:new Image()};MAPIMG.bg.src='map/parchment.jpg';MAPIMG.ico.src='map/icons.png';
+const MAPIMG={bg:art('map/parchment.webp'),ico:art('map/icons.webp')};
 const ICO_AT={combat:0,elite:1,rest:2,treasure:3,recruit:4,boss:5},INK='#3b2414',RED_INK='#7a1f14';
 const imgOk=i=>i.complete&&i.naturalWidth>0;
 let paperC=null;
@@ -1129,5 +1131,11 @@ function draw(){
 }
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 if(!load())newRun();requestAnimationFrame(draw);
+// 그림 받기: ① 지금 화면 ② 이번 스테이지와 결과 창 ③ 나머지. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다
+(async()=>{
+ const heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),now=BG[stage].map(l=>l.i);
+ for(const group of[phase=='map'?maps:phase=='pick'?heroes:[...heroes,...now,...E.map(e=>IMG[e.spr])],[...heroes,...maps,...now,...Object.values(RES_IMG),...(stage==1?['sk','sp','hk','ar','nc']:['gd','st','gh','wh','wl','tb']).map(k=>IMG[FOES[k].spr])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i)]])
+  await Promise.all(group.filter(i=>!i.src).map(i=>{i.src=i.want;return i.decode().catch(()=>{})}));
+})();
 </script>
 </html>

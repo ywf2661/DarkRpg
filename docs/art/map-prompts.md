@@ -9,7 +9,7 @@
    - 바탕: `art/map/parchment.png`
    - 아이콘: `art/map/icons.png`
 3. 저장했다고 알려 주면 게임용으로 줄여서 `prototype/` 아래에 넣고 연결한다.
-4. 2026-12-24에 넣었다. 게임용 사본: `prototype/map/parchment.jpg`(원본 크기, JPG), `prototype/map/icons.png`(768×512, 칸 256). 다시 뽑으면 `art/map/`에 저장하고 같은 방식으로 다시 만든다.
+4. 2026-12-24에 넣었다. 게임용 사본: `prototype/map/parchment.webp`(원본 크기), `prototype/map/icons.webp`(768×512, 칸 256). 다시 뽑으면 `art/map/`에 저장하고 같은 방식으로 다시 만든다.
 5. 바탕을 다시 뽑으면 왼쪽 위 두루마리 위치가 바뀔 수 있다. 지도 제목은 `drawMap()`에서 (156, 37)에 쓴다.
 
 ---

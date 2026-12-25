@@ -9,7 +9,7 @@
    - 승리: `art/result/victory.png`
    - 전멸: `art/result/defeat.png`
 3. 저장했다고 알려 주면 게임용으로 줄여서 연결한다.
-4. 2026-12-24에 넣었다. 게임용 사본은 투명한 여백을 잘라 내고 긴 변 520픽셀로 줄인 `prototype/result/victory.png`, `prototype/result/defeat.png`. 결과 창 코드는 `showResult()`.
+4. 2026-12-24에 넣었다. 게임용 사본은 투명한 여백을 잘라 내고 긴 변 520픽셀로 줄인 `prototype/result/victory.webp`, `prototype/result/defeat.webp`. 결과 창 코드는 `showResult()`.
 
 ---
 
