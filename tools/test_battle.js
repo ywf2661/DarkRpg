@@ -66,6 +66,13 @@ const tests={
  async '석판을 쓰러뜨린 행동에는 벌이 없다'(){
   const u=h('knight');u.hp=u.max=100;u.last='방패 강타';u.rules=[{c:'always',s:'방패 강타'}];const t=e('tb');t.hp=1;S.setH([u]);S.setE([t]);S.setOath('same');await S.turn(u);S.setOath(null);assert.equal(u.hp,100);
  },
+ '피의 맹세자: 체력을 잃을수록 조금씩 세진다'(){
+  const u=h('oath');u.max=26;assert.deepEqual([26,20,13,7,1,0].map(hp=>{u.hp=hp;return S.rageOf(u,u.skills[0])}),[0,1,4,5,7,8]);
+  assert.equal(u.skills.length,1);assert.equal(S.rageOf(u,{dmg:[1,2]}),0);S.PERKS.rage.f(u);assert.equal(S.rageOf(u,u.skills[0]),11);
+ },
+ async '피의 맹세자: 빈사라고 피해가 두 배가 되지 않고, 회복도 없다'(){
+  for(let i=0;i<200;i++){const u=h('oath'),t=e('st');u.max=26;u.hp=0;u.dying=true;u.bonus=0;t.hp=t.max=999;t.ev=0;S.setH([u]);S.setE([t]);await S.turn(u);const d=999-t.hp;assert.ok(d>=12&&d<=21,'피해 '+d);assert.equal(u.hp,0)}
+ },
 };
 (async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
  console.log(bad?`${bad}개 실패`:'모두 통과');process.exit(bad?1:0)})();

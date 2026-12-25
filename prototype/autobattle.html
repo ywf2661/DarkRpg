@@ -168,9 +168,8 @@ const HEROES={
   {n:'단검',from:[0,1],to:[0],dmg:[2,4],desc:'앞줄에서 2~4'}],
   rules:[{c:'always',s:'조준 사격',p:'low'},{c:'always',s:'move'}]},
  oath:{name:'피의 맹세자',role:'전열 딜러',spr:'blood_oath',pose:[0,1,2,3,4],ev:.05,hp:26,spd:3,main:0,skills:[
-  {n:'피의 일격',fx:'blood',from:[0,1],to:[0,1],dmg:[4,6],rage:true,desc:'잃은 체력이 많을수록 강해짐(최대 +4), 빈사면 피해 2배'},
-  {n:'갈증',fx:'blood',if:u=>!u.dying,from:[0,1],to:[0],dmg:[3,5],rage:true,drain:.5,desc:'준 피해의 절반만큼 회복. 빈사 땐 못 씀'}],
-  rules:[{c:'selfLow50',s:'갈증',p:'low'},{c:'always',s:'피의 일격',p:'low'}]},
+  {n:'피의 일격',fx:'blood',from:[0,1],to:[0,1],dmg:[4,6],rageMax:8,desc:'4~6, 체력을 잃을수록 강해짐(최대 +8)'}],
+  rules:[{c:'always',s:'피의 일격',p:'low'}]},
  bugler:{name:'나팔수',role:'지원',spr:'bugler',pose:[0,1,2,3,4],ev:.10,hp:20,spd:4,main:0,skills:[
   {n:'진군 나팔',from:[1,2],aura:true,desc:'바로 양옆 아군 2턴간 피해+2·속도+2'},
   {n:'경적',fx:'horn',from:[1,2,3],to:[0,1],dmg:[1,3],stun:.15,desc:'적 1·2번에게 1~3, 15% 기절'}],
@@ -234,7 +233,7 @@ function genGate(type,row){
 }
 // 석판의 서약: 전투 내내 하나. f: 이 기술을 쓰면 어기는가. 어긴 사람은 행동 뒤 OATH_DMG 피해
 const OATH_DMG=4,OATHS={
- heal:{t:'상처를 감추지 마라',d:'치유·정화·갈증을 쓰면',f:s=>!!(s.heal||s.cleanse||s.drain)},
+ heal:{t:'상처를 감추지 마라',d:'치유·정화를 쓰면',f:s=>!!(s.heal||s.cleanse)},
  hide:{t:'숨지 마라',d:'도발·응수 자세를 쓰면',f:s=>!!(s.taunt||s.stance)},
  same:{t:'같은 짓을 되풀이하지 마라',d:'같은 기술을 연달아 쓰면',f:(s,u)=>u.last==s.n},
 };
@@ -303,8 +302,7 @@ const PERKS={
  sweep:{c:'spear',n:'회전 베기',d:'휘두르기가 적 1·2번 동시 공격',x:'휘두르기가 적 1·2번을 한꺼번에 벤다.',v:['atk','맞는 적','1명','2명'],f:u=>Object.assign(skl(u,'휘두르기'),{all:true,desc:'맨 앞에 섰을 때 적 1·2번 동시에 3~5'})},
  aim:{c:'archer',n:'명사수',d:'조준 사격 피해 +2',x:'조준 사격의 피해가 늘어난다.',v:['atk','조준 사격 피해','4~8','6~10'],f:u=>Object.assign(skl(u,'조준 사격'),{dmg:[6,10],desc:'아무 적에게 6~10'})},
  eagle:{c:'archer',n:'급소 노리기',d:'조준 사격 치명타 확률 +25%',x:'조준 사격이 급소를 더 자주 맞힌다.',v:['atk','치명타 확률','8%','33%'],f:u=>{const s=skl(u,'조준 사격');s.crit=.25;s.desc+=', 치명타 +25%'}},
- rage:{c:'oath',n:'끓는 피',d:'피의 일격 분노 보너스 최대 +4→+7',x:'다칠수록 강해지는 피의 일격의 한계가 올라간다.',v:['atk','분노 피해 최대','+4','+7'],f:u=>Object.assign(skl(u,'피의 일격'),{rageMax:7,desc:'잃은 체력이 많을수록 강해짐(최대 +7), 빈사면 피해 2배'})},
- drain:{c:'oath',n:'흡혈',d:'갈증 회복량 50→100%',x:'갈증으로 준 피해를 모두 체력으로 되찾는다.',v:['heal','피해 대비 회복','50%','100%'],f:u=>Object.assign(skl(u,'갈증'),{drain:1,desc:'준 피해만큼 회복. 빈사 땐 못 씀'})},
+ rage:{c:'oath',n:'끓는 피',d:'피의 일격 분노 보너스 최대 +8→+11',x:'다칠수록 강해지는 피의 일격의 한계가 올라간다.',v:['atk','분노 피해 최대','+8','+11'],f:u=>Object.assign(skl(u,'피의 일격'),{rageMax:11,desc:'4~6, 체력을 잃을수록 강해짐(최대 +11)'})},
  aura:{c:'bugler',n:'긴 숨',d:'진군 나팔 지속 2→3턴',x:'진군 나팔의 고양 효과가 더 오래 간다.',v:['fast','고양 지속','2턴','3턴'],f:u=>Object.assign(skl(u,'진군 나팔'),{dur:4,desc:'바로 양옆 아군 3턴간 피해+2·속도+2'})},
  blast:{c:'bugler',n:'귀청 찢기',d:'경적 기절 15→40%',x:'경적이 적을 더 자주 기절시킨다.',v:['stun','기절 확률','15%','40%'],f:u=>Object.assign(skl(u,'경적'),{stun:.4,desc:'적 1·2번에게 1~3, 40% 기절'})},
  mercy:{c:'priest',n:'자비',d:'치유량 +3',x:'치유 스킬이 회복시키는 양이 늘어난다.',v:['heal','치유량','6~9','9~12'],f:u=>Object.assign(skl(u,'치유'),{heal:[9,12],desc:'체력 비율이 가장 낮은 아군 9~12 회복'})},
@@ -667,6 +665,8 @@ function useSkill(u,s,mine,foes,pk){ // 결과의 blocked: 방패병 때문에 �
 const FAR={arrow:1,curse:1,holy:1,coin:1,light:1,hook:1,horn:1},isMelee=s=>!!s.dmg&&!FAR[fxKind(s)];
 const wallAt=foes=>foes.findIndex(x=>x.wall&&!x.stun&&!x.dead);
 const canStepHome=(u,mine)=>{const p=mine.indexOf(u),m=mainSkill(u);return!m.from.includes(p)&&!!mine[p+(p<Math.min(...m.from)?1:-1)]};
+// 분노: 잃은 체력에 비례해 붙는 추가 피해(빈사에서 최대)
+const rageOf=(u,s)=>s.rageMax?Math.floor((1-Math.max(0,u.hp)/u.max)*s.rageMax):0;
 function decide(u,mine,foes){
  if(!u.rules){for(const s of u.skills){const r=useSkill(u,s,mine,foes);if(r)return r}return null}
  for(const r of u.rules){
@@ -732,13 +732,11 @@ async function turn(u){
   if(s.dmg&&Math.random()<evNow(t)){setPose(t,'dodge',1100);float(t,'회피','#9cf');impactFx(k,u,t,'dodge');parts.push(`${t.name} 회피`);if(t.riposte&&!t.dying&&!t.stun&&foes.indexOf(t)<2&&!u.dead)await riposte(t,u,parts);continue}
   if(s.dmg){setPose(t,'hit',1100);t.flash=T();
    let d=R(...s.dmg)+u.bonus+gs(u,'dmg')+(u.buff?2:0);
-   if(s.rage){d+=Math.floor((1-u.hp/u.max)*(s.rageMax||4));if(u.dying)d*=2}
+   d+=rageOf(u,s);
    if(s.coin)d*=s.coin;
    const crit=Math.random()<.08+(s.crit||0)+(u.crit||0);if(crit)d=Math.ceil(d*1.5);
    if(t.mark)d+=t.markAmt;if(s.vs&&t.braced)d+=s.vs; // 배수 계산이 끝난 뒤 더함
    const wasDying=t.dying;hurt(t,d,parts,crit);impactFx(k,u,t,{d,crit,dead:t.dead,dying:t.dying&&!wasDying});
-   if(s.drain&&!u.dead)fxAdd('proj',{shape:'orb',col:'#c0392b',a:t,t:u,dur:450});
-   if(s.drain&&!u.dead)heal(u,Math.ceil(d*s.drain),parts);
    if(s.stun&&!t.dead&&Math.random()<s.stun*(t.stunRes??1)){t.stun=true;float(t,'💫','#fff');parts.push(`${t.name} 기절`)}
    if(s.pull&&!t.dead){pull(t,s.pull,parts);t.braced=2} // 끌린 쪽은 적이든 아군이든 자기 차례가 두 번 올 때까지 다시 안 끌림
    if(s.mark&&!t.dead){t.mark=s.mark;t.markAmt=s.amt;float(t,'표식','#ffb347');parts.push(`${t.name} 표식`)}
@@ -802,7 +800,9 @@ sfx('win');
 const SAVE='darkrpg-save-v1';
 const packU=u=>({trait:u.trait,key:u.key,fkey:u.fkey,name:u.name,hp:u.hp,max:u.max,bonus:u.bonus,gear:u.gear,rules:u.rules,inj:u.inj,lv:u.lv,xp:u.xp,perks:u.perks,pend:u.pend,opts:u.opts});
 const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name,TRAITS[o.trait]?o.trait:undefined):mk({...FOES[o.fkey],fkey:o.fkey,name:o.name},side);
- if(side=='h'){(o.perks||[]).forEach(k=>PERKS[k].f(u));Object.assign(u,{lv:o.lv||0,xp:o.xp||0,perks:o.perks||[],pend:o.pend||0,opts:o.opts||null})} // 강화를 다시 적용한 뒤 저장된 체력·피해로 덮어씀
+ if(side=='h'){const pk=o.perks||[],ok=pk.filter(k=>PERKS[k]);ok.forEach(k=>PERKS[k].f(u)); // 없어진 강화는 빼고 다시 고르게 해 줌
+  Object.assign(u,{lv:o.lv||0,xp:o.xp||0,perks:ok,pend:(o.pend||0)+pk.length-ok.length,opts:o.opts&&o.opts.every(k=>PERKS[k])?o.opts:null});
+  if(o.rules){o.rules=o.rules.filter(r=>r.s=='move'||skl(u,r.s));if(!o.rules.length)o.rules=u.rules}} // 강화를 다시 적용한 뒤 저장된 체력·피해로 덮어씀
  return Object.assign(u,{hp:o.hp,max:o.max,bonus:o.bonus||0,gear:o.gear,rules:o.rules,inj:o.inj})};
 function save(){
  if(phase=='end'||phase=='pick'){localStorage.removeItem(SAVE);return}
@@ -1028,6 +1028,8 @@ function drawSpr(u,x,pose,flash,now){
  g.save();g.translate(Math.round(x),318+(pose=='down'?downY(u):-lift(u)));if(u.side=='e')g.scale(-1,1);g.scale(1,breathe);
  if(u.tint)g.filter=u.tint;
  if(u.dying&&!u.dead)g.filter='grayscale(.7) brightness(.75)';
+ if(u.aura&&pose!='down'){g.save();g.filter='none';g.shadowColor=`rgba(165,8,8,${.3+.7*u.aura})`;g.shadowBlur=(6+20*u.aura)*(1+.25*Math.sin(now/170)); // 분노: 몸을 따라 도는 핏빛
+  for(let i=0;i<(u.aura>.6?3:u.aura>.3?2:1);i++)g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);g.restore()}
  g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);
  if(flash){g.globalCompositeOperation='lighter';g.globalAlpha=.6;g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh)}
  g.restore();
@@ -1080,6 +1082,13 @@ function drawMap(now){
  }
  g.imageSmoothingEnabled=false;
 }
+// 분노 보너스가 붙으면 핏빛 기운이 돌고, 클수록 짙어진다. 보너스가 오르는 순간에는 한 번 확 번진다
+function rageFx(u,x,dt,dim){
+ const s=u.skills.find(s=>s.rageMax);if(!s)return;const n=u.dead?0:rageOf(u,s),up=n>(u.rageN??n);u.rageN=n;u.aura=n/s.rageMax;
+ if(up){fxAdd('glow',{u,col:'220,25,25',dur:600});for(let i=0;i<10;i++)bloodMote(x)}
+ if(n&&!dim&&Math.random()<(.08+.6*u.aura)*dt)bloodMote(x);
+}
+const bloodMote=x=>pts.push({x:x+R(-24,24),y:R(225,316),vx:(Math.random()-.5)*.4,vy:-.6-Math.random()*1.1,col:pick(['#d0241a','#a8120e','#7d0d0d']),born:T(),life:600+Math.random()*600,sz:R(2,4),nograv:1});
 function drawBattle(now){
  // 카메라: 행동 중이면 관여한 유닛들 가운데로 당겨짐(다키스트 던전식 클로즈업)
  const tz=focus?1.3:1,tcx=focus?focus.reduce((a,u)=>a+u.x,0)/focus.length:480;
@@ -1107,6 +1116,7 @@ function drawBattle(now){
   g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(u.x,317,lift(u)?44-lift(u)*.5:30,7,0,0,7);g.fill();
   const showSel=u===sel&&phase!='battle';
   if(u.taunt||u.stance||showSel){g.strokeStyle=showSel?'#ffd36b':u.taunt?'#6ab0ff':'#e8e2d0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,30,8,0,0,7);g.stroke()}
+  rageFx(u,x,dt,focus&&!inF);
   drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':'idle',now-u.flash<120,now);
   const top=topY(u);
   if(u.wall&&!u.stun&&!u.dead){g.strokeStyle='#7fb0e0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,34,9,0,0,7);g.stroke();g.font='17px "Segoe UI Emoji"';g.fillText('🛡️',x+26,top+10)}

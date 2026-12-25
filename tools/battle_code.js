@@ -26,7 +26,7 @@ async function fight(){let round=0;
  for(const h of H){h.stance=0;h.taunt=0;h.buff=0;h.stun=false;h.mark=0;h.braced=0}
  for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1}
  return E.length==0&&H.length>0}
-module.exports={HEROES,FOES,PERKS,COND,OATHS,hero,mk,autoLevel,genEnemies,pickOath,useSkill,decide,turn,mainSkill,gainXp,rollOpts,takePerk,pick,R,fight,MAXLV,
+module.exports={HEROES,FOES,PERKS,COND,OATHS,hero,mk,autoLevel,genEnemies,pickOath,useSkill,decide,rageOf,turn,mainSkill,gainXp,rollOpts,takePerk,pick,R,fight,MAXLV,
  setH:x=>H=x,setE:x=>E=x,getH:()=>H,getE:()=>E,setStage:x=>stage=x,setOath:x=>oath=x};
 `;
 const m={exports:{}};new Function('module',stub+code+tail)(m);
