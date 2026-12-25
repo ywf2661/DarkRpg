@@ -8,7 +8,7 @@
 2. 각 항목에 적힌 그림을 **순서대로** 첨부하고 프롬프트를 붙여 넣는다. 「어둠의 회랑」 그림은 `dungeon-crawler` 저장소의 `images/monsters/`에 있다.
 3. 결과를 `art/sheets/<파일 이름>.png`로 저장하고 `tools/slice_sheets.py`로 자른다. 크기가 어긋나면 `SCALE_BY_NAME`에 비율을 추가한다.
 4. 자세마다 **한 덩어리로 이어져** 있어야 한다. 자르는 도구가 가장 큰 덩어리 5개를 몸으로 보기 때문이다.
-5. 지금 게임에는 임시 그림이 들어 있다. 새 그림은 `prototype/sprites/`의 같은 이름을 덮어쓴다. 바꾼 뒤 `autobattle.html`의 `DOWN_Y`에 있는 `gate_*` 값도 다시 본다.
+5. 여섯 장 모두 2026-12-25에 게임에 넣었다. 다시 뽑은 그림은 `prototype/sprites/`의 같은 이름을 덮어쓴다. 바꾼 뒤 `autobattle.html`의 `DOWN_Y`에 있는 값도 다시 본다.
 
 ## 방패가 되어가는 위병 (`gate_guard.png`)
 

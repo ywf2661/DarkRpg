@@ -260,7 +260,7 @@ const BG=Object.fromEntries(Object.entries({1:[['bg_sky.jpg',.05],['bg_far.png',
 const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){if(!IMG[d.spr]){IMG[d.spr]=new Image();IMG[d.spr].src=`sprites/${d.spr}.png`}}
 const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 // 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
-const DOWN_Y={hook_brute:20,gate_hook:20,gate_sentry:9,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8},downY=u=>DOWN_Y[u.spr]??5;
+const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8},downY=u=>DOWN_Y[u.spr]??5;
 // 공중에 떠 있는 몬스터: 바닥에서 뜬 높이. 위아래로 천천히 흔들리고 쓰러지면 바닥에 떨어진다
 const HOVER={watcher:20},lift=u=>HOVER[u.spr]&&!u.dead?HOVER[u.spr]+Math.sin(T()/700)*6:0,topY=u=>318-IMG[u.spr].height-lift(u);
 let clkOff=0,fz0=0,fz1=0;
