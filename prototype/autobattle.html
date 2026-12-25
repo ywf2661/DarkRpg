@@ -261,6 +261,8 @@ const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){if
 const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 // 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
 const DOWN_Y={hook_brute:20,gate_hook:20,gate_sentry:9,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8},downY=u=>DOWN_Y[u.spr]??5;
+// 공중에 떠 있는 몬스터: 바닥에서 뜬 높이. 위아래로 천천히 흔들리고 쓰러지면 바닥에 떨어진다
+const HOVER={watcher:20},lift=u=>HOVER[u.spr]&&!u.dead?HOVER[u.spr]+Math.sin(T()/700)*6:0,topY=u=>318-IMG[u.spr].height-lift(u);
 let clkOff=0,fz0=0,fz1=0;
 const T=()=>{const n=performance.now();return n<fz1?fz0:n-clkOff}; // 연출용 시계(타격 정지 중엔 멈춤)
 function hitstop(ms){const n=performance.now();if(n<fz1)return;fz0=n-clkOff;fz1=n+ms;clkOff+=ms}
@@ -328,7 +330,7 @@ async function wait(ms){for(let t=0;t<ms;){await sleep(30);if(!paused)t+=30*spee
 const $=id=>document.getElementById(id);
 const logEl=$('log'),info=$('info'),go=$('go'),prepEl=$('prep');
 const log=(t,c='#ccc')=>{logEl.innerHTML+=`<div style="color:${c}">${t}</div>`;logEl.scrollTop=1e9};
-const float=(u,t,c,big)=>floats.push({x:u.x+u.fx,y:318-IMG[u.spr].height-6-floats.filter(f=>T()-f.born<600).length*16,t,c,big,born:T()});
+const float=(u,t,c,big)=>floats.push({x:u.x+u.fx,y:topY(u)-6-floats.filter(f=>T()-f.born<600).length*16,t,c,big,born:T()});
 const tx=u=>u.side=='h'?400-H.indexOf(u)*105:560+E.indexOf(u)*105;
 
 // ── 노드맵(dungeon-crawler nodemap.js 방식: 행마다 2~3칸, 인접 행 1~2개 연결, 고립 방지, 보스로 수렴) ──
@@ -518,7 +520,7 @@ function genEnemies(type,row){
 
 // ── 연출: 효과(fxs)·파편(pts)·흔들림·효과음 ──
 let fxs=[],pts=[],shake=0;
-const ux=u=>u.x+u.fx,uy=u=>318-IMG[u.spr].height*.55;
+const ux=u=>u.x+u.fx,uy=u=>318-IMG[u.spr].height*.55-lift(u);
 const fxAdd=(type,o)=>fxs.push({type,born:T(),dur:400,...o});
 function burst(x,y,col,n=10,spd=3,up=1.5){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=spd*(.4+Math.random());
  pts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-up,col,born:T(),life:450+Math.random()*350,sz:Math.random()<.5?2:3})}}
@@ -627,7 +629,7 @@ function drawFx(now,dt){
    else{const gr=g.createRadialGradient(x,y,0,x,y,14);gr.addColorStop(0,f.col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,14,0,7);g.fill();if(Math.random()<.5)pts.push({x,y,vx:0,vy:0,col:f.col,born:now,life:250,sz:2,nograv:1})}}
   else if(f.type=='chain'){const x0=ux(f.a),y0=uy(f.a),x1=ux(f.t),y1=uy(f.t),reach=Math.min(1,k*2.5),xe=x0+(x1-x0)*reach,ye=y0+(y1-y0)*reach;
    g.globalAlpha=k>.8?(1-k)*5:1;g.strokeStyle='#7a6a58';g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.moveTo(x0,y0);g.lineTo(xe,ye);g.stroke();g.setLineDash([]);g.fillStyle='#8a4a2a';g.beginPath();g.arc(xe,ye,4,0,7);g.fill()}
-  else if(f.type=='coin'){const x=ux(f.u),y=318-IMG[f.u.spr].height-2-Math.sin(k*Math.PI)*55,w=Math.cos(k*Math.PI*7); // 돌면서 솟았다 떨어지는 금화
+  else if(f.type=='coin'){const x=ux(f.u),y=topY(f.u)-2-Math.sin(k*Math.PI)*55,w=Math.cos(k*Math.PI*7); // 돌면서 솟았다 떨어지는 금화
    g.fillStyle=w>0?'#ffd36b':'#b8862f';g.strokeStyle='#4a3310';g.lineWidth=1.5;g.beginPath();g.ellipse(x,y,Math.max(1.2,Math.abs(w)*8),8,0,0,7);g.fill();g.stroke()}
   else if(f.type=='ghost'){g.globalAlpha=.45*(1-k);drawSpr(f.u,f.x,'idle',false,now)}
   else if(f.type=='glow'){const x=ux(f.u),y=uy(f.u),gr=g.createRadialGradient(x,y,0,x,y,50);gr.addColorStop(0,`rgba(${f.col},${.5*(1-k)})`);gr.addColorStop(1,`rgba(${f.col},0)`);g.fillStyle=gr;g.fillRect(x-50,y-50,100,100)}
@@ -693,7 +695,7 @@ function pull(t,n,parts){
 async function toss(u){
  for(let left=u.cheat?2:1;;){
   sfx('coin');fxAdd('coin',{u,dur:650/speed});await wait(650);left--;
-  const x=ux(u),y=318-IMG[u.spr].height;
+  const x=ux(u),y=topY(u);
   if(Math.random()<.5){sfx('heads');float(u,'앞면!','#ffd36b',true);burst(x,y,'#ffd36b',18,3);await wait(250);return true}
   sfx('tails');float(u,'꽝','#9a9a9a');for(let i=0;i<10;i++)pts.push({x:x+R(-12,12),y:y+R(-4,8),vx:(Math.random()-.5)*.8,vy:-.4-Math.random()*.8,col:'#77757c',born:T(),life:700,sz:3,nograv:1});
   await wait(350);if(!left)return false;
@@ -1007,7 +1009,7 @@ cv.onclick=e=>{
 function drawSpr(u,x,pose,flash,now){
  const im=IMG[u.spr];if(!im.complete||!im.width)return;
  const fw=im.width/5,fh=im.height,f=u.pose[POSE[pose]],breathe=pose=='idle'?1+Math.sin(now/500+u.max)*.012:1;
- g.save();g.translate(Math.round(x),318+(pose=='down'?downY(u):0));if(u.side=='e')g.scale(-1,1);g.scale(1,breathe);
+ g.save();g.translate(Math.round(x),318+(pose=='down'?downY(u):-lift(u)));if(u.side=='e')g.scale(-1,1);g.scale(1,breathe);
  if(u.tint)g.filter=u.tint;
  if(u.dying&&!u.dead)g.filter='grayscale(.7) brightness(.75)';
  g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);
@@ -1086,11 +1088,11 @@ function drawBattle(now){
   u.fx+=((inF?(tcx-u.x)*.3:0)-u.fx)*.1; // 관여한 유닛은 가운데로 조금 다가섬
   g.globalAlpha=focus&&!inF?.3:1;
   const dir=u.side=='h'?1:-1,lp=(now-u.lunge)/(300/speed),ox=lp>=0&&lp<1?Math.sin(lp*Math.PI)*45*dir:0;u.kb=(u.kb||0)*Math.pow(.82,dt);const x=u.x+u.fx+ox+u.kb;
-  g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(u.x,317,30,7,0,0,7);g.fill();
+  g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(u.x,317,lift(u)?44-lift(u)*.5:30,7,0,0,7);g.fill();
   const showSel=u===sel&&phase!='battle';
   if(u.taunt||u.stance||showSel){g.strokeStyle=showSel?'#ffd36b':u.taunt?'#6ab0ff':'#e8e2d0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,30,8,0,0,7);g.stroke()}
   drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':'idle',now-u.flash<120,now);
-  const top=318-IMG[u.spr].height;
+  const top=topY(u);
   if(u.wall&&!u.stun&&!u.dead){g.strokeStyle='#7fb0e0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,34,9,0,0,7);g.stroke();g.font='17px "Segoe UI Emoji"';g.fillText('🛡️',x+26,top+10)}
   if(u.stun){g.font='18px "Segoe UI Emoji"';g.fillText('💫',x,top-4)}
   if(u.dying){g.font='16px "Segoe UI Emoji"';g.fillText('☠️',x+22,top+8)}

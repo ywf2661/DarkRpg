@@ -256,16 +256,16 @@ REFERENCES
 - Image 2 (the tablet): this is the same boss. Keep the identity: tall cracked stone slab, one huge red-orange eye with a slit pupil in the middle, glowing carved signs. Redraw it in the pixel style of Image 1.
 
 CHARACTER: "The Watcher's Tablet", an ancient oath stone that has stood before the castle gate since the kingdom was founded. It was never human.
-- A tall, heavy, cracked grey-brown stone slab with a rough pointed top, moss in the lower cracks. About 1.4 times the knight's height and twice as wide.
+- A tall, heavy, cracked grey-brown stone slab with a rough pointed top, moss in the lower cracks. Huge: about 1.8 times the knight's height.
 - One huge red-orange eye with a vertical slit pupil sits in the middle, framed by stone eyelids carved in rings. The eye looks to the RIGHT.
 - Rows of simple carved signs that glow dull orange. Meaningless symbols, no real letters.
-- The bottom is a broken, jagged stone base that stands firmly ON the ground. It does not float.
+- It HOVERS in the air. It has no base, no pedestal and no rubble around its foot: the underside is torn out of the ground and narrows down to one jagged, pointed tip of broken rock with a little hanging moss.
 - Any stone splinters stay attached to the edges of the slab. NO pieces floating around it.
 - No arms, no legs, no mouth, no face apart from the eye.
 - Colors: dark weathered stone; the eye and the signs are the only bright parts.
 
 POSES, left to right, always facing RIGHT
-1. IDLE: standing upright, eye half open and calm, signs glowing faintly.
+1. IDLE: hovering upright, eye half open and calm, signs glowing faintly.
 2. ATTACK: slab tilted slightly forward to the right, eye wide open and at its brightest, signs brighter. No beam or rays.
 3. HIT: slab rocked back to the left, eyelids squeezed almost shut, a fresh crack across the stone.
 4. DODGE: turned to a narrow three-quarter view, eyelids closed to a thin line, signs dark.
@@ -273,8 +273,8 @@ POSES, left to right, always facing RIGHT
 
 TECHNICAL RULES
 - Canvas 2:1 landscape (1774 x 887), fully transparent background. No scenery, floor, shadow, frame, text, numbers or labels.
-- The bottom of poses 1-4 and the heap of pose 5 rest on the same horizontal ground line, at about 83% of the canvas height.
-- Standing slab about 55% of the canvas height.
+- The pointed lower tip of poses 1-4 and the heap of pose 5 rest on the same horizontal ground line, at about 83% of the canvas height.
+- Slab about 62% of the canvas height, from the top to the pointed tip.
 - Each pose stays inside its own fifth of the canvas width. Clear empty gap between neighbouring poses. No part of one pose may touch or overlap another.
 - Every pose is one connected shape. Nothing floats apart from the body: no flying objects, sparkles, motion lines, glow around the body or smoke (the game draws those effects itself).
 - Same design, colors, proportions and pixel size in all five poses.
@@ -282,6 +282,7 @@ TECHNICAL RULES
 
 | 문제 | 이어서 보낼 문장 |
 |---|---|
+| 받침이 평평해서 땅에 선 것처럼 보임 | `Keep everything identical, but in poses 1 to 4 remove the flat rubble base. The underside must narrow down to one jagged pointed tip of broken rock, as if the slab was torn out of the ground and hovers.` |
 | 돌 조각이 떠다님 | `Remove every floating stone piece. Keep only the slab itself, with all splinters attached to its edges.` |
 | 눈에서 빛줄기가 나감 | `Remove all beams, rays and halo effects. Only the eye and the carved signs may be bright.` |
 

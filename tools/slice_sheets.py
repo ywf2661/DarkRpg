@@ -9,6 +9,7 @@ SRC, DST = sys.argv[1], sys.argv[2]
 SCALE, STEP = 4, 2           # 결과 1/4 축소, 라벨링은 1/2 해상도
 # 시트마다 원본 해상도·원하는 덩치가 다를 때 축소 비율을 따로 준다(작을수록 크게 나옴)
 SCALE_BY_NAME = {'hook_brute': 1.4,    # 887px 시트 + 기사보다 약 1.3배 큰 덩치
+                 'watcher': 2.1,       # 보스. 기사의 약 1.8배
                  'headsman': 3.7, 'lantern': 3.75}  # 1651px 시트. 사형집행인은 기사보다 조금 크게
 os.makedirs(DST, exist_ok=True)
 
