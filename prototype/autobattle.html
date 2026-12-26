@@ -253,7 +253,6 @@ function genGarden(type,row){
  const n=Math.min(4,(row<2?2:row<4?3:4)+(type=='elite'?1:0));
  let keys=Array.from({length:n},()=>pick(['tw','wb','fr','pr']));
  keys[0]='tw';if(n==2)keys[1]=pick(['wb','fr']); // 첫 전투들은 봉오리에만 익숙해지게 기도가 없다
- keys=keys.map((k,i)=>k=='fr'&&keys.indexOf('fr')<i?pick(['tw','wb','pr']):k); // 깃털비는 하나까지만: 넷을 한꺼번에 때려서 둘이면 보스보다 어려워진다
  if(type=='elite')keys[0]='gd',keys[1]=pick(['tw','wb']); // 정예: 성문의 위병이 봉오리를 가로막는다
  if(type=='boss')keys=['tw','wb','pr','bb'];
  const mult=(1.3+.07*row)*(type=='boss'?1.45:1),bonus=1+Math.floor(row/3)+(type=='combat'?0:type=='boss'?3:1);
