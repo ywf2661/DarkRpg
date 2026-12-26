@@ -21,6 +21,9 @@ button:disabled{opacity:.4}
 .drawer{position:absolute;top:0;bottom:46px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(13,12,17,.96);box-sizing:border-box;padding:10px 12px;font-size:14px;transition:transform .2s;-webkit-user-select:text;user-select:text}
 #log{right:0;width:40%;transform:translateX(105%);font-size:12px;line-height:1.5;border-left:1px solid #2a2632}
 #log.open{transform:none}
+.drawer#test{position:fixed;z-index:1;right:0;width:min(380px,46%);transform:translateX(105%);border-left:1px solid #2a2632;padding-right:max(12px,env(safe-area-inset-right));color:#ece3cf}
+#test.open{transform:none}#test header{position:sticky;top:-10px;z-index:1;background:#0d0c11;padding:4px 0;display:flex;gap:10px;align-items:center;font-size:17px;font-weight:700;color:#e6b450}#test h3{margin:12px 0 6px;font-size:13px;color:#9a92a6}
+#test .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#test .g.w{grid-template-columns:minmax(0,1fr)}#test button{min-height:40px}#test button[aria-pressed=true]{background:#e6b450;color:#1a1408}#test header span{flex:1;font-size:13px;font-weight:400;line-height:1.35;color:#d9cfb8}
 .drawer{scrollbar-width:thin;scrollbar-color:#34303d transparent}
 /* ── 정비 화면(전체 화면) ── 1rem = 시안 100px(아이폰 가로 844×390 기준). 화면 크기에 맞춰 통째로 커지고 작아짐 */
 html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:max(14px,env(safe-area-inset-bottom));
@@ -88,6 +91,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 .party{flex:1;min-width:0;display:flex;flex-direction:column;gap:.06rem}
 #prep .party .card{flex:1;min-height:0;max-height:.62rem;border-radius:.14rem;padding:0 .12rem 0 .06rem;display:flex;align-items:center;gap:.1rem}
 .pool{flex:0 0 5.5rem;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:.08rem}
+.pool.few{flex-basis:4.8rem;grid-template-columns:repeat(4,minmax(0,1fr))}#prep .pool .card.lock{opacity:.45;cursor:default}
 #prep .pool .card{padding:.06rem .06rem .08rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.02rem}
 .pool .stand{flex:1;min-height:0;overflow:hidden}
 /* 휴대폰: 한 줄에 넷, 넘치면 스크롤. 다음 줄이 살짝 보이게 해서 더 있다는 걸 알린다 */
@@ -128,9 +132,10 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
  <div id=log class=drawer></div>
  <div id=campUi></div>
  <div id=result></div>
- <div id=bar><button id=prepBtn>정비</button><button id=logBtn>기록</button><button id=go>전투 시작</button><button id=spd>속도 x1</button><button id=pause>일시정지</button><span id=info></span><button id=mute title="소리">🔊</button><button id=fs title="전체 화면">⛶</button></div>
+ <div id=bar><button id=prepBtn>정비</button><button id=logBtn>기록</button><button id=go>전투 시작</button><button id=spd>속도 x1</button><button id=pause>일시정지</button><span id=info></span><button id=mute title="소리">🔊</button><button id=testBtn>테스트</button><button id=fs title="전체 화면">⛶</button></div>
 </div>
 <div id=prep></div>
+<div id=test class=drawer></div>
 <div id=rotate><div>📱 ↻<br>휴대폰을 가로로 돌려 주십시오</div></div>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
@@ -376,23 +381,33 @@ function genMap(){
 }
 const avail=()=>map.cur?map.cur.conn.map(id=>map.byId[id]):map.rows[0];
 
-// ── 데려갈 수 있는 직업: 처음부터 전부(docs/story.md 8장). 출전 준비 화면에 이 순서(앞줄 → 뒷줄)로 나오고, 고용 칸에도 나온다 ──
-const POOL=['knight','duelist','oath','headsman','spear','hunter','bugler','archer','gambler','priest','lantern'];
+// ── 직업 해금(docs/story.md 8장): 조건 하나에 직업 하나. 기록(meta)에서 바로 계산하므로 따로 저장하지 않음 ──
+const ALL=['knight','duelist','oath','headsman','spear','hunter','bugler','archer','gambler','priest','lantern']; // 화면 순서(앞줄 → 뒷줄)
+const START=['knight','spear','archer','priest'],RECRUIT1=['bugler','gambler','hunter']; // RECRUIT1: 고용 칸에만 나오는 직업(해금 아님)
+const UNLOCKS=[{k:'headsman',t:'원정을 한 번 마치기',f:m=>m.runs>=1},{k:'oath',t:'1스테이지 클리어',f:m=>m.clears>=1},{k:'lantern',t:'2스테이지 클리어',f:m=>m.clears2>=1},{k:'duelist',t:'3스테이지 클리어',f:m=>m.clears3>=1}];
+let showAll=localStorage.getItem('darkrpg-all')=='1'; // 테스트 서랍의 「모든 영웅 보기」
+const locked=()=>showAll?[]:UNLOCKS.filter(u=>!u.f(meta));
+const POOL=()=>showAll?ALL:ALL.filter(k=>START.includes(k)||UNLOCKS.some(u=>u.k==k&&u.f(meta))); // 출전 파티로 고를 수 있는 직업
 // 원정과 무관하게 남는 기록. runs: 전멸·귀환·3스테이지 클리어로 끝난 원정 수, clears·clears2·clears3: 스테이지별 클리어 수
 const META='darkrpg-meta',meta=(()=>{try{return JSON.parse(localStorage.getItem(META))}catch(e){}})()||{runs:0,clears:0};
-const record=k=>{meta[k]=(meta[k]||0)+1;localStorage.setItem(META,JSON.stringify(meta))};
-// ── 결과 창: 승리·전멸·클리어. rows: [[항목, 내용]], btn: 버튼 글자, then: 누르면 할 일, alt: 두 번째 버튼 [글자, 할 일] ──
+function record(k){ // 기록 하나를 올려 저장하고, 새로 열린 직업을 돌려줌(결과 창에 표시)
+ const was=UNLOCKS.filter(u=>!u.f(meta));meta[k]=(meta[k]||0)+1;localStorage.setItem(META,JSON.stringify(meta));
+ const fresh=was.filter(u=>u.f(meta));fresh.forEach(u=>log(`🔓 새 동료 해금: ${HEROES[u.k].name} (${u.t})`,'#ffd36b'));return fresh;
+}
+// ── 결과 창: 승리·전멸·클리어. rows: [[항목, 내용]], unl: 새로 열린 직업, btn: 버튼 글자, then: 누르면 할 일, alt: 두 번째 버튼 [글자, 할 일] ──
 const resEl=$('result'),RES_IMG={win:art('result/victory.webp'),lose:art('result/defeat.webp')};
-function showResult({kind,title,col,note,rows,btn,then,alt}){
+function showResult({kind,title,col,note,rows,unl=[],btn,then,alt}){
  resEl.innerHTML=`<div class=res><div class=txt><h2 style="color:${col}">${title}</h2>${note?`<div class=note>${note}</div>`:''}
   ${rows.filter(r=>r[1]).map(([k,v])=>`<div class=row><b>${k}</b><span>${v}</span></div>`).join('')}
+  ${unl.map(u=>`<div class=row><b style="color:#e6b450">🔓 해금</b><span><b style="color:#ece3cf;width:auto">${HEROES[u.k].name}</b> · 다음 원정부터 데려갈 수 있습니다</span></div>`).join('')}
   <button class=big>${btn}</button>${alt?`<button class="big alt">${alt[0]}</button>`:''}</div></div>`;
  resEl.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{resEl.classList.remove('open');const f=i?alt[1]:then;f&&f()});if(imgOk(RES_IMG[kind]))resEl.firstChild.prepend(RES_IMG[kind]);resEl.classList.add('open'); // 미리 받아 둔 그림을 그대로 끼워 바로 보이게
 }
-function newRun(){
+function newRun(choose){ // choose: 고를 직업이 기본 넷뿐이어도 고르기 화면을 연다(테스트)
  campEl.classList.remove('open');resEl.classList.remove('open');H=[];runWins=0;stage=1;oath=null;
  inv={potion:1,bandage:2};bag=['cloak'];corpses=[];logEl.innerHTML='';map=genMap();
  log('── 원정 시작 · 망자의 군주를 쓰러뜨려라 ──','#ffd36b');
+ if(!meta.runs&&!showAll&&!choose){START.forEach(k=>H.push(hero(k)));sel=H[0];return toMap()} // 처음엔 고를 게 없으니 바로 출발
  phase='pick';E=[];go.style.display='none';info.textContent='출전할 넷을 고르십시오';openPrep('party');renderPrep();
 }
 // ── 1·2스테이지 클리어 뒤: 더 들어갈지 고른다. 새로고침해도 이 창으로 돌아옴(phase 'gate'). 키는 방금 깬 스테이지 ──
@@ -401,17 +416,17 @@ const NEXT={
  2:{info:'안쪽 길이 드러났다',note:'석판이 갈라지고, 안쪽 길이 드러났다. 어디선가 마른 꽃 냄새가 난다.',btn:'정원으로 들어간다',in:'돌 천장 아래로 마른 넝쿨이 늘어져 있었다',line:'돌 천장 아래로 마른 넝쿨이 늘어져 있었다. 멈춘 화단에는 꽃잎 하나 지지 않았다.'},
 };
 const LV0={1:0,2:3,3:4}; // 고용되는 동료의 시작 레벨
-function gate(rows=[]){
+function gate(rows=[],unl=[]){
  const n=NEXT[stage];phase='gate';E=[];go.style.display='none';info.textContent=`${stage}스테이지 클리어! ${n.info}`;renderPrep();
- showResult({kind:'win',title:`${stage}스테이지 클리어!`,col:'#7dff8a',note:n.note,rows,btn:n.btn,then:enterNext,
-  alt:['여기서 돌아간다',()=>{record('runs');newRun()}]});
+ showResult({kind:'win',title:`${stage}스테이지 클리어!`,col:'#7dff8a',note:n.note,rows,unl,btn:n.btn,then:enterNext,
+  alt:['여기서 돌아간다',()=>{phase='end';renderPrep();const u=record('runs');u.length?showResult({kind:'win',title:'귀환',col:'#ffd36b',note:'문 너머는 다음 사람들의 몫으로 남겨 두었다.',rows:[],unl:u,btn:'새 원정',then:()=>newRun()}):newRun()}]});
 }
 function enterNext(){ // 같은 파티로 이어서. 들어가기 전에 한 번 쉬고 새 지도로
  const n=NEXT[stage];stage++;map=genMap();nodeType='rest';log(`── ${stage}스테이지 · ${STAGE[stage]} ──`,'#ffd36b');log(n.line,'#b9b0c4');
  rest();banner={t:n.in,born:T()};
 }
 const RECRUIT_MSG='동료로 맞이할 사람을 [정비]의 고용에서 고르십시오';
-function rollOffers(lv){offers=[];for(let i=0;i<2;i++){const c=hero(pick(POOL));autoLevel(c,Math.min(MAXLV,lv));offers.push(c)}log('🤝 떠돌이 둘이 동행을 청한다','#ffd36b')}
+function rollOffers(lv){offers=[];for(let i=0;i<2;i++){const c=hero(pick([...new Set([...POOL(),...RECRUIT1])]));autoLevel(c,Math.min(MAXLV,lv));offers.push(c)}log('🤝 떠돌이 둘이 동행을 청한다','#ffd36b')}
 const MAPMSG='빛나는 칸 중 다음 갈 곳을 고르십시오 · [정비]는 언제든';
 function toMap(){offers=[];restPick=false;loot=null;campEl.classList.remove('open');drawer(prepEl,false);phase='map';E=[];go.style.display='none';info.textContent=MAPMSG;renderPrep()}
 function setup(msg){phase='setup';go.style.display='';go.textContent='전투 시작';go.disabled=false;info.textContent=msg;renderPrep()}
@@ -827,8 +842,8 @@ async function battle(){
   if(H.length&&E.length)await roundEnd();
  }
  active=null;focus=null;
- if(!H.length){record('runs');phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='전멸 · 원정 실패';sfx('lose');log('전멸...','#ff6b6b');
-  showResult({kind:'lose',title:'전멸',col:'#ff6b6b',note:{1:'회랑의 문 앞에서, 또 한 무리가 쓰러졌다.',2:'성문 안쪽에서, 또 한 무리가 돌아오지 못했다.',3:'또 한 무리가 돌아오지 못했다. 정원의 꽃은 하나도 지지 않았다.'}[stage],rows:[['도달',`${STAGE[stage]} ${map.cur?map.cur.r+1:1}구역`],['승리',`전투 ${runWins}번`],['일행',names]],btn:'새 원정',then:newRun});
+ if(!H.length){const unl=record('runs');phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='전멸 · 원정 실패';sfx('lose');log('전멸...','#ff6b6b');
+  showResult({kind:'lose',title:'전멸',col:'#ff6b6b',note:{1:'회랑의 문 앞에서, 또 한 무리가 쓰러졌다.',2:'성문 안쪽에서, 또 한 무리가 돌아오지 못했다.',3:'또 한 무리가 돌아오지 못했다. 정원의 꽃은 하나도 지지 않았다.'}[stage],rows:[['도달',`${STAGE[stage]} ${map.cur?map.cur.r+1:1}구역`],['승리',`전투 ${runWins}번`],['일행',names]],unl,btn:'새 원정',then:()=>newRun()});
   return renderPrep()}
  for(const h of H){h.stance=0;h.braced=0}freshen();oath=null;
  const hurtN=[];for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1;hurtN.push(h.name);log(`${h.name}: 빈사에서 살아남았지만 부상 (최대 체력 -4)`,'#ffb347')}
@@ -836,9 +851,9 @@ async function battle(){
  const fell=before.filter(b=>!H.includes(b.h)).map(b=>b.h.name),ups=before.filter(b=>H.includes(b.h)&&b.h.lv>b.lv).map(b=>`⭐ ${b.h.name} Lv${b.h.lv}`);
  const resRows=loot=>[['라운드',`${round}라운드 만에 승리`],['전리품',loot.join(' · ')||'없음'],['경험치',`모두 +${xp}${ups.length?' · '+ups.join(', '):''}`],['부상',hurtN.length?hurtN.join(', ')+' (최대 체력 -4)':''],['쓰러짐',fell.join(', ')]];
  if(nodeType=='boss'){const rows=[resRows([])[0],...resRows([]).slice(2)];go.disabled=false;sfx('win');log(`🏆 ${stage}스테이지 클리어!`,'#7dff8a');
-  record(stage==1?'clears':'clears'+stage);if(NEXT[stage])return gate(rows);record('runs');
+  const unl=record(stage==1?'clears':'clears'+stage);if(NEXT[stage])return gate(rows,unl);unl.push(...record('runs'));
   phase='end';go.style.display='';go.textContent='새 원정';info.textContent='3스테이지 클리어! 넝쿨 너머로 문이 보인다';
-  showResult({kind:'win',title:'3스테이지 클리어!',col:'#7dff8a',note:'꽃이 지고, 낡은 가위만 남았다. 마른 넝쿨 너머로 굳게 잠긴 문이 보인다.',rows,btn:'새 원정',then:newRun});
+  showResult({kind:'win',title:'3스테이지 클리어!',col:'#7dff8a',note:'꽃이 지고, 낡은 가위만 남았다. 마른 넝쿨 너머로 굳게 잠긴 문이 보인다.',rows,unl,btn:'새 원정',then:()=>newRun()});
   return renderPrep()}
  const loot=[];
  if(nodeType=='elite'){const k=pick(Object.keys(GEAR));bag.push(k);loot.push(GEAR[k].n)}
@@ -947,11 +962,12 @@ function rulesView(u){
 }
 // 출전 준비: 해금된 직업을 눌러 넷을 채움(같은 직업 여럿도 됨). 고르는 동안 H가 곧 고른 명단
 function partyView(){
- const cards=POOL.map(k=>{const d=HEROES[k];return `<button class=card data-pc="${k}" ${H.length<4?'':'aria-disabled=true style="opacity:.45"'}><div class=stand>${spr({...d,cls:d.name},74,90)}</div><b style="font-size:.125rem;white-space:nowrap">${d.name}</b><span class=dim style="font-size:.1rem">${d.role}</span></button>`}).join('');
+ const few=POOL().length+locked().length<=8,cards=POOL().map(k=>{const d=HEROES[k];return `<button class=card data-pc="${k}" ${H.length<4?'':'aria-disabled=true style="opacity:.45"'}><div class=stand>${spr({...d,cls:d.name},74,90)}</div><b style="font-size:.125rem;white-space:nowrap">${d.name}</b><span class=dim style="font-size:.1rem">${d.role}</span></button>`}).join('')
+  +locked().map(u=>`<div class="card lock"><div class=stand style="display:flex;align-items:center;justify-content:center;font-size:.4rem">?</div><b style="font-size:.125rem">???</b><span class=dim style="font-size:.1rem">${u.t}</span></div>`).join('');
  const rows=[0,1,2,3].map(i=>{const p=H[i];if(!p)return `<div class="card empty">${i+1}번 · 비어 있음</div>`;
   return `<button class=card data-unpick="${i}" aria-label="${p.name} 빼기">${face(p,44,108)}<div style="flex:1;min-width:0"><div class=cut style="font-size:.14rem;font-weight:900">${p.name} <span class=dim style="font-size:.11rem;font-weight:500">${who(p)}</span></div><div class=dim style="font-size:.1rem">누르면 명단에서 빠집니다</div></div><span style="width:.3rem;text-align:right;font-size:.12rem;font-weight:900;color:#e6b450">${i+1}번</span></button>`}).join('');
- return `<div class=ui><div class=top><h1>출전 준비</h1><span class="dim cut">같은 소문을 듣고 모인 이들 중 넷을 고르십시오 · 꾹 누르면 기술 설명이 나옵니다</span></div>
-  <div class=mid><div class=pool>${cards}</div><div class=party><div class=cap><span>출전 순서 · 1번이 맨 앞</span><span>${H.length} / 4</span></div>${rows}</div></div>
+ return `<div class=ui><div class=top><h1>출전 준비</h1><span class="dim cut">같은 소문을 듣고 모인 이들 중 넷을 고르십시오 · 꾹 누르면 기술 설명이 나옵니다</span><button class=pill data-test=1 style="margin-left:auto;flex:none">테스트</button></div>
+  <div class=mid><div class="pool${few?' few':''}">${cards}</div><div class=party><div class=cap><span>출전 순서 · 1번이 맨 앞</span><span>${H.length} / 4</span></div>${rows}</div></div>
   <div class=foot><div class="dim cut" style="flex:1">같은 직업을 여럿 데려가도 됩니다 · 자리는 출발 뒤 [정비]에서도 바꿀 수 있습니다</div><button class="btn main" data-depart=1 ${H.length==4?'':'disabled'}>출발</button></div></div>`;
 }
 function recruitView(){
@@ -1026,6 +1042,7 @@ prepEl.onclick=e=>{
  else if(d.pc){sheet=null;if(H.length<4)H.push(hero(d.pc))}
  else if(d.unpick)H.splice(+d.unpick,1);
  else if(d.depart){if(H.length<4)return;sel=H[0];view='main';return toMap()}
+ else if(d.test)return openTest();
  else if(d.view){view=d.view;pickPerk=0;lvClose=false}
  else if(d.bag)sheet={f:'bag'};
  else if(d.shut)sheet=null;
@@ -1058,7 +1075,38 @@ prepEl.onclick=e=>{
 
 const prepBtn=$('prepBtn'),drawer=(el,open)=>el.classList.toggle('open',open);
 prepBtn.onclick=()=>{openPrep();renderPrep()};
-$('logBtn').onclick=()=>{drawer(logEl,!logEl.classList.contains('open'));logEl.scrollTop=1e9};
+$('logBtn').onclick=()=>{drawer(testEl,false);drawer(logEl,!logEl.classList.contains('open'));logEl.scrollTop=1e9};
+// ── 테스트 서랍: 스테이지·보스로 바로 가기 등. 파티는 그 시점의 보통 레벨로 맞춰진다 ──
+const testEl=$('test'),BOSS_LV={1:2,2:4,3:6}; // 시작 레벨은 LV0
+function drawTest(msg=''){const g=(k,t)=>[1,2,3].map(n=>`<button data-t="${k}${n}">${t(n)}</button>`).join('');
+ testEl.innerHTML=`<header>테스트<span role=status>${msg}</span><button data-t=close aria-label="닫기">✕</button></header>
+ <h3>스테이지로 가기 (시작 레벨 ${Object.values(LV0).join(' · ')})</h3><div class=g>${g('stage',n=>n+'스테이지')}</div>
+ <h3>보스 만나기 (레벨 ${Object.values(BOSS_LV).join(' · ')})</h3><div class=g>${g('boss',n=>n+'스테이지<br>보스')}</div>
+ <h3>영웅 고르기</h3><div class="g w"><button data-t=all aria-pressed=${showAll}>모든 영웅 보기 · ${showAll?'켜짐':'꺼짐'}</button><button data-t=pick>고르기 화면으로 (새 원정)</button></div>
+ <h3>전투 · 물건</h3><div class="g w"><button data-t=items>모든 장비와 아이템 받기</button><button data-t=heal>파티 모두 회복 (부상도)</button><button data-t=weak>적 체력 1로 만들기</button></div>`}
+const cure=h=>{h.max+=4*(h.inj||0);h.inj=0;h.hp=h.max;h.dying=false};
+// 레벨을 L로: 모자라면 무작위 강화로 올리고, 넘치면 같은 사람(이름·성격·규칙·장비)을 처음부터 다시 키움
+function fitLevel(h,L){
+ if(h.lv>L){const k=h.gear;h=Object.assign(hero(h.key,h.name,h.trait),{rules:h.rules});if(k)equip(h,k)}
+ autoLevel(h,L-h.lv);h.xp=0;cure(h);return h;
+}
+function jump(st,boss){
+ const fighting=phase=='battle';
+ if(H.length<4){for(const k of[...START,...START])if(H.length<4&&!H.some(h=>h.key==k))H.push(hero(k));H.sort((a,b)=>ALL.indexOf(a.key)-ALL.indexOf(b.key))} // 빈자리는 기본 직업으로
+ stage=st;H=H.map(h=>fitLevel(h,(boss?BOSS_LV:LV0)[st]));sel=H[0];oath=null;corpses=[];active=focus=null;map=genMap();
+ resEl.classList.remove('open');view='main';sheet=null;log(`── 테스트: ${st}스테이지${boss?' 보스':''} ──`,'#ffd36b');toMap();if(boss)enterNode(map.byId.boss);
+ if(fighting)location.reload(); // 돌고 있던 전투를 끊는 가장 확실한 방법: 방금 저장된 곳에서 다시 시작
+}
+testEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.t,n=+k.slice(-1);let m='';
+ if(k=='close')return drawer(testEl,false);
+ if(n){drawer(testEl,false);return jump(n,k.startsWith('boss'))}
+ if(k=='pick'){drawer(testEl,false);if(phase=='battle'){localStorage.removeItem(SAVE);sessionStorage.setItem('pick','1');return location.reload()}return newRun(true)}
+ if(k=='all'){showAll=!showAll;localStorage.setItem('darkrpg-all',showAll?'1':'0');if(phase=='pick')H=H.filter(h=>POOL().includes(h.key));m=showAll?'잠긴 영웅까지 고르기 화면과 고용에 나옵니다':'해금한 영웅만 나옵니다'}
+ if(k=='items'){for(const g in GEAR)if(!bag.includes(g)&&!H.some(h=>h.gear==g))bag.push(g);for(const i in ITEMS)inv[i]=Math.max(9,inv[i]||0);m='장비는 종류마다 하나, 회복 아이템은 9개씩 채웠습니다'}
+ if(k=='heal'){H.forEach(cure);m='모두 회복했습니다'}
+ if(k=='weak'){const x=E.filter(u=>!u.bud);x.forEach(u=>u.hp=1);m=x.length?'한 대씩만 치면 쓰러집니다':'지금은 적이 없습니다'}
+ if(phase!='battle')renderPrep();drawTest(m)};
+const openTest=()=>{drawer(logEl,false);drawTest();drawer(testEl,!testEl.classList.contains('open'))};$('testBtn').onclick=openTest;
 const muteBtn=$('mute'),showMute=()=>muteBtn.textContent=muted?'🔇':'🔊';showMute();
 muteBtn.onclick=()=>{muted=!muted;localStorage.setItem('darkrpg-mute',muted?'1':'0');showMute();music();if(!muted)sfx('hit')};
 const fsBtn=$('fs');if(!document.documentElement.requestFullscreen)fsBtn.style.display='none';
@@ -1214,7 +1262,7 @@ function draw(){
  requestAnimationFrame(draw);
 }
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
-if(!load())newRun();requestAnimationFrame(draw);
+if(!load())newRun(sessionStorage.getItem('pick')=='1');sessionStorage.removeItem('pick');requestAnimationFrame(draw);
 // 그림 받기: ① 지금 화면 ② 이번 스테이지와 결과 창 ③ 나머지. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다
 (async()=>{
  const heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),now=BG[stage].map(l=>l.i);
