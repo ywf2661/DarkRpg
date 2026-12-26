@@ -30,7 +30,7 @@ const tests={
   S.setStage(2);
   for(let i=0;i<100;i++){
    const a=S.genEnemies('combat',0);assert.equal(a.length,2);assert.ok(!a.some(u=>u.wall));assert.equal(a[0].spr,'gate_sentry');
-   for(let r=1;r<7;r++)for(const t of['combat','elite']){const x=S.genEnemies(t,r);assert.equal(x.filter(u=>u.wall).length,1);assert.ok(x[0].wall);assert.equal(x.length,Math.min(4,(r<2?2:r<4?3:4)+(t=='elite'?1:0)));if(t=='elite')assert.ok(x.some(u=>u.hook))}
+   for(let r=1;r<7;r++)for(const t of['combat','elite']){const x=S.genEnemies(t,r,false);assert.equal(x.filter(u=>u.wall).length,1);assert.ok(x[0].wall);assert.equal(x.length,Math.min(4,(r<2?2:r<4?3:4)+(t=='elite'?1:0)));if(t=='elite')assert.ok(x.some(u=>u.hook))}
   }
   assert.deepEqual(S.genEnemies('boss',7).map(u=>u.spr),['gate_guard','gate_sentry','wail','watcher']);S.setStage(1);
  },
@@ -92,6 +92,15 @@ const tests={
   S.setStage(3);S.setH([h('knight')]);const E=[e('tw'),e('wb'),e('bb')];S.setE(E);
   for(let i=0;i<3;i++){E[0].dead=true;S.tidy();assert.ok(E[0].bud);await S.roundEnd();await S.roundEnd();assert.ok(!E[0].bud)}
   S.getH()[0].prune=1;E[0].dead=true;S.tidy();E[2].dead=true;S.tidy();assert.deepEqual(E.map(x=>x.spr),['web_weaver']);assert.ok(!S.getH()[0].prune);E[0].dead=true;S.tidy();assert.equal(E.length,0);S.setStage(1);
+ },
+ async '여럿을 치는 공격도 도발한 사람이 혼자 받는다'(){
+  S.setStage(3);const k=h('knight'),b=h('archer'),c=h('priest'),f=e('fr');for(const x of[k,b,c]){x.hp=x.max=100;x.ev=0}S.setH([k,b,c]);S.setE([e('tw'),f]);
+  await S.turn(f);assert.ok([k,b,c].every(x=>x.hp<100));for(const x of[k,b,c])x.hp=100;k.taunt=2;await S.turn(f);assert.ok(k.hp<100);assert.ok(b.hp==100&&c.hp==100);
+  S.setStage(1);const s=h('spear'),E=[e('sk'),e('sk')];assert.equal(S.useSkill(s,s.skills[0],[h('knight'),s],E).targets.length,2);
+ },
+ '고약한 편성: 5~7구역 일반 전투에만, 1·2스테이지에서 가끔'(){
+  for(const st of[1,2,3]){S.setStage(st);let n=0;for(let i=0;i<2000;i++){for(const[t,r]of[['combat',3],['elite',5],['boss',7]])assert.ok(!S.genEnemies(t,r).some(u=>u.trap));n+=S.genEnemies('combat',5).some(u=>u.trap)?1:0}
+   assert.ok(st==3?n==0:n>130&&n<280,st+' '+n);assert.equal(S.genEnemies('combat',5,true).map(u=>u.fkey).join(),S.TRAP[st].keys.join())}S.setStage(1);
  },
  async '가위는 지난 라운드에 가장 많이 때린 사람을 겨누고, 도발이 대신 맞는다'(){
   S.setStage(3);const a=h('knight'),b=h('spear'),c=h('archer'),t=e('bb');S.setH([a,b,c]);S.setE([t]);for(const x of[a,b,c]){x.hp=x.max=200;x.ev=0}

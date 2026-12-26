@@ -165,7 +165,7 @@ const PICK={rand:'무작위',low:'체력 낮은 적',front:'맨 앞 적',back:'�
 
 const HEROES={
  knight:{name:'기사',role:'전열 방어',spr:'knight',pose:[0,1,2,3,4],ev:.05,hp:30,spd:2,main:1,skills:[
-  {n:'도발',fx:'taunt',from:[0,1],self:true,taunt:2,if:u=>!u.taunt,desc:'2턴간 적의 공격을 끌어옴'},
+  {n:'도발',fx:'taunt',from:[0,1],self:true,taunt:2,if:u=>!u.taunt,desc:'2턴간 적의 공격을 끌어옴. 여럿을 치는 공격도 혼자 받음'},
   {n:'방패 강타',fx:'bash',from:[0,1],to:[0,1],dmg:[4,7],stun:.25,desc:'4~7 피해, 25% 기절'}],
   rules:[{c:'backHurt',s:'도발'},{c:'always',s:'방패 강타',p:'front'}]},
  spear:{name:'창병',role:'중열 딜러',spr:'spearman',pose:[0,3,2,1,4],ev:.10,hp:24,spd:4,main:0,skills:[
@@ -237,7 +237,7 @@ function genGate(type,row){
  keys[0]=wall?'gd':'st';if(n==2)keys[1]=pick(['st','wh']);
  if(type=='elite'&&!keys.includes('gh'))keys[1]='gh';
  if(type=='boss')keys=['gd','st','wl','tb'];
- const mult=(1+.07*row)*(type=='combat'?1:type=='boss'?1.25:1.2),bonus=Math.floor(row/3)+(type=='combat'?0:1);
+ const mult=(1+.07*row)*(type=='combat'?1:type=='boss'?1.42:1.2),bonus=Math.floor(row/3)+(type=='combat'?0:1);
  return keys.map(k=>({...FOES[k],fkey:k})).sort((a,b)=>a.pref-b.pref).map(d=>mk(d,'e',mult,bonus));
 }
 // ── 3스테이지 「시든 왕궁 정원」(docs/design/2026-12-25-stage-3.md). 쓰러진 적은 봉오리로 남았다가 다시 핀다(mkBud·bloom·tidy) ──
@@ -255,7 +255,7 @@ function genGarden(type,row){
  keys[0]='tw';if(n==2)keys[1]=pick(['wb','fr']); // 첫 전투들은 봉오리에만 익숙해지게 기도가 없다
  if(type=='elite')keys[0]='gd',keys[1]=pick(['tw','wb']); // 정예: 성문의 위병이 봉오리를 가로막는다
  if(type=='boss')keys=['tw','wb','pr','bb'];
- const mult=(1.3+.07*row)*(type=='boss'?1.45:1),bonus=1+Math.floor(row/3)+(type=='combat'?0:type=='boss'?3:1);
+ const mult=(1.3+.07*row)*(type=='boss'?1.45:1),bonus=1+Math.floor(row/3)+(type=='combat'?0:type=='boss'?4:1);
  return keys.map(k=>({...FOES[k],fkey:k})).sort((a,b)=>a.pref-b.pref).map(d=>mk(d,'e',mult,bonus));
 }
 // 석판의 서약: 전투 내내 하나. f: 이 기술을 쓰면 어기는가. 어긴 사람은 행동 뒤 dmg 피해
@@ -267,6 +267,13 @@ const OATHS={
 const pickOath=()=>pick(['same',...['heal','hide'].filter(k=>H.some(h=>h.skills.some(s=>OATHS[k].f(s,h))))]); // 이 파티가 어길 수 있는 것 중에서
 let stage=1,oath=null; // oath: 지금 보스전에 걸린 서약(OATHS의 키)
 const STAGE={1:'회랑으로 가는 길',2:'가라앉은 성문',3:'시든 왕궁 정원'};
+// 고약한 편성: 뒤쪽 구역(5~7)의 일반 전투가 p의 확률로 이것으로 바뀐다. 기본 규칙으로는 어렵지만 영웅·행동 규칙으로 답이 있다(docs/design/2026-12-26-traps.md)
+// 3스테이지는 p가 0: 깃털비 겹치기가 원래 편성에서 저절로 나온다(여기 값은 테스트 서랍용)
+const TRAP={
+ 1:{keys:['hk','hk','hk','nc'],hp:2,dmg:4,p:.1,t:'사방에서 사슬 끄는 소리가 들린다',tip:'갈고리가 셋입니다. 끊임없이 끌려 나갑니다'},
+ 2:{keys:['gd','gd','wl','wl'],hp:1.7,dmg:6,p:.1,t:'방패 둘이 길을 완전히 막아섰다',tip:'방패가 두 겹입니다. 기절한 방패병은 막지 못합니다'},
+ 3:{keys:['tw','tw','fr','fr'],hp:1.72,dmg:3,p:0,t:'깃털이 비처럼 쏟아진다',tip:'깃털비가 겹쳤습니다. 도발하면 혼자 받아 냅니다'},
+},isTrap=()=>E.some(e=>e.trap)||E.filter(e=>e.spr=='feather_rain').length>1;
 const GEAR={
  sword:{n:'녹슨 장검',d:'공격 피해 +2',dmg:2},
  cloak:{n:'해진 망토',d:'회피 +15%',ev:.15},
@@ -323,7 +330,7 @@ const PERKS={
  ev:{n:'날렵함',d:'회피 +5%',x:'적의 공격을 더 자주 피한다.',v:u=>['fast','회피',evOf(u),evOf({...u,ev:u.ev+.05})],f:u=>{u.ev+=.05}},
  spd:{n:'민첩',d:'속도 +1',x:'라운드마다 더 먼저 움직인다.',v:u=>['fast','속도',u.spd+gs(u,'spd'),u.spd+gs(u,'spd')+1],f:u=>{u.spd++}},
  bash:{c:'knight',n:'뇌진탕',d:'방패 강타 기절 25→50%',x:'방패 강타가 적을 더 자주 기절시킨다.',v:['stun','기절 확률','25%','50%'],f:u=>Object.assign(skl(u,'방패 강타'),{stun:.5,desc:'4~7 피해, 50% 기절'})},
- taunt:{c:'knight',n:'불굴',d:'도발 지속 2→3턴',x:'도발이 더 오래 적의 공격을 끌어온다.',v:['guard','도발 지속','2턴','3턴'],f:u=>Object.assign(skl(u,'도발'),{taunt:3,desc:'3턴간 적의 공격을 끌어옴'})},
+ taunt:{c:'knight',n:'불굴',d:'도발 지속 2→3턴',x:'도발이 더 오래 적의 공격을 끌어온다.',v:['guard','도발 지속','2턴','3턴'],f:u=>Object.assign(skl(u,'도발'),{taunt:3,desc:'3턴간 적의 공격을 끌어옴. 여럿을 치는 공격도 혼자 받음'})},
  pierce:{c:'spear',n:'관통 강화',d:'꿰뚫기 피해 +2',x:'꿰뚫기의 피해가 늘어난다.',v:['atk','꿰뚫기 피해','3~6','5~8'],f:u=>Object.assign(skl(u,'꿰뚫기'),{dmg:[5,8],desc:'적 1·2번 동시에 5~8'})},
  sweep:{c:'spear',n:'회전 베기',d:'휘두르기가 적 1·2번 동시 공격',x:'휘두르기가 적 1·2번을 한꺼번에 벤다.',v:['atk','맞는 적','1명','2명'],f:u=>Object.assign(skl(u,'휘두르기'),{all:true,desc:'맨 앞에 섰을 때 적 1·2번 동시에 3~5'})},
  aim:{c:'archer',n:'명사수',d:'조준 사격 피해 +2',x:'조준 사격의 피해가 늘어난다.',v:['atk','조준 사격 피해','4~8','6~10'],f:u=>Object.assign(skl(u,'조준 사격'),{dmg:[6,10],desc:'아무 적에게 6~10'})},
@@ -384,7 +391,7 @@ const avail=()=>map.cur?map.cur.conn.map(id=>map.byId[id]):map.rows[0];
 // ── 직업 해금(docs/story.md 8장): 조건 하나에 직업 하나. 기록(meta)에서 바로 계산하므로 따로 저장하지 않음 ──
 const ALL=['knight','duelist','oath','headsman','spear','hunter','bugler','archer','gambler','priest','lantern']; // 화면 순서(앞줄 → 뒷줄)
 const START=['knight','spear','archer','priest'],RECRUIT1=['bugler','gambler','hunter']; // RECRUIT1: 고용 칸에만 나오는 직업(해금 아님)
-const UNLOCKS=[{k:'headsman',t:'원정을 한 번 마치기',f:m=>m.runs>=1},{k:'oath',t:'1스테이지 클리어',f:m=>m.clears>=1},{k:'lantern',t:'2스테이지 클리어',f:m=>m.clears2>=1},{k:'duelist',t:'3스테이지 클리어',f:m=>m.clears3>=1}];
+const UNLOCKS=[{k:'headsman',t:'원정을 한 번 마치기',f:m=>m.runs>=1},{k:'oath',t:'1스테이지 클리어',f:m=>m.clears>=1},{k:'duelist',t:'2스테이지 클리어',f:m=>m.clears2>=1},{k:'lantern',t:'3스테이지 클리어',f:m=>m.clears3>=1}];
 let showAll=localStorage.getItem('darkrpg-all')=='1'; // 테스트 서랍의 「모든 영웅 보기」
 const locked=()=>showAll?[]:UNLOCKS.filter(u=>!u.f(meta));
 const POOL=()=>showAll?ALL:ALL.filter(k=>START.includes(k)||UNLOCKS.some(u=>u.k==k&&u.f(meta))); // 출전 파티로 고를 수 있는 직업
@@ -525,19 +532,21 @@ function drawLoot(now){
   const x=x0+(30-x0)*e,y=y0-Math.sin(up*Math.PI/2)*40+(420-(y0-40))*e-Math.sin(fly*Math.PI)*60;
   g.globalAlpha=1-Math.max(0,fly-.85)/.15;g.font=`${Math.round(30*(1-fly*.5))}px "Segoe UI Emoji"`;g.textAlign='center';g.fillText(ICON[key]||'✨',x,y);g.globalAlpha=1});
 }
-function enterNode(n){
+function enterNode(n,trap){
  map.cur=n;map.visited.push(n.id);nodeType=n.type;corpses=[];
  if(n.type=='rest'){inv.bandage++;log('🔥 야영지에 도착했다. 모닥불 곁에서 붕대를 하나 만들었다','#ffd36b');return rest()}
  if(n.type=='treasure')return treasure({g:pick(Object.keys(GEAR)),i:pick(Object.keys(ITEMS))});
  if(n.type=='recruit'){
   rollOffers(LV0[stage]+Math.floor(n.r/2));return camp(RECRUIT_MSG);
  }
- E=genEnemies(n.type,n.r);oath=E.some(e=>e.oath)?pickOath():null;log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');
+ E=genEnemies(n.type,n.r,trap);oath=E.some(e=>e.oath)?pickOath():null;log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');
  if(oath){banner={t:'성문 앞의 석판이 눈을 떴다',born:T()};log(`석판의 서약: 「${OATHS[oath].t}」 (${OATHS[oath].d} ${OATHS[oath].dmg} 피해)`,'#ff8a5a')}
  if(E.some(e=>e.garden)){banner={t:'화단 한가운데에서 가위가 열렸다',born:T()};log('넝쿨진 칼날꽃: 지난 라운드에 피해를 가장 많이 준 사람을 가위로 노린다. 도발로 대신 맞으면 방패에 가위가 물린다','#ff8a5a')}
- setup(`${NODE[n.type].t} · ${oath?'서약을 보고':E.some(e=>e.garden)?'가장 많이 때린 사람을 가위가 노립니다 ·':stage==3?'쓰러진 적은 봉오리로 남고, 벌어지면 곧 다시 핍니다 ·':E.some(e=>e.wall)?'방패 뒤에는 근접 공격이 닿지 않습니다 ·':'적 진형을 보고'} [정비]에서 배치·규칙·장비를 조정`);
+ if(isTrap()){banner={t:TRAP[stage].t,born:T()};log(`${TRAP[stage].t}. ${TRAP[stage].tip}`,'#ff8a5a')}
+ setup(`${NODE[n.type].t} · ${isTrap()?TRAP[stage].tip+' ·':oath?'서약을 보고':E.some(e=>e.garden)?'가장 많이 때린 사람을 가위가 노립니다 ·':stage==3?'쓰러진 적은 봉오리로 남고, 벌어지면 곧 다시 핍니다 ·':E.some(e=>e.wall)?'방패 뒤에는 근접 공격이 닿지 않습니다 ·':'적 진형을 보고'} [정비]에서 배치·규칙·장비를 조정`);
 }
-function genEnemies(type,row){
+function genEnemies(type,row,trap=Math.random()<TRAP[stage].p){
+ if(trap&&type=='combat'&&row>=4){const t=TRAP[stage];return t.keys.map(k=>mk({...FOES[k],fkey:k,trap:true},'e',t.hp,t.dmg))}
  if(stage==2)return genGate(type,row);
  if(stage==3)return genGarden(type,row);
  const pool=['sk','sp','ar','nc',...(row>=1?['hk']:[])];
@@ -689,6 +698,7 @@ function useSkill(u,s,mine,foes,pk){ // 결과의 blocked: 방패병 때문에 �
  const wall=isMelee(s)?wallAt(foes):-1,reach=x=>wall<0||foes.indexOf(x)<=wall;
  const all=s.to.map(i=>foes[i]).filter(x=>x&&!(s.pull&&x.braced)&&!(s.exec&&x.hp/x.max>s.exec)&&!(s.mark&&x.bud)&&!(s.web&&x.web)),c=all.filter(reach);
  if(!c.length)return null;
+ const bait=s.all&&c.find(x=>x.taunt);if(bait)return{s,targets:[bait],bait}; // 여럿을 치는 공격도 도발한 사람이 혼자 받아 낸다
  if(s.all)return{s,targets:c,blocked:c.length<all.length};
  pk=pk||s.pick||'rand';
  const aim=c=>{const tt=c.find(x=>x.taunt);if(tt)return tt;
@@ -758,6 +768,7 @@ async function turn(u){
  await wait(450);
  const k=fxKind(s),melee=!RANGED[k]&&!s.self&&!s.heal&&!s.cleanse&&!s.aura&&!s.hurry;
  const win=!s.coin||await toss(u); // 뒷면이면 회피·치명타 판정 없이 헛손질
+ if(c.bait){float(c.bait,'혼자 막아섬!','#9fc4e8');fxAdd('ring',{x:ux(c.bait),y:uy(c.bait),col:'#9fc4e8',r0:14,r1:70,dur:400,w:4})}
  if(c.blocked){const w=foes[wallAt(foes)];float(w,'막음!','#9fc4e8');fxAdd('ring',{x:ux(w),y:uy(w),col:'#9fc4e8',r0:14,r1:52,dur:350,w:4})}
  setPose(u,'atk',1300);if(melee)u.lunge=T();if(win||melee)preFx(k,u,targets);
  await wait(RANGED[k]?380:k=='hook'?300:250);
@@ -1082,6 +1093,7 @@ function drawTest(msg=''){const g=(k,t)=>[1,2,3].map(n=>`<button data-t="${k}${n
  testEl.innerHTML=`<header>테스트<span role=status>${msg}</span><button data-t=close aria-label="닫기">✕</button></header>
  <h3>스테이지로 가기 (시작 레벨 ${Object.values(LV0).join(' · ')})</h3><div class=g>${g('stage',n=>n+'스테이지')}</div>
  <h3>보스 만나기 (레벨 ${Object.values(BOSS_LV).join(' · ')})</h3><div class=g>${g('boss',n=>n+'스테이지<br>보스')}</div>
+ <h3>고약한 편성 만나기 (레벨 ${Object.values(BOSS_LV).join(' · ')})</h3><div class=g>${g('trap',n=>['','갈고리 셋','방패 두 겹','깃털비 둘'][n])}</div>
  <h3>영웅 고르기</h3><div class="g w"><button data-t=all aria-pressed=${showAll}>모든 영웅 보기 · ${showAll?'켜짐':'꺼짐'}</button><button data-t=pick>고르기 화면으로 (새 원정)</button></div>
  <h3>전투 · 물건</h3><div class="g w"><button data-t=items>모든 장비와 아이템 받기</button><button data-t=heal>파티 모두 회복 (부상도)</button><button data-t=weak>적 체력 1로 만들기</button></div>`}
 const cure=h=>{h.max+=4*(h.inj||0);h.inj=0;h.hp=h.max;h.dying=false};
@@ -1090,16 +1102,16 @@ function fitLevel(h,L){
  if(h.lv>L){const k=h.gear;h=Object.assign(hero(h.key,h.name,h.trait),{rules:h.rules});if(k)equip(h,k)}
  autoLevel(h,L-h.lv);h.xp=0;cure(h);return h;
 }
-function jump(st,boss){
+function jump(st,boss,trap){
  const fighting=phase=='battle';
  if(H.length<4){for(const k of[...START,...START])if(H.length<4&&!H.some(h=>h.key==k))H.push(hero(k));H.sort((a,b)=>ALL.indexOf(a.key)-ALL.indexOf(b.key))} // 빈자리는 기본 직업으로
- stage=st;H=H.map(h=>fitLevel(h,(boss?BOSS_LV:LV0)[st]));sel=H[0];oath=null;corpses=[];active=focus=null;map=genMap();
- resEl.classList.remove('open');view='main';sheet=null;log(`── 테스트: ${st}스테이지${boss?' 보스':''} ──`,'#ffd36b');toMap();if(boss)enterNode(map.byId.boss);
+ stage=st;H=H.map(h=>fitLevel(h,(boss||trap?BOSS_LV:LV0)[st]));sel=H[0];oath=null;corpses=[];active=focus=null;map=genMap();
+ resEl.classList.remove('open');view='main';sheet=null;log(`── 테스트: ${st}스테이지${boss?' 보스':trap?' 고약한 편성':''} ──`,'#ffd36b');toMap();if(boss)enterNode(map.byId.boss);if(trap){const n=map.rows[5][0];n.type='combat';enterNode(n,true)}
  if(fighting)location.reload(); // 돌고 있던 전투를 끊는 가장 확실한 방법: 방금 저장된 곳에서 다시 시작
 }
 testEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.t,n=+k.slice(-1);let m='';
  if(k=='close')return drawer(testEl,false);
- if(n){drawer(testEl,false);return jump(n,k.startsWith('boss'))}
+ if(n){drawer(testEl,false);return jump(n,k.startsWith('boss'),k.startsWith('trap'))}
  if(k=='pick'){drawer(testEl,false);if(phase=='battle'){localStorage.removeItem(SAVE);sessionStorage.setItem('pick','1');return location.reload()}return newRun(true)}
  if(k=='all'){showAll=!showAll;localStorage.setItem('darkrpg-all',showAll?'1':'0');if(phase=='pick')H=H.filter(h=>POOL().includes(h.key));m=showAll?'잠긴 영웅까지 고르기 화면과 고용에 나옵니다':'해금한 영웅만 나옵니다'}
  if(k=='items'){for(const g in GEAR)if(!bag.includes(g)&&!H.some(h=>h.gear==g))bag.push(g);for(const i in ITEMS)inv[i]=Math.max(9,inv[i]||0);m='장비는 종류마다 하나, 회복 아이템은 9개씩 채웠습니다'}
