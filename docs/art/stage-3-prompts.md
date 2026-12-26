@@ -1,6 +1,6 @@
-# 3스테이지 몬스터 그림 프롬프트
+# 3스테이지 그림 프롬프트
 
-잔가지꾼 · 숲망꾼 · 깃털비 · 천 개의 기도 · 칼날꽃 · 봉오리
+잔가지꾼 · 숲망꾼 · 깃털비 · 천 개의 기도 · 칼날꽃 · 봉오리 · 정원 배경
 
 ## 쓰는 법
 
@@ -286,6 +286,132 @@ TECHNICAL RULES
 |---|---|
 | 활짝 핀 꽃으로 나옴 | `Keep everything identical, but the bud must stay closed in all five poses.` |
 | 화분이나 땅이 같이 그려짐 | `Remove the pot, soil and ground. Only the plant itself on a transparent background.` |
+
+## 배경 쓰는 법
+
+1. 먼 배경과 땅은 꼭 필요하고, 화단은 선택이다. **한 장씩 새 대화에서** 만든다.
+2. 결과를 `art/bg/<파일 이름>.png`로 저장한다. 게임에는 높이 846으로 줄인 WebP를 `prototype/bg/`에 넣는다.
+3. 땅의 윗선이 높이의 83%에 오지 않으면 넣을 때 위아래로 옮겨 맞춘다. 화단을 넣을 때는 `autobattle.html`의 `BG`에 `['garden_near',.6]`을 더한다.
+4. 배경에는 보라색을 쓰지 않는다. 보라색은 봉오리의 색이라 싸울 때 헷갈린다.
+
+## 정원 먼 배경 (`garden_far.png`)
+
+맨 뒤에 깔리는 그림. 돌 천장 아래 멈춘 정원과, 어렴풋한 왕궁 첨탑. 꼭 필요합니다.
+
+첨부: 1. `art/bg/bg_far.png`, 2. 「어둠의 회랑」 `images/backgrounds/dungeon1.png`
+
+```text
+Create the far background of a side-view battle scene for a 2D game: a royal palace garden that sank deep underground and stopped in time.
+
+REFERENCES
+- Image 1 (palace silhouette): use the same cold blue-grey colors and the same distant, hazy palace shapes. Do not copy the open sky.
+- Image 2 (stone hall): use the same dark, mossy, worn stonework and pixel texture. Do not copy the corridor, the gates or the torches.
+
+STYLE: chunky dark-fantasy pixel art with visible square pixels, soft dark outlines, muted desaturated colors, gritty worn stone. Match the pixel size and gloomy mood of the reference images.
+
+SCENE
+- The garden lies inside a huge cavern. The top is a rough, dark STONE CEILING, not a sky: no moon, no stars, no clouds.
+- Long, dry, brown-grey vines hang from the ceiling in uneven curtains, longer at the left and right, shorter in the middle.
+- In the far middle distance, faint through pale mist, stand the spires and roofs of a sunken royal palace. Only a dim silhouette, a little lighter than the darkness around it.
+- In front of the palace: rows of abandoned flower beds, low trimmed hedges gone brown, a dry stone fountain and two broken garden arches, all small and far away.
+- The flowers are frozen in full bloom, faded to dusty grey-white and pale beige. Not one petal lies on the ground.
+- Light: only a weak, cold, blue-grey glow from the mist behind the palace. No torches, no fire, no lamps.
+- Mood: silent, airless, beautiful once.
+
+KEEP CALM
+- The characters stand in front of the area between 40% and 83% of the image height. Keep that band soft, low in contrast and fairly dark, with no bright spots.
+- NO purple or violet anywhere: purple flowers are a warning sign in this game.
+- The most detailed parts are the ceiling and the hanging vines.
+
+TECHNICAL RULES
+- Fully painted from edge to edge, no transparent areas.
+- The top 11% of the image is cut off on screen, and the bottom 17% is hidden by the ground layer. Put nothing important there.
+- Canvas: wide landscape, 2.2:1 (1860 x 846).
+- The left and right edges must continue into each other, because the game repeats the image sideways. Put nothing unique across an edge, and keep both edges equally dark.
+- No people, monsters, animals, skulls or bones. No text, letters, numbers, frame or border.
+```
+
+| 문제 | 이어서 보낼 문장 |
+|---|---|
+| 하늘이나 달이 보임 | `This is deep underground. Replace the whole sky with a dark, rough stone ceiling with hanging dry vines. No moon, stars or clouds.` |
+| 보라색 꽃이 있음 | `Recolor every purple, pink or violet flower to dusty grey-white and pale beige. Change nothing else.` |
+| 가운데가 너무 밝거나 복잡함 | `Keep the same scene, but make the band between 40% and 83% of the height darker, softer and lower in contrast, so that characters stand out in front of it.` |
+
+## 정원 땅 (`garden_ground.png`)
+
+인물이 밟고 서는 땅. 위쪽은 투명해야 합니다. 꼭 필요합니다.
+
+첨부: 1. `art/bg/bg_ground.png`
+
+```text
+Create ONLY the ground strip of a side-view battle scene for a 2D game: the old stone path of a royal palace garden that sank underground.
+
+REFERENCES
+- Image 1 (ground layer): copy its layout exactly: the same strip height, the same straight top edge at the same height, everything above it transparent. Change only the material.
+
+STYLE: chunky dark-fantasy pixel art with visible square pixels, soft dark outlines, muted desaturated colors, gritty worn stone. Match the pixel size and gloomy mood of the reference images.
+
+SCENE
+- A straight, flat garden path seen from the side: large worn, cracked paving stones along the top, dark packed soil and broken stone below.
+- Dry moss and thin dead roots in the cracks. Here and there a low tuft of brown grass on the top edge, no taller than 4% of the image height.
+- A few pieces of a broken clay flowerpot and a piece of low stone edging, half sunk into the soil.
+- Colors: cold grey-brown stone, almost black soil, dull olive moss. Darker toward the bottom.
+
+KEEP CALM
+- The ground is one even strip across the whole width: no steps, holes, slopes or gaps.
+- Names and health bars are written over the soil, so keep it dark and quiet.
+- NO purple or violet, no flowers, no fallen petals.
+
+TECHNICAL RULES
+- The straight top edge, where feet stand, lies at exactly 83% of the image height, measured from the top. The strip fills everything from there to the bottom edge.
+- Everything above the strip is fully transparent (real alpha). No sky, mist, wall or shadow above it.
+- Canvas: wide landscape, 2.2:1 (1860 x 846).
+- The left and right edges must continue into each other, because the game repeats the image sideways. Put nothing unique across an edge, and keep both edges equally dark.
+- No people, monsters, animals, skulls or bones. No text, letters, numbers, frame or border.
+```
+
+| 문제 | 이어서 보낼 문장 |
+|---|---|
+| 위쪽이 투명하지 않음 | `Same image, but everything above the ground strip must be fully transparent (real alpha). No checkerboard pattern drawn in.` |
+| 땅 높이가 안 맞음 | `Keep the design, but move the straight top edge of the ground to exactly 83% of the image height, like in the reference image, and let the ground fill everything below it.` |
+| 땅이 울퉁불퉁함 | `Make the top edge one straight, level line across the whole width. Only small tufts of dry grass may stick out above it.` |
+
+## 정원 화단 (선택) (`garden_near.png`)
+
+먼 배경과 땅 사이에 끼우는 그림. 있으면 카메라가 움직일 때 깊이가 살아납니다. 없어도 됩니다.
+
+첨부: 1. `art/bg/bg_near.png`
+
+```text
+Create ONLY the middle layer of a side-view battle scene for a 2D game: neglected flower beds of a sunken royal palace garden, placed on transparency.
+
+REFERENCES
+- Image 1 (middle layer): copy its layout exactly: tall shapes at the far left and far right, only low shapes in the middle, everything else transparent. Replace the graveyard with a garden.
+
+STYLE: chunky dark-fantasy pixel art with visible square pixels, soft dark outlines, muted desaturated colors, gritty worn stone. Match the pixel size and gloomy mood of the reference images.
+
+SCENE
+- Far left and far right: one tall, broken wooden trellis or stone garden arch on each side, wrapped in dry vines, leaning a little.
+- Next to them: overgrown stone planters with frozen, faded grey-white flowers, a rusty watering can, a toppled garden bench.
+- In the middle 50% of the width: only very low, dry hedge stubs and thin stems, no taller than 8% of the image height.
+- Almost a silhouette: very dark grey-green and grey-brown, with only a little detail. Darker than the characters who stand in front of it.
+
+KEEP CALM
+- The middle must stay open, because the characters fight there.
+- NO purple or violet.
+
+TECHNICAL RULES
+- The shapes stand on one straight base line at 81% of the image height. Nothing goes below it.
+- Everything around the shapes is fully transparent (real alpha). No mist, sky or ground.
+- Canvas: wide landscape, 2.2:1 (1860 x 846).
+- The left and right edges must continue into each other, because the game repeats the image sideways. Put nothing unique across an edge, and keep both edges equally dark.
+- No people, monsters, animals, skulls or bones. No text, letters, numbers, frame or border.
+```
+
+| 문제 | 이어서 보낼 문장 |
+|---|---|
+| 가운데가 막혀 있음 | `Keep the left and right sides, but clear the middle 50% of the width: only low hedge stubs up to 8% of the image height may stay there.` |
+| 너무 밝아서 앞으로 튀어나옴 | `Make the whole layer much darker and flatter, almost a silhouette, with less detail.` |
 
 ## 모두에게 쓰는 수정 문장
 
