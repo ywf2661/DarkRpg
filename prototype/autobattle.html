@@ -237,7 +237,7 @@ function genGate(type,row){
  keys[0]=wall?'gd':'st';if(n==2)keys[1]=pick(['st','wh']);
  if(type=='elite'&&!keys.includes('gh'))keys[1]='gh';
  if(type=='boss')keys=['gd','st','wl','tb'];
- const mult=(1+.07*row)*(type=='combat'?1:1.2),bonus=Math.floor(row/3)+(type=='combat'?0:1);
+ const mult=(1+.07*row)*(type=='combat'?1:type=='boss'?1.25:1.2),bonus=Math.floor(row/3)+(type=='combat'?0:1);
  return keys.map(k=>({...FOES[k],fkey:k})).sort((a,b)=>a.pref-b.pref).map(d=>mk(d,'e',mult,bonus));
 }
 // ── 3스테이지 「시든 왕궁 정원」(docs/design/2026-12-25-stage-3.md). 쓰러진 적은 봉오리로 남았다가 다시 핀다(mkBud·bloom·tidy) ──
@@ -253,16 +253,17 @@ function genGarden(type,row){
  const n=Math.min(4,(row<2?2:row<4?3:4)+(type=='elite'?1:0));
  let keys=Array.from({length:n},()=>pick(['tw','wb','fr','pr']));
  keys[0]='tw';if(n==2)keys[1]=pick(['wb','fr']); // 첫 전투들은 봉오리에만 익숙해지게 기도가 없다
+ keys=keys.map((k,i)=>k=='fr'&&keys.indexOf('fr')<i?pick(['tw','wb','pr']):k); // 깃털비는 하나까지만: 넷을 한꺼번에 때려서 둘이면 보스보다 어려워진다
  if(type=='elite')keys[0]='gd',keys[1]=pick(['tw','wb']); // 정예: 성문의 위병이 봉오리를 가로막는다
  if(type=='boss')keys=['tw','wb','pr','bb'];
- const mult=(1.3+.07*row)*(type=='boss'?1.1:1),bonus=1+Math.floor(row/3)+(type=='combat'?0:1);
+ const mult=(1.3+.07*row)*(type=='boss'?1.45:1),bonus=1+Math.floor(row/3)+(type=='combat'?0:type=='boss'?3:1);
  return keys.map(k=>({...FOES[k],fkey:k})).sort((a,b)=>a.pref-b.pref).map(d=>mk(d,'e',mult,bonus));
 }
-// 석판의 서약: 전투 내내 하나. f: 이 기술을 쓰면 어기는가. 어긴 사람은 행동 뒤 OATH_DMG 피해
-const OATH_DMG=4,OATHS={
- heal:{t:'상처를 감추지 마라',d:'치유·정화를 쓰면',f:s=>!!(s.heal||s.cleanse)},
- hide:{t:'숨지 마라',d:'도발·응수 자세를 쓰면',f:s=>!!(s.taunt||s.stance)},
- same:{t:'같은 짓을 되풀이하지 마라',d:'같은 기술을 연달아 쓰면',f:(s,u)=>u.last==s.n},
+// 석판의 서약: 전투 내내 하나. f: 이 기술을 쓰면 어기는가. 어긴 사람은 행동 뒤 dmg 피해
+const OATHS={
+ heal:{t:'상처를 감추지 마라',d:'치유·정화를 쓰면',dmg:4,f:s=>!!(s.heal||s.cleanse)},
+ hide:{t:'숨지 마라',d:'도발·응수 자세를 쓰면',dmg:4,f:s=>!!(s.taunt||s.stance)},
+ same:{t:'같은 짓을 되풀이하지 마라',d:'같은 기술을 연달아 쓰면',dmg:2,f:(s,u)=>u.last==s.n},
 };
 const pickOath=()=>pick(['same',...['heal','hide'].filter(k=>H.some(h=>h.skills.some(s=>OATHS[k].f(s,h))))]); // 이 파티가 어길 수 있는 것 중에서
 let stage=1,oath=null; // oath: 지금 보스전에 걸린 서약(OATHS의 키)
@@ -533,7 +534,7 @@ function enterNode(n){
   rollOffers(LV0[stage]+Math.floor(n.r/2));return camp(RECRUIT_MSG);
  }
  E=genEnemies(n.type,n.r);oath=E.some(e=>e.oath)?pickOath():null;log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');
- if(oath){banner={t:'성문 앞의 석판이 눈을 떴다',born:T()};log(`석판의 서약: 「${OATHS[oath].t}」 (${OATHS[oath].d} ${OATH_DMG} 피해)`,'#ff8a5a')}
+ if(oath){banner={t:'성문 앞의 석판이 눈을 떴다',born:T()};log(`석판의 서약: 「${OATHS[oath].t}」 (${OATHS[oath].d} ${OATHS[oath].dmg} 피해)`,'#ff8a5a')}
  if(E.some(e=>e.garden)){banner={t:'화단 한가운데에서 가위가 열렸다',born:T()};log('넝쿨진 칼날꽃: 지난 라운드에 피해를 가장 많이 준 사람을 가위로 노린다. 도발로 대신 맞으면 방패에 가위가 물린다','#ff8a5a')}
  setup(`${NODE[n.type].t} · ${oath?'서약을 보고':E.some(e=>e.garden)?'가장 많이 때린 사람을 가위가 노립니다 ·':stage==3?'쓰러진 적은 봉오리로 남고, 벌어지면 곧 다시 핍니다 ·':E.some(e=>e.wall)?'방패 뒤에는 근접 공격이 닿지 않습니다 ·':'적 진형을 보고'} [정비]에서 배치·규칙·장비를 조정`);
 }
@@ -790,7 +791,7 @@ async function turn(u){
  const st=foes.find(x=>x.oath&&!x.dead);
  if(oath&&st&&!u.dead&&!u.dying&&OATHS[oath].f(s,u)){ // 서약을 어김: 석판의 시선이 어긴 사람을 친다(회피 불가)
   await wait(500);if(!focus.includes(st))focus.push(st);fxAdd('glow',{u:st,col:'255,90,40',dur:700});fxAdd('proj',{shape:'orb',col:'#ff5a28',a:st,t:u,dur:300});sfx('curse');await wait(300);
-  float(u,'서약을 어김','#ff8a5a');setPose(u,'hit',900);u.flash=T();parts.push('서약을 어김');hurt(u,OATH_DMG,parts);impactFx('curse',st,u,{d:OATH_DMG,dead:u.dead,dying:u.dying});
+  float(u,'서약을 어김','#ff8a5a');setPose(u,'hit',900);u.flash=T();parts.push('서약을 어김');hurt(u,OATHS[oath].dmg,parts);impactFx('curse',st,u,{d:OATHS[oath].dmg,dead:u.dead,dying:u.dying});
  }
  u.last=s.n;
  log(`${u.name}: ${s.n} → ${parts.join(', ')}`,col);
@@ -915,7 +916,7 @@ const face=(u,s,h)=>`<span class=face style="width:${s/100}rem;height:${s/100}re
 const posDots=(from,p)=>`<span class=pos role=img aria-label="${from.map(p=>p+1).join('·')}번 자리">${[3,2,1,0].map(k=>`<i class="${from.includes(k)?'on':''} ${k===p?'cur':''}"></i>`).join('')}</span>`; // 왼쪽=후열(4번), 오른쪽=전열(1번)
 const hpBar=u=>`<div class=bar style="width:100%"><i style="width:${Math.round(u.hp/u.max*100)}%;background:${u.hp/u.max<=.4?'#d0493c':'#7fcf6a'}"></i></div>`;
 const reachTag=s=>s.dmg?`<small class="rch ${isMelee(s)?'':'far'}">${isMelee(s)?'근접':'원거리'}</small>`:'';
-const oathPill=()=>phase=='setup'&&oath?`<span class="tag red">서약 「${OATHS[oath].t}」 · ${OATHS[oath].d} ${OATH_DMG} 피해</span>`:'';
+const oathPill=()=>phase=='setup'&&oath?`<span class="tag red">서약 「${OATHS[oath].t}」 · ${OATHS[oath].d} ${OATHS[oath].dmg} 피해</span>`:'';
 const skillRow=(s,p)=>{const off=p!=null&&!s.from.includes(p);return `<div class="skill ${off?'off':''}">${posDots(s.from,p)}<b>${s.n}</b>${reachTag(s)}<span class="cut dim">${s.desc}${s.exec&&stage==3?' · 봉오리도 안 남김':''}</span>${off?`<span class=no>${p+1}번에선 못 씀</span>`:''}</div>`};
 const homeTxt=u=>mainSkill(u).from.map(p=>p+1).join('·')+'번';
 const evOf=u=>Math.round(evNow(u)*100)+'%';
@@ -1250,7 +1251,7 @@ function drawBattle(now){
   g.globalAlpha=Math.min(1,(1-k)*2);g.font=`bold ${sz}px "Malgun Gothic"`;g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText(f.t,f.x,f.y-k*30);g.fillStyle=f.c;g.fillText(f.t,f.x,f.y-k*30);g.globalAlpha=1}
  g.restore();
  if(oath&&(phase=='setup'||phase=='battle'&&E.some(e=>e.oath))){ // 석판의 서약: 전투 내내 화면 위에
-  g.textAlign='center';g.fillStyle='rgba(20,6,4,.75)';g.fillRect(250,74,460,44);g.fillStyle='#ff9a6a';g.font='bold 17px "Malgun Gothic"';g.fillText(`서약 「${OATHS[oath].t}」`,480,93);g.fillStyle='#cdb9ae';g.font='12px "Malgun Gothic"';g.fillText(`${OATHS[oath].d} 석판의 시선에 ${OATH_DMG} 피해`,480,110)}
+  g.textAlign='center';g.fillStyle='rgba(20,6,4,.75)';g.fillRect(250,74,460,44);g.fillStyle='#ff9a6a';g.font='bold 17px "Malgun Gothic"';g.fillText(`서약 「${OATHS[oath].t}」`,480,93);g.fillStyle='#cdb9ae';g.font='12px "Malgun Gothic"';g.fillText(`${OATHS[oath].d} 석판의 시선에 ${OATHS[oath].dmg} 피해`,480,110)}
  if(banner&&now-banner.born<1800/speed){const k=(now-banner.born)/(1800/speed);g.globalAlpha=Math.min(1,(1-k)*3,k*8);
   g.fillStyle='rgba(0,0,0,.7)';g.fillRect(0,24,960,44);g.fillStyle='#e8dcc0';g.font='bold 22px "Malgun Gothic"';g.textAlign='center';g.fillText(banner.t,480,54);g.globalAlpha=1}
 }

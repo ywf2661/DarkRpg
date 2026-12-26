@@ -44,7 +44,7 @@ const tests={
   assert.deepEqual(seen(['knight','archer']),['hide','same']);
   assert.deepEqual(seen(['duelist','priest','oath']),['heal','hide','same']);
  },
- async '서약을 어긴 사람만 4 피해'(){
+ async '서약을 어긴 사람만 피해: 치유·숨기 4, 같은 짓 2'(){
   const run=async(oath,k,rules,{last=null,dying=false,stone=true}={})=>{
    const a=h('knight'),b=h('spear'),u=h(k),p=k=='priest'?[a,b,u]:[u,a,b],E=[e(stone?'tb':'st')];E[0].hp=E[0].max=999;
    for(const x of p)x.hp=x.max=100;u.hp=50;u.rules=rules;u.last=last;u.dying=dying;if(dying)u.hp=0;
@@ -55,7 +55,7 @@ const tests={
   assert.equal((await run('hide','knight',taunt,{stone:false})).u.hp,50);
   assert.equal((await run('heal','priest',heal)).u.hp,50);
   r=await run('heal','priest',cure);assert.ok(r.u.hp>=52&&r.u.hp<=55); // 자신을 6~9 치유하고 4를 맞음
-  assert.equal((await run('same','knight',bash,{last:'방패 강타'})).u.hp,46);
+  assert.equal((await run('same','knight',bash,{last:'방패 강타'})).u.hp,48);
   r=await run('same','knight',bash);assert.equal(r.u.hp,50);assert.equal(r.u.last,'방패 강타');
   r=await run('hide','knight',taunt,{dying:true});assert.ok(!r.u.dead&&r.u.hp==0);
  },
@@ -114,8 +114,8 @@ const tests={
   assert.ok(to('bud').bud);E[0].hp=3;assert.equal(to('live'),E[0]);E[0].hp=20;E[2].hp=9;assert.equal(to('live'),E[2]);assert.ok(to('low').bud);assert.ok(S.COND.foeBud.f(x,[],E));
   const l=h('lantern');E[0].dead=true;S.tidy();S.setH([h('knight'),h('spear'),l]);assert.equal(S.useSkill(l,l.skills[0],S.getH(),E,'front').targets[0],E[2]);S.setStage(1);
  },
- '3스테이지 편성: 첫 두 구역에는 기도가 없고, 정예에는 위병이 앞에 선다'(){
-  S.setStage(3);for(let i=0;i<100;i++){for(const r of[0,1])assert.ok(!S.genEnemies('combat',r).some(u=>u.spr=='thousand_prayers'));const x=S.genEnemies('elite',4);assert.equal(x.length,4);assert.ok(x[0].wall)}
+ '3스테이지 편성: 첫 두 구역에는 기도가 없고, 정예에는 위병이 앞에 서고, 깃털비는 하나까지만'(){
+  S.setStage(3);for(let i=0;i<300;i++)for(const t of['combat','elite'])assert.ok(S.genEnemies(t,i%7).filter(u=>u.spr=='feather_rain').length<2);for(let i=0;i<100;i++){for(const r of[0,1])assert.ok(!S.genEnemies('combat',r).some(u=>u.spr=='thousand_prayers'));const x=S.genEnemies('elite',4);assert.equal(x.length,4);assert.ok(x[0].wall)}
   assert.deepEqual(S.genEnemies('boss',7).map(u=>u.spr),['moss_twig','web_weaver','thousand_prayers','bladed_bloom']);S.setStage(1);
  },
 };
