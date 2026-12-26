@@ -8,7 +8,7 @@
 2. 각 항목에 적힌 그림을 **순서대로** 첨부하고 프롬프트를 붙여 넣는다. 「어둠의 회랑」 그림은 `dungeon-crawler` 저장소의 `images/monsters/`에 있다.
 3. 결과를 `art/sheets/<파일 이름>.png`로 저장하고 `tools/slice_sheets.py`로 자른다. 크기가 어긋나면 `SCALE_BY_NAME`에 비율을 추가한다.
 4. 자세마다 **한 덩어리로 이어져** 있어야 한다. 자르는 도구가 가장 큰 덩어리 5개를 몸으로 보기 때문이다.
-5. 지금 게임에는 임시 그림이 들어 있다. 새 그림은 `prototype/sprites/`의 같은 이름을 덮어쓴다. 바꾼 뒤 `autobattle.html`의 `DOWN_Y`에 있는 값도 다시 본다.
+5. 봉오리는 2026-12-26에 게임에 넣었다. 나머지는 아직 임시 그림이다. 새 그림은 `prototype/sprites/`의 같은 이름을 덮어쓴다. 바꾼 뒤 `autobattle.html`의 `DOWN_Y`에 있는 값도 다시 본다.
 
 ## 이끼 진 잔가지꾼 (`moss_twig.png`)
 
@@ -248,7 +248,7 @@ TECHNICAL RULES
 
 ## 봉오리 (`garden_bud.png`)
 
-쓰러진 적의 자리에 남는 꽃봉오리. 두 라운드 안에 밟지 않으면 다시 핀다. 게임에서는 1·3·5번 자세만 보인다.
+쓰러진 적의 자리에 남는 꽃봉오리. 두 라운드 안에 밟지 않으면 다시 핀다. 2번 자세는 피기 직전 라운드에 보인다.
 
 첨부: 1. `art/sheets/knight.png`, 2. 「어둠의 회랑」 `images/monsters/bladedbloom.png`
 

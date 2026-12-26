@@ -11,7 +11,8 @@ SCALE, STEP = 4, 2           # 결과 1/4 축소, 라벨링은 1/2 해상도
 SCALE_BY_NAME = {'gate_guard': 3.5, 'gate_hook': 2.75, 'whispers': 4.6, 'wail': 3.9,
                  'hook_brute': 1.4,    # 887px 시트 + 기사보다 약 1.3배 큰 덩치
                  'watcher': 2.1,       # 보스. 기사의 약 1.8배
-                 'headsman': 3.7, 'lantern': 3.75}  # 1651px 시트. 사형집행인은 기사보다 조금 크게
+                 'headsman': 3.7, 'lantern': 3.75,  # 1651px 시트. 사형집행인은 기사보다 조금 크게
+                 'garden_bud': 4.4}
 os.makedirs(DST, exist_ok=True)
 
 def label(m):
