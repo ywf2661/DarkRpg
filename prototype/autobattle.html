@@ -768,7 +768,7 @@ async function turn(u){
  await wait(450);
  const k=fxKind(s),melee=!RANGED[k]&&!s.self&&!s.heal&&!s.cleanse&&!s.aura&&!s.hurry;
  const win=!s.coin||await toss(u); // 뒷면이면 회피·치명타 판정 없이 헛손질
- if(c.bait){float(c.bait,'혼자 막아섬!','#9fc4e8');fxAdd('ring',{x:ux(c.bait),y:uy(c.bait),col:'#9fc4e8',r0:14,r1:70,dur:400,w:4})}
+ if(c.bait){float(c.bait,'혼자 막아섬!','#9fc4e8');floats.at(-1).y-=26;fxAdd('ring',{x:ux(c.bait),y:uy(c.bait),col:'#9fc4e8',r0:14,r1:70,dur:400,w:4})}
  if(c.blocked){const w=foes[wallAt(foes)];float(w,'막음!','#9fc4e8');fxAdd('ring',{x:ux(w),y:uy(w),col:'#9fc4e8',r0:14,r1:52,dur:350,w:4})}
  setPose(u,'atk',1300);if(melee)u.lunge=T();if(win||melee)preFx(k,u,targets);
  await wait(RANGED[k]?380:k=='hook'?300:250);

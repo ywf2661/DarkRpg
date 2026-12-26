@@ -15,7 +15,7 @@ const code=[
 ].join("\n").split("\n").filter(l=>!/^(const (BG|IMG|T|setPose)=|let (clkOff|H,E)|function hitstop)/.test(l)).join("\n");
 const stub=`
 const noop=()=>{};let paused=false,speed=1,focus,banner,active,pts=[],fxs=[],floats=[],corpses=[];
-const T=()=>0,sleep=async()=>{},wait=async()=>{},float=noop,fxAdd=noop,burst=noop,sfx=noop,impactFx=noop,preFx=noop,setPose=noop,hitstop=noop,log=noop;
+const T=()=>0,sleep=async()=>{},wait=async()=>{},float=()=>{floats=[{}]},fxAdd=noop,burst=noop,sfx=noop,impactFx=noop,preFx=noop,setPose=noop,hitstop=noop,log=noop;
 const josa=(n,a,b)=>a;const IMG=new Proxy({},{get:()=>({height:100,width:500})});const ux=()=>0,uy=()=>0;
 let H=[],E=[],sel;
 `;
