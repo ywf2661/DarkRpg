@@ -99,7 +99,7 @@ const tests={
   S.setStage(1);const s=h('spear'),E=[e('sk'),e('sk')];assert.equal(S.useSkill(s,s.skills[0],[h('knight'),s],E).targets.length,2);
  },
  '고약한 편성: 5~7구역 일반 전투에만, 1·2스테이지에서 가끔'(){
-  for(const st of[1,2,3]){S.setStage(st);let n=0;for(let i=0;i<2000;i++){for(const[t,r]of[['combat',3],['elite',5],['boss',7]])assert.ok(!S.genEnemies(t,r).some(u=>u.trap));n+=S.genEnemies('combat',5).some(u=>u.trap)?1:0}
+  for(const st of[1,2,3,4]){S.setStage(st);let n=0;for(let i=0;i<2000;i++){for(const[t,r]of[['combat',3],['elite',5],['boss',7]])assert.ok(!S.genEnemies(t,r).some(u=>u.trap));n+=S.genEnemies('combat',5).some(u=>u.trap)?1:0}
    assert.ok(st==3?n==0:n>130&&n<280,st+' '+n);assert.equal(S.genEnemies('combat',5,true).map(u=>u.fkey).join(),S.TRAP[st].keys.join())}S.setStage(1);
  },
  async '가위는 지난 라운드에 가장 많이 때린 사람을 겨누고, 도발이 대신 맞는다'(){
@@ -123,6 +123,79 @@ const tests={
   assert.ok(to('bud').bud);E[0].hp=3;assert.equal(to('live'),E[0]);E[0].hp=20;E[2].hp=9;assert.equal(to('live'),E[2]);assert.ok(to('low').bud);assert.ok(S.COND.foeBud.f(x,[],E));
   const l=h('lantern');E[0].dead=true;S.tidy();S.setH([h('knight'),h('spear'),l]);assert.equal(S.useSkill(l,l.skills[0],S.getH(),E,'front').targets[0],E[2]);S.setStage(1);
  },
+ // ── 4스테이지: 가두기 ──
+ async '갇히면 진형에서 빠져 아무것도 못 하고, 라운드마다 5씩 잃다가 세 라운드 뒤에 제자리로 나온다'(){
+  S.setStage(4);const H=['knight','spear','archer','priest'].map(h),n=e('nu');H.forEach(x=>x.hp=x.max=50);S.setH(H.slice());S.setE([n]);S.jail(n,H[1]);
+  assert.deepEqual(S.getH(),[H[0],H[2],H[3]]);await S.turn(H[1]);assert.equal(n.hp,n.max);
+  for(const hp of[45,40]){await S.roundEnd();assert.equal(H[1].hp,hp);assert.equal(S.cells().length,1)}
+  await S.roundEnd();assert.equal(H[1].hp,35);assert.deepEqual(S.getH(),H);
+  H[1].hp=3;S.jail(n,H[1]);await S.roundEnd();assert.equal(H[1].hp,1);await S.roundEnd();assert.equal(H[1].hp,1);await S.roundEnd();S.setStage(1);
+ },
+ async '가둔 적을 8 때리거나 쓰러뜨리면 문이 열리고, 다른 적을 때리면 안 열린다'(){
+  S.setStage(4);const mkp=()=>['archer','knight','spear','priest'].map(h),hit=async(x,t,hp)=>{x.bonus=0;x.crit=-1;x.skills[1].dmg=[4,4];x.rules=[{c:'always',s:'단검',p:'low'}];t.hp=t.max=hp;await S.turn(x)};
+  let H=mkp(),n=e('nu'),d=e('dg');S.setH(H.slice());S.setE([n,d]);S.jail(n,H[3]);await hit(H[0],n,99);assert.equal(S.cells()[0].need,4);await hit(H[0],n,99);assert.equal(S.cells().length,0);assert.deepEqual(S.getH(),H);
+  H=mkp();n=e('nu');d=e('dg');S.setH(H.slice());S.setE([d,n]);S.jail(n,H[3]);for(let i=0;i<4;i++)await hit(H[0],d,99);assert.equal(S.cells().length,1);
+  n.dead=true;S.tidy();assert.equal(S.cells().length,0);assert.deepEqual(S.getH(),H);S.setStage(1);
+ },
+ async '밖이 모두 쓰러지면 갇힌 사람이 나와 혼자 싸운다'(){
+  S.setStage(4);const H=['knight','spear','priest'].map(h),n=e('nu');S.setH(H.slice());S.setE([n]);S.jail(n,H[2]);H[0].dead=H[1].dead=true;S.tidy();assert.deepEqual(S.getH(),[H[2]]);S.setStage(1);
+ },
+ '간병인: 도발한 사람을 가두고, 방금 갇힌 사람과 둘만 남은 파티는 가두지 않는다'(){
+  S.setStage(4);const H=['knight','spear','archer','priest'].map(h),n=e('nu');S.setH(H.slice());S.setE([n]);H[2].taunt=2;for(let i=0;i<20;i++)assert.equal(S.decide(n,[n],S.getH()).targets[0],H[2]);
+  S.jail(n,H[2]);assert.equal(S.decide(n,[n],S.getH()).s.n,'빗장질');n.dead=true;S.tidy();n.dead=false;S.setE([n]);H[2].taunt=0;for(let i=0;i<60;i++)assert.notEqual(S.decide(n,[n],S.getH()).targets[0],H[2]);
+  assert.equal(S.decide(n,[n],H.slice(0,2)).s.n,'빗장질');S.setStage(1);
+ },
+ async '간수: 빗장이 찍힌 자리에 선 사람을 가두고, 비키면 들어온 사람이 갇힌다'(){
+  S.setStage(4);const H=['knight','spear','archer','priest'].map(h),w=e('wd');S.setH(H.slice());S.setE([w]);
+  assert.equal(S.decide(w,[w],S.getH()).s.n,'심판의 열쇠');await S.roundEnd();assert.ok(S.getSlot()>=0&&S.getSlot()<4);
+  S.setSlot(1);H[0].taunt=2;assert.equal(S.decide(w,[w],S.getH()).targets[0],H[1]);assert.ok(S.COND.selfSlot.f(H[1],S.getH()));
+  H[1].rules=[{c:'selfSlot',s:'swap'}];await S.turn(H[1]);assert.deepEqual(S.getH().map(x=>x.key),['knight','archer','spear','priest']);
+  await S.turn(w);assert.equal(S.cells()[0].u,H[2]);assert.equal(S.getSlot(),-1);S.setSlot(0);assert.equal(S.decide(w,[w],S.getH()).s.n,'심판의 열쇠');
+  w.hp=w.max/2;assert.equal(S.decide(w,[w],S.getH()).s.n,'감금');w.dead=true;S.tidy();S.setSlot(-1);S.setStage(1);
+ },
+ '옆으로 비키기: 맨 뒤면 앞사람과 바꾼다'(){const a=h('knight'),b=h('priest');b.rules=[{c:'always',s:'swap'}];assert.ok(S.decide(b,[a,b],[e('dg')]).swap);assert.equal(S.decide(b,[b],[e('dg')]),null)},
+ async '굴착꾼: 한 차례 힘을 모아 다음 차례에 내리치고, 기절하거나 끌려오면 힘이 풀린다'(){
+  S.setStage(4);const k=h('knight'),b=h('spear'),d=e('dg');for(const x of[k,b])x.hp=x.max=200;S.setH([k,b]);S.setE([d]);
+  await S.turn(d);assert.ok(d.wind);assert.ok(S.COND.foeWind.f(k,[k,b],[d]));assert.equal(k.hp,200);await S.turn(d);assert.ok(k.hp<=188&&b.hp<=188);assert.ok(!d.wind);
+  await S.turn(d);k.hp=b.hp=200;k.taunt=2;await S.turn(d);assert.ok(k.hp<200&&b.hp==200);
+  await S.turn(d);assert.ok(d.wind);d.stun=true;await S.turn(d);assert.ok(!d.wind);
+  const x=h('hunter'),o=e('sc');S.setH([k,x]);S.setE([o,o,d]);d.wind=1;x.rules=[{c:'always',s:'갈고리 투척',p:'back'}];x.crit=-1;d.hp=d.max=99;await S.turn(x);assert.ok(!d.wind);S.setStage(1);
+ },
+ async '얼어붙으면 다음 라운드까지 치유를 못 받고, 사제는 다른 사람을 고친다'(){
+  S.setStage(4);const k=h('knight'),b=h('spear'),p=h('priest'),c=e('sc');S.setH([k,b,p]);S.setE([c]);k.hp=5;b.hp=10;k.noheal=2;p.rules=[{c:'always',s:'치유'}];
+  await S.turn(p);assert.equal(k.hp,5);assert.ok(b.hp>10);b.noheal=p.noheal=2;const bh=b.hp;await S.turn(p);assert.equal(k.hp,5);assert.equal(b.hp,bh);await S.roundEnd();assert.ok(k.noheal);await S.roundEnd();assert.ok(!k.noheal);await S.turn(p);assert.ok(k.hp>5);S.setStage(1);
+ },
+ async '어릿광대: 방금 움직인 적을 한 번 더 움직이게 한다'(){
+  S.setStage(4);const k=h('knight'),d=e('dg'),c=e('cl');k.hp=k.max=300;S.setH([k]);S.setE([d,c]);S.setLast(null);assert.equal(S.decide(c,[d,c],[k]).s.n,'조롱');
+  await S.turn(d);assert.ok(d.wind);await S.turn(c);assert.ok(k.hp<=288);assert.ok(!d.wind);assert.ok(!d.again);S.setStage(1);
+ },
+ '가둔 적부터: 아무도 안 갇혔으면 체력 낮은 적'(){
+  S.setStage(4);const H=['knight','spear','archer','priest'].map(h),E=[e('dg'),e('sc'),e('nu')];S.setH(H.slice());S.setE(E);E[0].hp=2;const to=()=>use(H[2],'조준 사격',H,E,'key').targets[0];assert.equal(to(),E[0]);
+  S.cells().push({u:H[3],by:E[2]});assert.equal(to(),E[2]);S.cells().length=0;S.setStage(1);
+ },
+ '4스테이지 편성: 첫 두 구역에는 굴착꾼과 간병인이 함께 안 나오고, 간병인은 하나까지'(){
+  S.setStage(4);for(let i=0;i<200;i++){for(const r of[0,1]){const k=S.genEnemies('combat',r).map(u=>u.fkey);assert.equal(k.length,2);assert.ok(!(k.includes('dg')&&k.includes('nu')))}
+   for(const[t,r]of[['combat',3],['elite',2],['elite',6]]){const k=S.genEnemies(t,r,false).map(u=>u.fkey);assert.ok(k.filter(x=>x=='nu').length<2);assert.equal(k.includes('cl'),t=='elite')}}
+  assert.deepEqual(S.genEnemies('boss',7).map(u=>u.fkey),['dg','sc','jk','wd']);S.setStage(1);
+ },
+ // ── 역병숙주 ──
+ async '역병: 차례마다 절반(올림) 피해, 3마다 공격 -1, 최대 10'(){
+  const p=h('plague'),k=h('knight'),t=e('st');p.bonus=0;p.crit=-1;k.hp=k.max=500;t.hp=t.max=200;S.setH([k,p]);S.setE([t]);p.rules=[{c:'always',s:'역병 포자'}];
+  await S.turn(p);assert.equal(t.plague,2);assert.ok(t.hp==199||t.hp==198);for(let i=0;i<6;i++)await S.turn(p);assert.equal(t.plague,10);
+  t.hp=200;t.skills=[{n:'x',from:[0],to:[0],dmg:[5,5]}];t.crit=-1;k.hp=500;await S.turn(t);assert.equal(t.hp,195);assert.equal(k.hp,498);t.stun=true;await S.turn(t);assert.equal(t.hp,190);
+ },
+ async '역병으로 쓰러지면 바로 치워지고, 전염이 있으면 양옆으로 절반이 옮는다'(){
+  const p=h('plague'),k=h('knight'),E=[e('sk'),e('st'),e('sp')];S.setH([k,p]);S.setE(E);const[a,b,c]=E;b.plague=5;b.hp=2;k.hp=k.max=99;await S.turn(b);assert.deepEqual(E,[a,c]);assert.equal(k.hp,99);assert.ok(!a.plague);
+  S.PERKS.spread.f(p);const d=e('st');d.plague=5;d.hp=1;c.plague=9;E.splice(1,0,d);await S.turn(d);assert.equal(a.plague,3);assert.equal(c.plague,10);a.hp=1;c.hp=1;await S.turn(a);await S.turn(c);assert.equal(E.length,0);
+ },
+ async '체액 흡수: 역병의 절반만큼 자신을 치유, 얼어붙으면 못 함'(){
+  const p=h('plague'),t=e('st');p.heal=0;p.max=50;p.hp=10;t.hp=t.max=200;t.plague=5;S.setH([p]);S.setE([t]);p.rules=[{c:'always',s:'체액 흡수'}];await S.turn(p);assert.equal(t.plague,6);assert.equal(p.hp,13);p.noheal=1;await S.turn(p);assert.equal(p.hp,13);
+ },
+ async '가둔 적의 역병 피해로도 문이 열리고, 봉오리에는 역병이 안 쌓인다'(){
+  S.setStage(4);const H=['knight','spear','plague','priest'].map(h),n=e('nu');S.setH(H.slice());S.setE([n]);n.hp=n.max=99;S.jail(n,H[3]);n.plague=10;n.stun=true;await S.turn(n);assert.equal(S.cells()[0].need,3);n.stun=true;await S.turn(n);assert.equal(S.cells().length,0);
+  S.setStage(3);const E=[e('tw'),e('pr')];S.setE(E);E[0].dead=true;S.tidy();H[2].rules=[{c:'always',s:'역병 포자',p:'bud'}];await S.turn(H[2]);assert.ok(!E[0].plague);S.setStage(1);
+ },
+ '역병 대상: 적은 적, 많은 적'(){const p=h('plague'),k=h('knight'),E=[e('sk'),e('st'),e('sp')];E[0].plague=3;E[2].plague=6;const to=x=>use(p,'역병 포자',[k,p],E,x).targets[0];assert.equal(to('plLow'),E[1]);assert.equal(to('plHigh'),E[2])},
  '3스테이지 편성: 첫 두 구역에는 기도가 없고, 정예에는 위병이 앞에 선다'(){
   S.setStage(3);for(let i=0;i<100;i++){for(const r of[0,1])assert.ok(!S.genEnemies('combat',r).some(u=>u.spr=='thousand_prayers'));const x=S.genEnemies('elite',4);assert.equal(x.length,4);assert.ok(x[0].wall)}
   assert.deepEqual(S.genEnemies('boss',7).map(u=>u.spr),['moss_twig','web_weaver','thousand_prayers','bladed_bloom']);S.setStage(1);

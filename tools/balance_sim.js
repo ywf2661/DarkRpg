@@ -1,11 +1,11 @@
 // 헤드리스 밸런스 시뮬: autobattle.html의 실제 전투 코드를 잘라 와서 연출만 빼고 돌린다.
 // 사용법: node tools/balance_sim.js [판수=30] [직업 키] [스테이지=1]   예) node tools/balance_sim.js 40 bugler / node tools/balance_sim.js 20 "" 2
-//   2스테이지는 레벨 3, 3스테이지는 레벨 4에 체력이 가득 찬 채로 시작한다고 가정한다(석판의 서약 포함, 규칙은 기본값 그대로).
+//   2스테이지는 레벨 3, 3스테이지는 레벨 4, 4스테이지는 레벨 6에 체력이 가득 찬 채로 시작한다고 가정한다(석판의 서약 포함, 규칙은 기본값 그대로).
 //   직업 키를 주면 그 직업이 든 조합의 상위 순위도 출력한다. 40판이면 약 16초.
 // 결과: 직업별 기여도(그 직업이 든 조합의 평균 승률 − 안 든 조합의 평균, %p). ±2 정도는 오차.
 // 한계: 장비·규칙 편집·충원·아이템 없음, 강화는 무작위, 조합마다 자리 배치는 하나만. 직업끼리 비교하는 용도.
 const S=require('./battle_code.js'),K=Object.keys(S.HEROES);
-const N=+process.argv[2]||30,ST=+process.argv[4]||1,LV0=[0,0,3,4][ST];S.setStage(ST);
+const N=+process.argv[2]||30,ST=+process.argv[4]||1,LV0=[0,0,3,4,6][ST];S.setStage(ST);
 
 // 자리가 맞는 배치: 모든 영웅의 주 스킬이 제 자리에서 쓰이는 순열 중 첫 번째
 function perms(a){if(a.length<2)return[a];return a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]))}
@@ -28,11 +28,11 @@ async function run(order){
    S.getH().forEach(h=>h.hp=Math.min(h.max,h.hp+Math.ceil(h.max*.3)));continue}
   if(t=='treasure'){S.getH().forEach(h=>h.hp=Math.min(h.max,h.hp+6));continue} // 붕대 1개쯤
   S.setE(S.genEnemies(t,r));S.setOath(ST==2&&t=='boss'?S.pickOath():null);if(!await S.fight())return false;
-  for(const h of S.getH()){S.gainXp(h,(t=='elite'?2:1)*(ST==3?2:1));while(h.pend){S.rollOpts(h);S.takePerk(h,S.pick(h.opts))}}
+  for(const h of S.getH()){S.gainXp(h,(t=='elite'?2:1)*(ST==4?3:ST==3?2:1));while(h.pend){S.rollOpts(h);S.takePerk(h,S.pick(h.opts))}}
  }return true}
 
 (async()=>{
- const lv=[0,0,2,4][ST],sc={elite:o=>single(o,'elite',5,2+lv),boss:o=>single(o,'boss',7,3+lv),run};
+ const lv=[0,0,2,4,5][ST],sc={elite:o=>single(o,'elite',5,2+lv),boss:o=>single(o,'boss',7,3+lv),run};
  const res={};
  for(const [name,f] of Object.entries(sc)){res[name]=[];
   for(const o of combos){let w=0;for(let i=0;i<N;i++)w+=await f(o)?1:0;res[name].push({o,w:w/N})}}
