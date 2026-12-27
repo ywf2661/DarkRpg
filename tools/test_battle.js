@@ -195,6 +195,10 @@ const tests={
   S.setStage(4);const H=['knight','spear','plague','priest'].map(h),n=e('nu');S.setH(H.slice());S.setE([n]);n.hp=n.max=99;S.jail(n,H[3]);n.plague=10;n.stun=true;await S.turn(n);assert.equal(S.cells()[0].need,3);n.stun=true;await S.turn(n);assert.equal(S.cells().length,0);
   S.setStage(3);const E=[e('tw'),e('pr')];S.setE(E);E[0].dead=true;S.tidy();H[2].rules=[{c:'always',s:'역병 포자',p:'bud'}];await S.turn(H[2]);assert.ok(!E[0].plague);S.setStage(1);
  },
+ async '전투가 끝나면 끌려가거나 옮긴 자리가 처음 자리로 돌아온다'(){
+  const H=['knight','spear','archer','priest'].map(h),at=H.slice();S.setH([H[3],H[1],H[0]]);S.lineUp(at);assert.deepEqual(S.getH().map(x=>x.key),['knight','spear','priest']); // 쓰러진 궁수 자리는 뒷사람이 채운다
+  for(let n=0;n<20;n++){const P=['knight','spear','archer','priest'].map(h);P.forEach(x=>{x.max=x.hp=400});const k=e('hk'),q=e('hk');k.hp=q.hp=60;S.setH(P.slice());S.setE([e('sk'),k,q]);assert.ok(await S.fight());assert.deepEqual(S.getH().map(x=>x.key),P.map(x=>x.key))}
+ },
  '역병 대상: 적은 적, 많은 적'(){const p=h('plague'),k=h('knight'),E=[e('sk'),e('st'),e('sp')];E[0].plague=3;E[2].plague=6;const to=x=>use(p,'역병 포자',[k,p],E,x).targets[0];assert.equal(to('plLow'),E[1]);assert.equal(to('plHigh'),E[2])},
  '3스테이지 편성: 첫 두 구역에는 기도가 없고, 정예에는 위병이 앞에 선다'(){
   S.setStage(3);for(let i=0;i<100;i++){for(const r of[0,1])assert.ok(!S.genEnemies('combat',r).some(u=>u.spr=='thousand_prayers'));const x=S.genEnemies('elite',4);assert.equal(x.length,4);assert.ok(x[0].wall)}

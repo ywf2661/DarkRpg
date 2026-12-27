@@ -903,6 +903,8 @@ function tidy(){
  if(E.length&&E.every(x=>x.bud))for(const b of E.splice(0))corpses.push({u:b,born:T()});
  doors();
 }
+// 전투가 끝나면 끌려가거나 옮긴 자리를 전투 전 순서(at)로 되돌린다. 쓰러진 사람의 빈자리는 뒷사람이 채운다
+const lineUp=at=>{H.sort((a,b)=>at.indexOf(a)-at.indexOf(b))};
 const turnOrder=()=>[...H,...E.filter(u=>!u.bud)].map(u=>({u,i:u.spd+gs(u,'spd')+(u.buff?2:0)+Math.random()*3})).sort((a,b)=>b.i-a.i).map(o=>o.u);
 // 라운드가 끝나면 봉오리가 한 라운드 자라고, 정원사의 가위가 이번 라운드에 피해를 가장 많이 준 사람을 겨눈다
 async function roundEnd(){
@@ -924,7 +926,7 @@ async function riposte(t,u,parts){
 }
 async function battle(){
  phase='battle';go.disabled=true;renderPrep();info.textContent='전투 중 · Space 일시정지';
- let round=0;freshen();const before=H.map(h=>({h,lv:h.lv})),names=H.map(h=>`${h.name}(${who(h)})`).join(', ');
+ let round=0;freshen();const at=H.slice(),before=H.map(h=>({h,lv:h.lv})),names=H.map(h=>`${h.name}(${who(h)})`).join(', ');
  while(H.length&&E.length){
   round++;
   for(const u of turnOrder()){if(!H.length||!E.length)break;if(!u.dead)await turn(u)}
@@ -934,7 +936,7 @@ async function battle(){
  if(!H.length){const unl=record('runs');phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='전멸 · 원정 실패';sfx('lose');log('전멸...','#ff6b6b');
   showResult({kind:'lose',title:'전멸',col:'#ff6b6b',note:{1:'회랑의 문 앞에서, 또 한 무리가 쓰러졌다.',2:'성문 안쪽에서, 또 한 무리가 돌아오지 못했다.',3:'또 한 무리가 돌아오지 못했다. 정원의 꽃은 하나도 지지 않았다.',4:'벽에 새 이름이 새겨졌다. 또 한 무리가 돌아오지 못했다.'}[stage],rows:[['도달',`${STAGE[stage]} ${map.cur?map.cur.r+1:1}구역`],['승리',`전투 ${runWins}번`],['일행',names]],unl,btn:'새 원정',then:()=>newRun()});
   return renderPrep()}
- for(const h of H){h.stance=0;h.braced=0}freshen();oath=null;
+ lineUp(at);for(const h of H){h.stance=0;h.braced=0}freshen();oath=null;
  const hurtN=[];for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1;hurtN.push(h.name);log(`${h.name}: 빈사에서 살아남았지만 부상 (최대 체력 -4)`,'#ffb347')}
  const xp=(nodeType=='elite'?2:1)*(stage==4?3:stage==3?2:1);for(const h of H)gainXp(h,xp);runWins++;
  const fell=before.filter(b=>!H.includes(b.h)).map(b=>b.h.name),ups=before.filter(b=>H.includes(b.h)&&b.h.lv>b.lv).map(b=>`⭐ ${b.h.name} Lv${b.h.lv}`);

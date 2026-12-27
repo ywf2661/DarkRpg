@@ -21,17 +21,17 @@ let H=[],E=[],sel;
 `;
 const tail=`
 let rounds=0; // 마지막 전투의 라운드 수
-async function fight(){let round=0;
+async function fight(){let round=0;const at=H.slice();
  freshen();
  while(H.length&&E.length&&round<60){round++;
   for(const u of turnOrder()){if(!H.length||!E.length)break;if(!u.dead)await turn(u)}
   if(H.length&&E.length)await roundEnd()}
- rounds=round;
+ rounds=round;lineUp(at);
  for(const h of H){h.stance=0;h.taunt=0;h.buff=0;h.stun=false;h.mark=0;h.braced=0}
  freshen();
  for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1}
  return E.length==0&&H.length>0}
-module.exports={TRAP,GEAR,ITEMS,equip,genMap,HEROES,FOES,PERKS,COND,OATHS,hero,mk,autoLevel,genEnemies,pickOath,useSkill,decide,rageOf,tidy,roundEnd,bloom,turnOrder,evNow,BUD_HP,BUD_T,turn,jail,CELL_NEED,CELL_T,CELL_HURT,mainSkill,gainXp,rollOpts,takePerk,pick,R,fight,MAXLV,
+module.exports={TRAP,GEAR,ITEMS,equip,genMap,HEROES,FOES,PERKS,COND,OATHS,hero,mk,autoLevel,genEnemies,pickOath,useSkill,decide,rageOf,tidy,roundEnd,lineUp,bloom,turnOrder,evNow,BUD_HP,BUD_T,turn,jail,CELL_NEED,CELL_T,CELL_HURT,mainSkill,gainXp,rollOpts,takePerk,pick,R,fight,MAXLV,
  setH:x=>H=x,setE:x=>E=x,getH:()=>H,rounds:()=>rounds,getE:()=>E,cells:()=>cells,getSlot:()=>slot,setSlot:x=>slot=x,setLast:x=>lastAct=x,setStage:x=>stage=x,setOath:x=>oath=x};
 `;
 const m={exports:{}};new Function('module',stub+code+tail)(m);
