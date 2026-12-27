@@ -52,12 +52,12 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 .pos{display:flex;gap:.02rem;flex:none}.pos i{width:.07rem;height:.07rem;border-radius:.02rem;background:#34303d}.pos i.on{background:#e6b450}.pos i.cur{outline:.015rem solid #ece3cf;outline-offset:.01rem}.skill.off{opacity:.4}.skill .no{color:#ff8a7a;font-size:.1rem;white-space:nowrap}
 /* 야영지: 무대 오른쪽(적 자리가 빈 곳)에 뜨는 선택지 */
 #campUi{position:absolute;right:3%;top:16%;width:34%;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:rgba(13,12,17,.88);font-size:13px}
-#result{position:absolute;inset:0 0 46px;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#result.open{display:flex;animation:dimIn .6s ease-out}
-#result .res{display:flex;align-items:center;gap:18px;width:80%;max-height:92%;box-sizing:border-box;padding:14px 22px;border-radius:14px;background:rgba(13,12,17,.95);animation:resIn .6s ease-out}
+#result{position:absolute;inset:0 0 46px;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#result.open{display:flex}
+#result .res{display:flex;align-items:center;gap:18px;width:80%;max-height:92%;box-sizing:border-box;padding:14px 22px;border-radius:14px;background:rgba(13,12,17,.95);animation:resIn .35s ease-out}
 #result img{width:44%;max-height:100%;object-fit:contain;image-rendering:pixelated;flex:none}#result .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
 #result h2{margin:0;font:400 40px 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:1px}#result .row{display:flex;gap:10px}#result .row b{flex:none;width:52px;color:#8a8296;font-weight:700}
 #result .note{color:#d9cfb8}#result button.big{align-self:flex-end;margin-top:6px;background:#e6b450;color:#1a1408;font-weight:900;padding:8px 22px}#result button.big.alt{margin-top:0;background:none;color:#b9b0c4;border:1px solid #4a4454;font-weight:700}
-@keyframes dimIn{from{background:rgba(0,0,0,0)}}@keyframes resIn{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+@keyframes resIn{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 #campUi.open{display:flex}#campUi b{color:#e6b450;font-size:15px}#campUi button{text-align:left;padding:8px 10px;line-height:1.35}#campUi small{display:block;font-weight:400;color:#9a92a6;font-size:12px}
 .skill{display:flex;align-items:center;gap:.08rem;min-width:0}.skill b{white-space:nowrap}.skill .cut{flex:1;font-size:.11rem}
 .spr{display:block;flex:none;image-rendering:pixelated;background-repeat:no-repeat;position:relative}
@@ -396,12 +396,7 @@ function autoLevel(u,L){for(let i=0;i<L;i++){u.lv++;u.pend++;rollOpts(u);takePer
 // 연출: focus = 지금 행동에 관여한 유닛들(카메라가 당겨지고 나머지는 어두워짐), banner = 상단 스킬명
 let focus=null,banner=null,cam={x:480,z:1};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function wait(ms){for(let t=0;t<ms&&!skip;){await sleep(30);if(!paused)t+=30*speed}}
-// 전투가 끝난 뒤의 여운: 배속과 상관없이 같은 시간. 승패가 정해진 뒤 화면을 누르면 건너뛴다(skip)
-// calm: 여운 중(영웅이 천천히 걸어 돌아감), gloom: 전멸해서 어두워지기 시작한 때, slow: 보스의 마지막 순간이 느리게 흐르는 끝 시각
-let skip=false,calm=false,gloom=0,slow=0,lastReal=0;
-async function beat(ms){for(let t=performance.now(),left=ms;left>0&&!skip;){await sleep(30);const n=performance.now();if(!paused)left-=n-t;t=n}}
-const linger=()=>beat(slow-performance.now()); // 느린 순간이 끝날 때까지 카메라를 붙잡아 둔다
+async function wait(ms){for(let t=0;t<ms;){await sleep(30);if(!paused)t+=30*speed}}
 const $=id=>document.getElementById(id);
 const logEl=$('log'),info=$('info'),go=$('go'),prepEl=$('prep');
 const log=(t,c='#ccc')=>{logEl.innerHTML+=`<div style="color:${c}">${t}</div>`;logEl.scrollTop=1e9};
@@ -702,7 +697,6 @@ function impactFx(k,u,t,res,s){
  burst(x,y,gore(t),Math.min(26,6+d),crit?4.5:3);
  shake=Math.max(shake,Math.min(16,3+d*.7)*(crit?1.6:1));
  hitstop(dead?140:crit?110:55);
- if(dead&&t.side=='e'&&nodeType=='boss'&&E.every(e=>e.dead||e.bud))slow=fz1+900; // 보스전의 마지막 한 방
  t.kb=(t.side=='h'?-1:1)*Math.min(26,8+d*1.2);
  sfx(thud?thud:crit||k=='exec'?'crit':k=='bash'?'bash':k=='pierce'||k=='arrow'||k=='hook'?'pierce':'hit');
  if(dead){burst(x,y,gore(t),30,5);sfx(t.bud?'trample':'death')}else if(res.dying)sfx('dying');
@@ -877,7 +871,7 @@ async function turn(u){
  }
  u.last=s.n;if(s.smash)u.wind=0;if(u.side=='e'&&!s.encore)lastAct=u;
  log(`${u.name}: ${s.n} → ${parts.join(', ')}`,col);
- await wait(1000);await linger();
+ await wait(1000);
  focus=null;await wait(350);
  tidy();
  if(slain&&!u.again&&foes.length){u.again=true;log(`${u.name}: 처형 성공, 한 번 더 행동`,col);await turn(u);u.again=false}
@@ -932,19 +926,18 @@ async function riposte(t,u,parts){
 }
 async function battle(){
  phase='battle';go.disabled=true;renderPrep();info.textContent='전투 중 · Space 일시정지';
- let round=0;gloom=slow=0;skip=false;freshen();const at=H.slice(),before=H.map(h=>({h,lv:h.lv})),names=H.map(h=>`${h.name}(${who(h)})`).join(', ');
+ let round=0;freshen();const at=H.slice(),before=H.map(h=>({h,lv:h.lv})),names=H.map(h=>`${h.name}(${who(h)})`).join(', ');
  while(H.length&&E.length){
   round++;
   for(const u of turnOrder()){if(!H.length||!E.length)break;if(!u.dead)await turn(u)}
   if(H.length&&E.length)await roundEnd();
  }
- active=null;focus=null;info.textContent='화면을 누르면 바로 넘어갑니다';
- if(!H.length){gloom=T();await beat(2000);const unl=record('runs');phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='전멸 · 원정 실패';sfx('lose');log('전멸...','#ff6b6b');
+ active=null;focus=null;
+ if(!H.length){const unl=record('runs');phase='end';go.textContent='새 원정';go.disabled=false;info.textContent='전멸 · 원정 실패';sfx('lose');log('전멸...','#ff6b6b');
   showResult({kind:'lose',title:'전멸',col:'#ff6b6b',note:{1:'회랑의 문 앞에서, 또 한 무리가 쓰러졌다.',2:'성문 안쪽에서, 또 한 무리가 돌아오지 못했다.',3:'또 한 무리가 돌아오지 못했다. 정원의 꽃은 하나도 지지 않았다.',4:'벽에 새 이름이 새겨졌다. 또 한 무리가 돌아오지 못했다.'}[stage],rows:[['도달',`${STAGE[stage]} ${map.cur?map.cur.r+1:1}구역`],['승리',`전투 ${runWins}번`],['일행',names]],unl,btn:'새 원정',then:()=>newRun()});
   return renderPrep()}
  lineUp(at);for(const h of H){h.stance=0;h.braced=0}freshen();oath=null;
  const hurtN=[];for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1;hurtN.push(h.name);log(`${h.name}: 빈사에서 살아남았지만 부상 (최대 체력 -4)`,'#ffb347')}
- calm=true;await beat(1500);calm=false;
  const xp=(nodeType=='elite'?2:1)*(stage==4?3:stage==3?2:1);for(const h of H)gainXp(h,xp);runWins++;
  const fell=before.filter(b=>!H.includes(b.h)).map(b=>b.h.name),ups=before.filter(b=>H.includes(b.h)&&b.h.lv>b.lv).map(b=>`⭐ ${b.h.name} Lv${b.h.lv}`);
  const resRows=loot=>[['라운드',`${round}라운드 만에 승리`],['전리품',loot.join(' · ')||'없음'],['경험치',`모두 +${xp}${ups.length?' · '+ups.join(', '):''}`],['부상',hurtN.length?hurtN.join(', ')+' (최대 체력 -4)':''],['쓰러짐',fell.join(', ')]];
@@ -1221,7 +1214,6 @@ const pb=$('pause'),togglePause=()=>{paused=!paused;pb.textContent=paused?'계�
 pb.onclick=togglePause;addEventListener('keydown',e=>{if(e.code=='Space'&&!prepEl.classList.contains('open')){e.preventDefault();togglePause()}});
 $('spd').onclick=e=>{speed=speed>=4?1:speed*2;e.target.textContent=`속도 x${speed}`};
 cv.onclick=e=>{
- if(phase=='battle'){if(E.every(e=>e.dead||e.bud)||!cells.length&&H.every(h=>h.dead))skip=true;return}
  const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*960/r.width,my=(e.clientY-r.top)*440/r.height;
  if(phase=='map'){const n=avail().find(n=>Math.hypot(n.x-mx,n.y-my)<28);if(n)enterNode(n);return}
  if(phase=='camp'&&loot&&!loot.opened&&Math.abs(mx-LOOT_X)<50&&my>chestY(T())-30&&my<chestY(T())+60)return openLoot();
@@ -1340,7 +1332,7 @@ function drawBattle(now){
  if(phase=='camp'&&loot)drawLoot(now);
  g.textAlign='center';
  for(const u of[...H,...E]){
-  u.x+=(tx(u)-u.x)*(calm?.06:.15);
+  u.x+=(tx(u)-u.x)*.15;
   const inF=focus&&focus.includes(u);
   u.fx+=((inF?(tcx-u.x)*.3:0)-u.fx)*.1; // 관여한 유닛은 가운데로 조금 다가섬
   g.globalAlpha=focus&&!inF?.3:1;
@@ -1383,12 +1375,10 @@ function drawBattle(now){
  g.restore();
  if(oath&&(phase=='setup'||phase=='battle'&&E.some(e=>e.oath))){ // 석판의 서약: 전투 내내 화면 위에
   g.textAlign='center';g.fillStyle='rgba(20,6,4,.75)';g.fillRect(250,74,460,44);g.fillStyle='#ff9a6a';g.font='bold 17px "Malgun Gothic"';g.fillText(`서약 「${OATHS[oath].t}」`,480,93);g.fillStyle='#cdb9ae';g.font='12px "Malgun Gothic"';g.fillText(`${OATHS[oath].d} 석판의 시선에 ${OATHS[oath].dmg} 피해`,480,110)}
- if(gloom&&(phase=='battle'||phase=='end')){g.fillStyle=`rgba(0,0,0,${.8*Math.min(1,(now-gloom)/2000)})`;g.fillRect(0,0,960,440)} // 전멸: 서서히 어두워진다
  if(banner&&now-banner.born<1800/speed){const k=(now-banner.born)/(1800/speed);g.globalAlpha=Math.min(1,(1-k)*3,k*8);
   g.fillStyle='rgba(0,0,0,.7)';g.fillRect(0,24,960,44);g.fillStyle='#e8dcc0';g.font='bold 22px "Malgun Gothic"';g.textAlign='center';g.fillText(banner.t,480,54);g.globalAlpha=1}
 }
 function draw(){
- const real=performance.now();if(real<slow&&real>fz1)clkOff+=Math.min(50,real-lastReal)*.7;lastReal=real; // 느린 순간: 연출 시계가 3할 빠르기로 간다
  const now=T();
  g.setTransform(S,0,0,S,0,0);
  phase=='map'&&!resEl.classList.contains('open')?drawMap(now):drawBattle(now); // 승리 창이 떠 있는 동안은 뒤에 전장을 그대로 둔다
