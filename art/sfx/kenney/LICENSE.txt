@@ -1,0 +1,5 @@
+Sounds by Kenney (https://kenney.nl) - RPG Audio, Impact Sounds, Casino Audio
+License: Creative Commons Zero, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+Free for personal and commercial use. Credit is not required.
+
+Taken from the npm package game-sound-effects 0.2.6, which trims, levels and converts the original files to mono MP3.

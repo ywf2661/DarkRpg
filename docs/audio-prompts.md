@@ -97,6 +97,9 @@ Instrumental, dark medieval fantasy game music. Warm, small and tired, 66 bpm, F
 
 ## 효과음 (`prototype/audio/sfx/<이름>`)
 
+**상태 (2026-12-27):** 38개 중 30개는 Kenney 소리(CC0)를 겹쳐 만들어 넣었다. 재료는 `art/sfx/kenney/`, 만드는 법은 `tools/build_sfx.py`, 결과는 `prototype/audio/sfx/k/`. 여기에 없던 `bag`(가방에 넣음)과 `page`(정비·기록 열기)도 더했다.
+남은 8개: `curse` `heal` `win` `lose`는 예전 파일, `holy` `horn` `fire`는 합성음, `plague`(역병 피해)는 아직 소리가 없다. 아래 프롬프트로 만들면 이 여덟 개부터 바꾼다.
+
 - 길이는 적힌 초로 직접 맞춘다. 반복(Looping)은 끈다.
 - 엉뚱한 소리가 나오면 프롬프트 따르기 정도(Prompt influence)를 기본 30%에서 60%쯤으로 올린다.
 - 기본 타격 묶음은 자주 들리므로 가장 짧고 담백한 것을 고른다.
