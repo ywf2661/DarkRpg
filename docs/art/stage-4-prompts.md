@@ -208,7 +208,7 @@ POSES, left to right, always facing RIGHT
 TECHNICAL RULES
 - Canvas 2:1 landscape (1774 x 887), fully transparent background. No scenery, floor, shadow, frame, text, numbers or labels.
 - The leg tips of poses 1-4 and the heap of pose 5 rest on the same horizontal ground line, at about 83% of the canvas height.
-- The whole creature, from the leg tips to the top of the branch, is about 40% of the canvas height and about as wide as it is tall.
+- The whole creature, from the leg tips to the top of the branch, is about 34% of the canvas height. Including arms, needle and dolls, no pose is wider than 17% of the canvas width.
 - Each pose, weapon included, stays inside its own fifth of the canvas width. Clear empty gap between neighbouring poses. No part of one pose may touch or overlap another.
 - Every pose is one connected shape. Nothing floats apart from the body: no flying objects, sparkles, motion lines, glow around the body or smoke (the game draws those effects itself).
 - Same design, colors, proportions and pixel size in all five poses.
