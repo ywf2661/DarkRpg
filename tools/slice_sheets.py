@@ -13,7 +13,9 @@ SCALE_BY_NAME = {'gate_guard': 3.5, 'gate_hook': 2.75, 'whispers': 4.6, 'wail': 
                  'watcher': 2.1,       # 보스. 기사의 약 1.8배
                  'headsman': 3.7, 'lantern': 3.75,  # 1651px 시트. 사형집행인은 기사보다 조금 크게
                  'garden_bud': 4.4, 'feather_rain': 4.4, 'web_weaver': 3.5, 'thousand_prayers': 3.7,
-                 'bladed_bloom': 2.5}  # 보스. 기사의 약 1.7배
+                 'bladed_bloom': 2.5,  # 보스. 기사의 약 1.7배
+                 'digger': 2.9, 'ward_nurse': 3.75, 'frozen_cry': 4.2, 'doll_jack': 3.3, 'plague_host': 4.2,
+                 'warden': 2.6}        # 보스. 기사의 약 1.75배
 os.makedirs(DST, exist_ok=True)
 
 def label(m):

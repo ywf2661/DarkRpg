@@ -217,8 +217,8 @@ const HEROES={
   {n:'비추기',fx:'light',from:[2,3],to:[0,1,2,3],dmg:[1,2],mark:2,amt:3,desc:'1~2, 표식: 맞을 때마다 +3'},
   {n:'불티',fx:'light',from:[1,2,3],to:[0,1],dmg:[2,4],desc:'적 1·2번에게 2~4'}],
   rules:[{c:'always',s:'비추기',p:'front'},{c:'always',s:'불티',p:'mark'}]},
- // plague: 적에게 쌓는 역병(최대 10, 전투 끝까지). 걸린 적은 차례마다 절반(올림)만큼 피해, 3마다 공격 피해 -1. suck: 그 적의 역병 절반만큼 자신을 치유. 그림은 임시(사제 + 색)
- plague:{name:'역병숙주',role:'잠식',spr:'priest',tint:'sepia(1) hue-rotate(45deg) saturate(1.6) brightness(.95)',wash:'rgba(96,128,40,.42)',pose:[0,2,1,3,4],ev:.10,hp:22,spd:4,main:0,skills:[
+ // plague: 적에게 쌓는 역병(최대 10, 전투 끝까지). 걸린 적은 차례마다 절반(올림)만큼 피해, 3마다 공격 피해 -1. suck: 그 적의 역병 절반만큼 자신을 치유.
+ plague:{name:'역병숙주',role:'잠식',spr:'plague_host',pose:[0,1,2,3,4],ev:.10,hp:22,spd:4,main:0,skills:[
   {n:'역병 포자',fx:'spore',from:[1,2,3],to:[0,1,2,3],dmg:[1,2],plague:2,desc:'1~2, 역병 +2. 역병은 차례마다 피해를 줌'},
   {n:'체액 흡수',fx:'spore',from:[0,1,2],to:[0,1],dmg:[2,3],plague:1,suck:true,desc:'2~3, 역병 +1. 그 역병의 절반만큼 나를 회복'}],
   rules:[{c:'selfLow50',s:'체액 흡수',p:'plHigh'},{c:'always',s:'역병 포자',p:'plLow'},{c:'always',s:'체액 흡수',p:'plHigh'}]},
@@ -270,14 +270,14 @@ function genGarden(type,row){
 // ── 4스테이지 「봉쇄된 격리 병동」(docs/design/2026-12-26-stage-4.md). 우리 한 사람을 병실에 가둔다(jail·doors) ──
 // keeper: 가두는 적, jail: 한 사람을 가둠, slot: 빗장 표식이 찍힌 자리를 가둠, windup → smash: 한 차례 힘을 모아 다음 차례에 내리침
 // noheal: 맞은 사람은 다음 라운드까지 치유를 못 받음, encore: 방금 움직인 자기편을 한 번 더 움직이게 함
-// 그림은 아직 임시: 있는 그림에 색(wash)만 입혔다
+// 굴착꾼은 피하지 않으므로 4번 그림이 곡괭이를 치켜든 자세다(u.wind 동안 보임)
 Object.assign(FOES,{
- dg:{name:'회랑의 굴착꾼',spr:'hook_brute',wash:'rgba(74,58,30,.55)',pose:[0,1,2,3,4],ev:0,hp:36,spd:1,pref:0,skills:[{n:'내리찍기',fx:'bash',from:[0,1],to:[0,1],dmg:[12,16],all:true,smash:true,if:u=>u.wind},{n:'곡괭이를 치켜든다',from:[0,1],self:true,windup:true,if:u=>!u.wind},{n:'발길질',fx:'bash',from:[2,3],to:[0,1],dmg:[2,3]}]},
- nu:{name:'빗장이 되어가는 간병인',spr:'gate_sentry',keeper:true,wash:'rgba(196,186,160,.5)',pose:[0,1,2,3,4],ev:.05,hp:20,spd:4,pref:1,skills:[{n:'가두기',fx:'hook',from:[0,1,2,3],jail:true},{n:'빗장질',fx:'bash',from:[0,1,2,3],to:[0,1],dmg:[3,5]}]},
- sc:{name:'얼어붙은 외침',spr:'wail',gore:'#bfe4f2',wash:'rgba(110,190,225,.5)',pose:[0,1,2,3,4],ev:.10,hp:16,spd:5,pref:2,skills:[{n:'얼어붙은 외침',fx:'curse',from:[0,1,2,3],to:[2,3],dmg:[2,4],noheal:true},{n:'한기',fx:'curse',from:[0,1,2,3],to:[0,1],dmg:[2,4],noheal:true}]},
- jk:{name:'인형수집가 잭',spr:'necromancer',gore:'#8a1c1c',wash:'rgba(130,50,60,.5)',pose:[0,3,2,1,4],ev:.05,hp:20,spd:3,pref:3,skills:[{n:'꿰매기',from:[1,2,3],heal:[6,9],if:(u,m)=>m.some(a=>a.hp<a.max*.7)},{n:'바늘 던지기',fx:'arrow',from:[0,1,2,3],to:[0,1,2,3],dmg:[2,4]}]},
- cl:{name:'회랑의 어릿광대',spr:'gambler',gore:'#8a1c1c',wash:'rgba(120,40,120,.45)',pose:[0,1,2,3,4],ev:.15,hp:18,spd:-2,pref:2,skills:[{n:'앙코르',fx:'horn',from:[0,1,2,3],encore:true},{n:'조롱',fx:'curse',from:[0,1,2,3],to:[0,1,2,3],dmg:[2,4]}]},
- wd:{name:'열쇠 두른 간수',spr:'headsman',warden:true,keeper:true,gore:'#b08a3a',wash:'rgba(150,110,40,.5)',pose:[0,1,2,3,4],ev:0,hp:60,spd:2,pref:3,skills:[{n:'감금',fx:'hook',from:[0,1,2,3],jail:true,slot:true},{n:'심판의 열쇠',fx:'bash',from:[0,1,2,3],to:[0,1],dmg:[4,6],all:true}]},
+ dg:{name:'회랑의 굴착꾼',spr:'digger',pose:[0,1,2,3,4],ev:0,hp:36,spd:1,pref:0,skills:[{n:'내리찍기',fx:'bash',from:[0,1],to:[0,1],dmg:[12,16],all:true,smash:true,if:u=>u.wind},{n:'곡괭이를 치켜든다',from:[0,1],self:true,windup:true,if:u=>!u.wind},{n:'발길질',fx:'bash',from:[2,3],to:[0,1],dmg:[2,3]}]},
+ nu:{name:'빗장이 되어가는 간병인',spr:'ward_nurse',keeper:true,pose:[0,1,2,3,4],ev:.05,hp:20,spd:4,pref:1,skills:[{n:'가두기',fx:'hook',from:[0,1,2,3],jail:true},{n:'빗장질',fx:'bash',from:[0,1,2,3],to:[0,1],dmg:[3,5]}]},
+ sc:{name:'얼어붙은 외침',spr:'frozen_cry',gore:'#bfe4f2',pose:[0,1,2,3,4],ev:.10,hp:16,spd:5,pref:2,skills:[{n:'얼어붙은 외침',fx:'curse',from:[0,1,2,3],to:[2,3],dmg:[2,4],noheal:true},{n:'한기',fx:'curse',from:[0,1,2,3],to:[0,1],dmg:[2,4],noheal:true}]},
+ jk:{name:'인형수집가 잭',spr:'doll_jack',gore:'#b59a6e',pose:[0,1,2,3,4],ev:.05,hp:20,spd:3,pref:3,skills:[{n:'꿰매기',from:[1,2,3],heal:[6,9],if:(u,m)=>m.some(a=>a.hp<a.max*.7)},{n:'바늘 던지기',fx:'arrow',from:[0,1,2,3],to:[0,1,2,3],dmg:[2,4]}]},
+ cl:{name:'회랑의 어릿광대',spr:'jester',gore:'#8a1c1c',pose:[0,1,2,3,4],ev:.15,hp:18,spd:-2,pref:2,skills:[{n:'앙코르',fx:'horn',from:[0,1,2,3],encore:true},{n:'조롱',fx:'curse',from:[0,1,2,3],to:[0,1,2,3],dmg:[2,4]}]},
+ wd:{name:'열쇠 두른 간수',spr:'warden',warden:true,keeper:true,gore:'#b08a3a',pose:[0,1,2,3,4],ev:0,hp:60,spd:2,pref:3,skills:[{n:'감금',fx:'hook',from:[0,1,2,3],jail:true,slot:true},{n:'심판의 열쇠',fx:'bash',from:[0,1,2,3],to:[0,1],dmg:[4,6],all:true}]},
 });
 function genWard(type,row){
  const n=Math.min(4,(row<2?2:row<4?3:4)+(type=='elite'?1:0));let keys;
@@ -328,9 +328,10 @@ const BG_WASH={4:'rgba(16,44,38,.45)'}; // 병동 배경 그림이 올 때까지
 const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){IMG[d.spr]??=art(`sprites/${d.spr}.png`)} IMG.garden_bud=art('sprites/garden_bud.png');
 const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 // 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
-const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8},downY=u=>DOWN_Y[u.spr]??5;
+const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8,digger:9,warden:9,doll_jack:8},downY=u=>DOWN_Y[u.spr]??5;
 // 공중에 떠 있는 몬스터: 바닥에서 뜬 높이. 위아래로 천천히 흔들리고 쓰러지면 바닥에 떨어진다
-const HOVER={watcher:20,feather_rain:26},lift=u=>inCell(u)?318-cellY():HOVER[u.spr]&&!u.dead?HOVER[u.spr]+Math.sin(T()/700)*6:0,topY=u=>318-IMG[u.spr].height-lift(u);
+const HOVER={watcher:20,feather_rain:26,frozen_cry:14},TALL={digger:128},high=u=>TALL[u.spr]||IMG[u.spr].height, // high: 서 있을 때 키. 굴착꾼은 치켜든 자세 때문에 그림이 더 높다
+lift=u=>inCell(u)?318-cellY():HOVER[u.spr]&&!u.dead?HOVER[u.spr]+Math.sin(T()/700)*6:0,topY=u=>318-high(u)-lift(u);
 let clkOff=0,fz0=0,fz1=0;
 const T=()=>{const n=performance.now();return n<fz1?fz0:n-clkOff}; // 연출용 시계(타격 정지 중엔 멈춤)
 function hitstop(ms){const n=performance.now();if(n<fz1)return;fz0=n-clkOff;fz1=n+ms;clkOff+=ms}
@@ -607,7 +608,7 @@ function genEnemies(type,row,trap=Math.random()<TRAP[stage].p){
 
 // ── 연출: 효과(fxs)·파편(pts)·흔들림·효과음 ──
 let fxs=[],pts=[],shake=0;
-const ux=u=>u.x+u.fx,uy=u=>318-IMG[u.spr].height*.55-lift(u);
+const ux=u=>u.x+u.fx,uy=u=>318-high(u)*.55-lift(u);
 const fxAdd=(type,o)=>fxs.push({type,born:T(),dur:400,...o});
 function burst(x,y,col,n=10,spd=3,up=1.5){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=spd*(.4+Math.random());
  pts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-up,col,born:T(),life:450+Math.random()*350,sz:Math.random()<.5?2:3})}}
@@ -1002,7 +1003,7 @@ function sprBox(k){if(BOX[k])return BOX[k];const im=IMG[k];if(!im.complete||!im.
   if(x1>=x0)b={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}catch(e){} // file://로 열면 픽셀을 못 읽음 → 프레임 전체 사용
  return BOX[k]=b}
 function spr(u,H_,W_){const b=sprBox(u.spr);if(!b)return '';const im=IMG[u.spr],k=Math.min(H_/b.h,W_/b.w)/100,r=v=>(v*k).toFixed(4)+'rem';
- return `<span class=spr role=img aria-label="${u.cls}" style="width:${r(b.w)};height:${r(b.h)};background-image:url(sprites/${u.spr}.png);background-size:${r(im.width)} ${r(im.height)};background-position:${r(-b.x)} ${r(-b.y)}${u.tint?';filter:'+u.tint:''}"></span>`}
+ return `<span class=spr role=img aria-label="${u.cls}" style="width:${r(b.w)};height:${r(b.h)};background-image:url(sprites/${u.spr}.png);background-size:${r(im.width)} ${r(im.height)};background-position:${r(-b.x)} ${r(-b.y)}"></span>`}
 for(const d of Object.values(HEROES))IMG[d.spr].addEventListener('load',()=>{if(prepEl.classList.contains('open'))renderPrep()});
 const face=(u,s,h)=>`<span class=face style="width:${s/100}rem;height:${s/100}rem">${spr(u,h,999)}</span>`;
 const posDots=(from,p)=>`<span class=pos role=img aria-label="${from.map(p=>p+1).join('·')}번 자리">${[3,2,1,0].map(k=>`<i class="${from.includes(k)?'on':''} ${k===p?'cur':''}"></i>`).join('')}</span>`; // 왼쪽=후열(4번), 오른쪽=전열(1번)
@@ -1224,11 +1225,10 @@ cv.onclick=e=>{
 // ── 그리기 ──
 const WASHED={},washed=(im,col,up)=>{const k=(im.want||im.key)+col+(up||'');if(WASHED[k])return WASHED[k];const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,0,0);q.globalCompositeOperation='source-atop';if(up){const gr=q.createLinearGradient(0,c.height,0,c.height*(1-up));gr.addColorStop(0,col);gr.addColorStop(1,'rgba(110,190,40,0)');q.fillStyle=gr}else q.fillStyle=col;q.fillRect(0,0,c.width,c.height);c.key=k;return WASHED[k]=c}; // 색을 입힌 그림(한 번만 만든다). up: 발치부터 이 높이까지만 번지게
 function drawSpr(u,x,pose,flash,now){
- let im=IMG[u.spr];if(!im.complete||!im.width)return;if(u.wash)im=washed(im,u.wash);
- if(u.plague&&!u.dead)im=washed(im,'rgba(110,190,40,.8)',.3+.08*Math.min(10,u.plague));
+ let im=IMG[u.spr];if(!im.complete||!im.width)return;
+ if(u.plague&&!u.dead)im=washed(im,'rgba(110,190,40,.58)',.3+.08*Math.min(10,u.plague));
  let f=u.pose[POSE[pose]];const fw=im.width/5,fh=im.height,breathe=pose=='idle'?1+Math.sin(now/500+u.max)*.012:1;
  g.save();g.translate(Math.round(x),318+(pose=='down'?downY(u):u.cellIn?0:-lift(u)));if(u.side=='e')g.scale(-1,1);g.scale(1,breathe);
- if(u.tint)g.filter=u.tint;
  if(u.dying&&!u.dead)g.filter='grayscale(.7) brightness(.75)';
  if(u.aura&&pose!='down'){g.save();g.filter='none';g.shadowColor=`rgba(165,8,8,${.3+.7*u.aura})`;g.shadowBlur=(6+20*u.aura)*(1+.25*Math.sin(now/170)); // 분노: 몸을 따라 도는 핏빛
   for(let i=0;i<(u.aura>.6?3:u.aura>.3?2:1);i++)g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);g.restore()}
@@ -1328,7 +1328,7 @@ function drawBattle(now){
  if(slot>=0&&phase=='battle'){const x=400-slot*105,a=.55+.35*Math.sin(now/170); // 간수가 겨눈 자리
   g.fillStyle=`rgba(170,24,18,${a*.45})`;g.fillRect(x-44,308,88,18);g.strokeStyle=`rgba(255,80,56,${a+.1})`;g.lineWidth=3;g.strokeRect(x-44,308,88,18);g.beginPath();g.moveTo(x-52,317);g.lineTo(x+52,317);g.stroke()}
  corpses=corpses.filter(c=>now-c.born<1500);
- for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(c.u.x,320,IMG[c.u.spr].height*.45,6,0,0,7);g.fill();drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
+ for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(c.u.x,320,high(c.u)*.45,6,0,0,7);g.fill();drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
  if(dim>.01){g.fillStyle=`rgba(0,0,0,${.6*dim})`;g.fillRect(-500,-300,1960,900)}
  const night=phase=='camp'&&nodeType=='rest';if(night)drawCamp(now);
  if(phase=='camp'&&loot)drawLoot(now);
@@ -1343,7 +1343,7 @@ function drawBattle(now){
   const showSel=u===sel&&phase!='battle';
   if(u.taunt||u.stance||showSel){g.strokeStyle=showSel?'#ffd36b':u.taunt?'#6ab0ff':'#e8e2d0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,30,8,0,0,7);g.stroke()}
   rageFx(u,x,dt,focus&&!inF);
-  drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':'idle',now-u.flash<120,now);
+  drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':u.wind?'dodge':'idle',now-u.flash<120,now); // 힘 모으는 굴착꾼: 4번 그림이 곡괭이를 치켜든 자세
   const top=topY(u);
   if(u.wall&&!u.stun&&!u.dead){g.strokeStyle='#7fb0e0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,34,9,0,0,7);g.stroke();g.font='17px "Segoe UI Emoji"';g.fillText('🛡️',x+26,top+10)}
   if(u.stun){g.font='18px "Segoe UI Emoji"';g.fillText('💫',x,top-4)}
@@ -1353,7 +1353,7 @@ function drawBattle(now){
   if(u.prune){ // 정원사의 가위가 겨눔
    g.strokeStyle=`rgba(255,90,60,${.6+.4*Math.sin(now/160)})`;g.lineWidth=2;g.setLineDash([6,4]);g.beginPath();g.ellipse(u.x,318,36,10,0,0,7);g.stroke();g.setLineDash([]);g.font='22px "Segoe UI Emoji"';g.fillText('✂️',x,top-8+Math.sin(now/200)*3)}
   if(slot>=0&&u.side=='h'&&H.indexOf(u)==slot){g.font='18px "Segoe UI Emoji"';g.fillText('🔒',x+28,top+10+Math.sin(now/200)*2)}
-  if(u.wind){g.strokeStyle=`rgba(255,150,60,${.6+.4*Math.sin(now/120)})`;g.lineWidth=3;g.beginPath();g.ellipse(u.x,318,40+3*Math.sin(now/120),11,0,0,7);g.stroke();g.font='24px "Segoe UI Emoji"';g.fillText('⛏️',x,top-6+Math.sin(now/120)*3)}
+  if(u.wind){g.strokeStyle=`rgba(255,150,60,${.6+.4*Math.sin(now/120)})`;g.lineWidth=3;g.beginPath();g.ellipse(u.x,318,40+3*Math.sin(now/120),11,0,0,7);g.stroke()}
   if(u.keeper&&cells.some(c=>c.by===u)){g.font='18px "Segoe UI Emoji"';g.fillText('🔑',x+26,top+34+Math.sin(now/220)*2)}
   if(u.plague){g.font='bold 14px "Malgun Gothic"';g.lineWidth=3;g.strokeStyle='rgba(8,12,4,.9)';g.strokeText('☣'+u.plague,x-26,top+44);g.fillStyle='#b6ec62';g.fillText('☣'+u.plague,x-26,top+44)}
   if(u.noheal){g.font='15px "Segoe UI Emoji"';g.fillText('❄️',x-26,top+26)}
