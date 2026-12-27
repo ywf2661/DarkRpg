@@ -164,43 +164,51 @@ TECHNICAL RULES
 
 ## 회랑의 인형수집가 잭 (`doll_jack.png`)
 
-맨 뒤에서 다친 적을 꿰매 준다. 원본의 해골 인형은 나무 인형으로 바꿨다.
+맨 뒤에서 다친 적을 꿰매 준다. 사람 몸이 아니라, 나뭇가지 네 다리로 걷는 항아리다. 모아 둔 인형이 한눈에 보여야 한다.
 
-첨부: 1. `art/sheets/knight.png`, 2. 「어둠의 회랑」 `images/monsters/jack.png`
+첨부: 1. 「어둠의 회랑」 `images/monsters/jack.png`, 2. `art/sheets/feather_rain.png`
 
 ```text
-Create a 2D game sprite sheet of ONE character in FIVE poses, side by side in a single horizontal row.
+Create a 2D game sprite sheet of ONE creature in FIVE poses, side by side in a single horizontal row.
 
 REFERENCES
-- Image 1 (knight): copy its rendering style exactly: chunky dark-fantasy pixel art, visible square pixels, thick near-black outline, muted desaturated colors, soft top-left light, gritty worn textures. Do not copy the knight's armor or gear.
-- Image 2 (the doll collector): this is the same being. Keep the identity: a cracked clay pot as the body, thin legs and arms of tied sticks, ragged grey-blue cloth, and small dolls hanging on strings. Change the moss from green to dry brown, and change the skull heads of the dolls to plain round wooden heads. Redraw it in the pixel style of Image 1.
+- Image 1 (the doll collector): THIS IS THE CHARACTER. Copy its body plan exactly: a big round clay pot as the whole body, FOUR long stick legs spread wide like a spider or a table, a stick arm on each side, a crooked branch rising from the lid, and dolls hanging on strings. Change only the pixel style, the moss color and the dolls, as described below.
+- Image 2 (another monster of the same game): use it ONLY for the rendering style and for the layout of five poses in a row: chunky dark-fantasy pixel art, visible square pixels, thick near-black outline, muted desaturated colors, soft top-left light. Do not copy its body, feathers or wings.
 
-CHARACTER: "Jack the Doll Collector", a toy maker who slowly became one of the toys and still mends whoever is broken, in the sealed isolation ward of a sunken medieval palace.
-- A narrow, wobbly figure, about the knight's height and only a little wider. Narrower than in Image 2.
-- The body is a cracked, bone-colored clay pot with a crooked lid. Under the half-open lid there is only darkness and two small, dim, yellow lights.
-- FOUR thin legs of sticks tied with rope, standing close together. TWO thin stick arms.
-- The front hand holds ONE long, rusty sewing needle, as long as a forearm. A short piece of dull red thread runs from the needle to the pot.
-- Two small wooden dolls with plain round heads hang on short strings from the arms. Ragged grey-blue cloth under the pot.
-- Colors: bone clay, dark wood, rope brown, grey-blue cloth, one dull red thread.
-- Mood: careful, lonely, a little crooked. NO green anywhere on this character. In this game green means poison, and the game paints it over the enemies itself.
+CREATURE: "Jack the Doll Collector", a walking clay pot full of dolls that still mends whatever is broken, in the sealed isolation ward of a sunken medieval palace.
+- NOT A HUMAN SHAPE. There is no human torso, no waist, no hips, no shoulders, no neck and no head. It never stands on two legs. The round pot is the whole body.
+- A wide, round, cracked, bone-colored clay pot with a spiral mark on the front. A heavy lid stands half open on top. Under the lid there is only darkness with two small, dim, yellow lights.
+- FOUR long, thin legs made of branches tied with rope. They come out of the underside of the pot, bend at a knee and spread wide to the left and right, like the legs of a spider. All four legs are visible.
+- TWO stick arms, one on each side of the pot, ending in forked twigs instead of hands.
+- One crooked branch rises from the back of the lid and bends over the pot like a hook to hang things on.
+- Ragged grey-blue cloth hangs under the pot.
+- Colors: bone clay, dark wood, rope brown, grey-blue cloth, dull red thread. The moss is dry and brown.
+- Mood: careful, lonely, wrong. NO green anywhere on this character. In this game green means poison, and the game paints it over the enemies itself.
 
 PLAGUE LOOK: this is a living person or creature frozen halfway through a change: NOT undead. No skull, no skeleton, no exposed bones, no blood, no gore.
 
-ARMS AND WEAPONS (very important)
-- Exactly FOUR legs, exactly TWO arms and exactly ONE needle in each pose, always in the front hand.
-- The dolls hang close to the body and touch it or their strings. No doll has a skull or a detailed face.
+DOLLS (very important)
+- The creature is covered with its collection. In every pose at least SIX small handmade dolls are clearly visible: two hang from the crooked branch, one hangs from each arm, and two or three lean out over the rim of the pot, as if they were looking out of a full toy box.
+- The dolls must read as DOLLS at first glance: round wooden or cloth heads with two dot eyes, wool hair, little cloth dresses or coats, limp stuffed arms and legs, visible red stitches. Each one looks a little different.
+- One doll at the front of the rim wears a tiny, dull crown. It always stays in the same place.
+- Each doll is about one fifth of the height of the creature, big enough to read at small size. No skulls, no bones.
+
+LEGS, ARMS AND NEEDLE (very important)
+- Exactly FOUR legs and exactly TWO arms in poses 1-4. The branch on the lid is not an arm.
+- The front arm holds ONE long, rusty sewing needle with a short dull red thread. The thread runs from the needle to the pot.
+- Every doll touches the pot or hangs on a visible string.
 
 POSES, left to right, always facing RIGHT
-1. IDLE: standing crooked, needle held upright in the front hand, dolls hanging still.
-2. ATTACK: leaning to the right, front arm stretched out, needle pointing forward to the right.
-3. HIT: tilted back to the left, lid jumping up but still touching the pot, needle arm flung up.
-4. DODGE: legs folded, the pot sunk low, lid pulled shut, arms wrapped around the pot.
-5. DOWN: the pot lying on its side on the ground, broken but in one connected heap, sticks and dolls lying flat beside it, needle flat on the ground. The heap itself rests on the ground line.
+1. IDLE: the pot rests level on its four spread legs, needle held upright, dolls hanging still.
+2. ATTACK: the whole pot tips forward to the right on its four legs, the front arm stretched out with the needle pointing right, all hanging dolls swinging to the left.
+3. HIT: the pot tips back to the left, the two front legs lifted off the ground, the lid thrown open but still touching the pot, dolls swinging wildly.
+4. DODGE: the four legs fold outward and the pot drops low to the ground like a crab, lid pulled almost shut, dolls tucked against the pot.
+5. DOWN: the pot lies cracked on its side on the ground, the four legs limp and flat, lid leaning on the opening, the dolls spilled out in front of it in one connected heap. The heap itself rests on the ground line.
 
 TECHNICAL RULES
 - Canvas 2:1 landscape (1774 x 887), fully transparent background. No scenery, floor, shadow, frame, text, numbers or labels.
-- The feet of poses 1-4 and the heap of pose 5 rest on the same horizontal ground line, at about 83% of the canvas height.
-- Standing figure about 42% of the canvas height.
+- The leg tips of poses 1-4 and the heap of pose 5 rest on the same horizontal ground line, at about 83% of the canvas height.
+- The whole creature, from the leg tips to the top of the branch, is about 40% of the canvas height and about as wide as it is tall.
 - Each pose, weapon included, stays inside its own fifth of the canvas width. Clear empty gap between neighbouring poses. No part of one pose may touch or overlap another.
 - Every pose is one connected shape. Nothing floats apart from the body: no flying objects, sparkles, motion lines, glow around the body or smoke (the game draws those effects itself).
 - Same design, colors, proportions and pixel size in all five poses.
@@ -208,9 +216,10 @@ TECHNICAL RULES
 
 | 문제 | 이어서 보낼 문장 |
 |---|---|
-| 다리나 팔이 너무 많음 | `Exactly four stick legs and two stick arms. Remove all other sticks and branches.` |
-| 너무 넓게 벌어짐 | `Keep the design, but make the figure much narrower: legs close together, arms close to the pot, so that it is only a little wider than the knight.` |
-| 인형 머리가 해골임 | `Replace every skull with a plain, round, wooden doll head without a face.` |
+| 사람처럼 두 다리로 섬 | `Wrong body. This is not a person. Remove the human torso, hips and two legs. The body is only the round pot from Image 1, standing on FOUR long stick legs spread wide to both sides like a spider.` |
+| 인형이 잘 안 보임 | `Add more dolls and make them bigger: at least six per pose, hanging from the branch and the arms and leaning out of the open pot. Round heads with dot eyes, wool hair, small cloth dresses, red stitches.` |
+| 인형 머리가 해골임 | `Replace every skull with a round cloth or wooden doll head with two dot eyes and wool hair.` |
+| 옆 자세와 붙음 | `Keep the design, but pull the legs and arms of each pose closer together, so that there is a clear empty gap between all five.` |
 
 ## 회랑의 어릿광대 (`jester.png`)
 
