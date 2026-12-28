@@ -999,7 +999,8 @@ function sprBox(k){if(BOX[k])return BOX[k];const im=IMG[k];if(!im.complete||!im.
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>20){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   if(x1>=x0)b={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}catch(e){} // file://로 열면 픽셀을 못 읽음 → 프레임 전체 사용
  return BOX[k]=b}
-function spr(u,H_,W_){const b=sprBox(u.spr);if(!b)return '';const im=IMG[u.spr],k=Math.min(H_/b.h,W_/b.w)/100,r=v=>(v*k).toFixed(4)+'rem';
+// 모두 같은 배율로 그려 전투에서처럼 몸집 비율을 지킨다. H_·W_: 가장 큰 그림(창끝까지 116, 숙인 맹세자의 폭 82)이 들어갈 칸
+function spr(u,H_,W_){const b=sprBox(u.spr);if(!b)return '';const im=IMG[u.spr],k=Math.min(H_/116,W_/82)/100,r=v=>(v*k).toFixed(4)+'rem';
  return `<span class=spr role=img aria-label="${u.cls}" style="width:${r(b.w)};height:${r(b.h)};background-image:url(sprites/${u.spr}.png);background-size:${r(im.width)} ${r(im.height)};background-position:${r(-b.x)} ${r(-b.y)}"></span>`}
 for(const d of Object.values(HEROES))IMG[d.spr].addEventListener('load',()=>{if(prepEl.classList.contains('open'))renderPrep()});
 const face=(u,s,h)=>`<span class=face style="width:${s/100}rem;height:${s/100}rem">${spr(u,h,999)}</span>`;
@@ -1020,7 +1021,7 @@ function mainView(u){
  const foes=phase=='setup'?` · 적 ${E.map((e,k)=>`${k+1} ${e.name}`).join(', ')}`:'';
  const slots=[3,2,1,0].map(k=>{const h=H[k];if(!h)return `<div class="card empty">빈 자리</div>`;
   return `<button data-sel="${k}" class="card ${h===u?'on':''}" aria-pressed=${h===u}><span class=no>${k+1}</span>${h.opts?'<span class="tag gold lvup">LV UP</span>':''}
-   <div class=stand>${spr(h,126,104)}</div><div style="margin-top:.08rem;font-size:.16rem;font-weight:900;line-height:1.3">${h.name}</div><div class=dim style="font-size:.12rem">${who(h)} · Lv${h.lv}</div>
+   <div class=stand>${spr(h,124,118)}</div><div style="margin-top:.08rem;font-size:.16rem;font-weight:900;line-height:1.3">${h.name}</div><div class=dim style="font-size:.12rem">${who(h)} · Lv${h.lv}</div>
    <div style="width:100%;margin-top:.08rem">${hpBar(h)}</div><div style="margin-top:.03rem;font-size:.11rem;color:#b9b0c4">${h.hp} / ${h.max}${h.inj?` <span style="color:#ff8a7a">부상 ${h.inj}</span>`:''}</div>${mainSkill(h).from.includes(k)?'':`<span class="tag red" style="margin-top:.05rem">자리 안 맞음 · ${homeTxt(h)}</span>`}</button>`}).join('');
  return `<div class=ui><div class=top><h1>정비</h1><span class="dim cut" style="flex:1">${where}${foes}</span>${oathPill()}
    <span class=pill><i class=dot style="background:#d0493c"></i>회복약 <b>${inv.potion}</b></span><span class=pill><i class=dot style="background:#d9cfb8"></i>붕대 <b>${inv.bandage}</b></span>
@@ -1053,7 +1054,7 @@ function rulesView(u){
 }
 // 출전 준비: 해금된 직업을 눌러 넷을 채움(같은 직업 여럿도 됨). 고르는 동안 H가 곧 고른 명단
 function partyView(){
- const few=POOL().length+locked().length<=8,cards=POOL().map(k=>{const d=HEROES[k];return `<button class=card data-pc="${k}" ${H.length<4?'':'aria-disabled=true style="opacity:.45"'}><div class=stand>${spr({...d,cls:d.name},74,90)}</div><b style="font-size:.125rem;white-space:nowrap">${d.name}</b><span class=dim style="font-size:.1rem">${d.role}</span></button>`}).join('')
+ const few=POOL().length+locked().length<=8,cards=POOL().map(k=>{const d=HEROES[k];return `<button class=card data-pc="${k}" ${H.length<4?'':'aria-disabled=true style="opacity:.45"'}><div class=stand>${spr({...d,cls:d.name},94,90)}</div><b style="font-size:.125rem;white-space:nowrap">${d.name}</b><span class=dim style="font-size:.1rem">${d.role}</span></button>`}).join('')
   +locked().map(u=>`<div class="card lock"><div class=stand style="display:flex;align-items:center;justify-content:center;font-size:.4rem">?</div><b style="font-size:.125rem">???</b><span class=dim style="font-size:.1rem">${u.t}</span></div>`).join('');
  const rows=[0,1,2,3].map(i=>{const p=H[i];if(!p)return `<div class="card empty">${i+1}번 · 비어 있음</div>`;
   return `<button class=card data-unpick="${i}" aria-label="${p.name} 빼기">${face(p,44,108)}<div style="flex:1;min-width:0"><div class=cut style="font-size:.14rem;font-weight:900">${p.name} <span class=dim style="font-size:.11rem;font-weight:500">${who(p)}</span></div><div class=dim style="font-size:.1rem">누르면 명단에서 빠집니다</div></div><span style="width:.3rem;text-align:right;font-size:.12rem;font-weight:900;color:#e6b450">${i+1}번</span></button>`}).join('');
@@ -1063,7 +1064,7 @@ function partyView(){
 }
 function recruitView(){
  const full=H.length>=4,o=offers[pickOffer],out=full&&H[pickOut];
- const cards=offers.map((c,i)=>`<button class="card ${c===o?'on':''}" data-offer="${i}" aria-pressed=${c===o}><span class=tag>${c.role}</span><div class=stand>${spr(c,100,150)}</div>
+ const cards=offers.map((c,i)=>`<button class="card ${c===o?'on':''}" data-offer="${i}" aria-pressed=${c===o}><span class=tag>${c.role}</span><div class=stand>${spr(c,112,150)}</div>
    <div style="display:flex;align-items:baseline;gap:.06rem"><b style="font-size:.18rem;font-weight:900;line-height:1.3">${c.name}</b><span class=dim style="font-size:.12rem">${who(c)} · Lv${c.lv}</span></div>
    <div class=mini><span>체력 <b>${c.max}</b></span><span>속도 <b>${c.spd}</b></span><span>회피 <b>${evOf(c)}</b></span></div>${c.skills.map(s=>skillRow(s)).join('')}</button>`).join('');
  const rows=[0,1,2,3].map(i=>{const p=H[i];if(!p)return `<div class="card empty">${i==H.length?`${i+1}번 · ${o.name}${josa(o.name,'이','가')} 설 자리`:'빈 자리'}</div>`;const bye=p===out;
