@@ -6,6 +6,9 @@ const names=r=>r&&r.targets.map(t=>t.spr);
 // 장비 시험용: 장비를 찬 영웅(체력 50/50), 정해진 피해만 주는 적
 const full=u=>Object.assign(u,{hp:50,max:50,crit:-1,bonus:0}),wear=(k,g)=>{const u=h(k);S.equip(u,g);return full(u)};
 const skill=(u,n)=>u.skills.find(s=>s.n==n),foe=(s,o)=>Object.assign(e('st'),{crit:-1,bonus:0,hp:99,max:99,skills:[{n:'x',from:[0,1,2,3],to:[0],dmg:[10,10],...s}]},o);
+// 성기사 시험용: 기사·성기사·창병·궁수와 1번을 10씩 때리는 적 하나. fixed: 주사위를 한 값으로 고정
+const pal=()=>{const H=['knight','paladin','spear','archer'].map(k=>full(h(k))),t=foe();S.setH(H);S.setE([t]);return{p:H[1],H,t}};
+const fixed=async(r,f)=>{const m=Math.random;Math.random=()=>r;try{await f()}finally{Math.random=m}};
 const tests={
  '방패 뒤의 적은 근접으로 못 때린다'(){
   const k=h('knight'),E=[e('gd'),e('wh'),e('wl')];
@@ -212,6 +215,39 @@ const tests={
   assert.equal(act(n,[n]),'지팡이질');assert.equal(act(n,[a,n]),'지팡이질');assert.equal(act(s,[s]),'창대로 치기');
   assert.equal(act(n,[a,n,b]),null);assert.equal(act(s,[s,a]),null);assert.equal(act(n,[a,b,n]),'저주'); // 끌려 나왔고 뒤에 자리가 있으면 지금처럼 한 차례를 써서 물러난다
   const E=[a,n,b];S.setE(E);await S.turn(n);assert.equal(E.indexOf(n),2);
+ },
+ // ── 성기사(docs/design/2026-12-28-paladin.md) ──
+ async '가호: 나와 양옆만 받고, 다음 한 번의 피해를 1/3(올림) 막은 뒤 사라진다'(){
+  const{p,H,t}=pal();await S.turn(p);assert.deepEqual(H.map(x=>!!x.ward),[true,true,true,false]);assert.equal(p.last,'가호');
+  for(const[d,left]of[[9,44],[14,41],[10,44],[1,49]]){p.hp=50;p.ward=null;p.last=null;await S.turn(p);t.skills[0].dmg=[d,d];t.skills[0].to=[1];await S.turn(t);assert.equal(p.hp,left,`${d} 피해`);assert.ok(!p.ward)}
+  p.hp=50;t.skills[0].dmg=[10,10];await S.turn(t);assert.equal(p.hp,40);
+ },
+ async '가호: 회피하면 남고, 여럿을 치는 공격은 각자의 가호로 막고, 전투가 끝나면 사라진다'(){
+  const{p,H,t}=pal();await S.turn(p);t.skills[0]={n:'x',from:[0],to:[0,1],all:true,dmg:[9,9]};H[0].ev=1;for(let i=0;i<50&&H[0].hp==50;i++){p.hp=50;const w=!!p.ward;const k=H[0].ward;await S.turn(t);assert.equal(p.hp,w?44:41);if(H[0].hp==50)assert.ok(k&&H[0].ward);else assert.equal(H[0].hp,44)}
+  H[2].ward||(p.last=null,await S.turn(p));assert.ok(H[2].ward);S.freshen();assert.ok(!H.some(x=>x.ward));
+ },
+ async '가호: 빈사면 그 한 번만 죽을 확률이 절반'(){
+  const die=async(r,ward,dp)=>{const{p,H,t}=pal(),k=H[0];if(ward)await S.turn(p);k.dying=true;k.hp=0;if(dp)k.deathP=dp;await fixed(r,()=>S.turn(t));assert.ok(!k.ward);assert.equal(k.deathP,dp);return!!k.dead};
+  assert.equal(await die(.3,false),true);assert.equal(await die(.3,true),false);assert.equal(await die(.19,true),true);
+  assert.equal(await die(.15,false,.2),true);assert.equal(await die(.15,true,.2),false);
+ },
+ async '가호: 겹치지 않고 더 많이 막는 쪽이 남는다'(){
+  const{p,H,t}=pal(),q=full(h('paladin'));S.PERKS.ward.f(q);q.rules=p.rules=[{c:'always',s:'가호'}];H[0]=q;S.setH(H);await S.turn(q);await S.turn(p);await S.turn(p);
+  t.skills[0].to=[1];await S.turn(t);assert.equal(p.hp,45);await S.turn(t);assert.equal(p.hp,35);
+ },
+ async '가호는 서약과 반동을 막지 않고, 서약을 어기지도 않는다'(){
+  const{p}=pal(),b=e('tb');S.setE([b]);S.setOath('heal');await S.turn(p);S.setOath('hide');p.last=null;await S.turn(p);assert.equal(p.hp,50);assert.ok(p.ward);
+  p.rules=[{c:'always',s:'가호'}];S.setOath('same');await S.turn(p);S.setOath(null);assert.equal(p.hp,48);assert.ok(p.ward);
+  const g=full(h('gambler'));g.rules=[{c:'always',s:'올인'}];g.ward={n:3};S.setH([g]);S.setE([foe({},{hp:9999})]);for(let i=0;i<99&&g.hp==50;i++)await S.turn(g);assert.equal(g.hp,47);assert.ok(g.ward);
+ },
+ async '성스러운 망치: 내 가호가 남아 있으면 +3, 기본 규칙은 가호와 망치를 번갈아 쓴다'(){
+  const{p,t}=pal();skill(p,'성스러운 망치').dmg=[5,5];await S.turn(p);assert.equal(t.hp,99);await S.turn(p);assert.equal(t.hp,91);assert.ok(p.ward);await S.turn(p);assert.equal(p.last,'가호');p.ward=null;await S.turn(p);assert.equal(t.hp,86);
+  S.setH([p]);p.last=null;assert.equal(S.decide(p,[p],[t]).s.n,'가호');
+ },
+ async '두터운 가호: 절반을 막는다. 되갚는 빛: 가호가 깨지면 때린 적이 4 피해'(){
+  const{p,H,t}=pal(),k=H[0];S.PERKS.ward.f(p);await S.turn(p);await S.turn(t);assert.equal(k.hp,45);assert.equal(t.hp,99);
+  S.PERKS.back.f(p);p.last=null;await S.turn(p);await S.turn(t);assert.equal(t.hp,95);await S.turn(t);assert.equal(t.hp,95); // 가호가 없으면 되갚지 않음
+  S.setE([t,foe()]);S.equip(k,'shovel');k.hp=20;t.hp=4;p.last=null;await S.turn(p);await S.turn(t);assert.ok(t.dead);assert.equal(S.getE().length,1);assert.equal(k.hp,18); // 5 맞고, 삽으로 3 회복
  },
  // ── 장비(docs/design/2026-12-27-gear.md) ──
  '장비를 차면 최대 체력만 오르고, 뺐다 껴도 체력이 차지 않는다'(){
