@@ -65,7 +65,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 @keyframes resIn{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 #campUi.open{display:flex}#campUi b{color:#e6b450;font-size:15px}#campUi button{text-align:left;padding:8px 10px;line-height:1.35}#campUi small{display:block;font-weight:400;color:#9a92a6;font-size:12px}
 .skill{display:flex;align-items:center;gap:.08rem;min-width:0}.skill b{white-space:nowrap}.skill .cut{flex:1;font-size:.11rem}
-.spr{display:block;flex:none;image-rendering:pixelated;background-repeat:no-repeat;position:relative}
+.spr{display:block;flex:none;image-rendering:pixelated;position:relative}
 .stand{position:relative;display:flex;align-items:flex-end;justify-content:center;width:100%}
 .stand::before{content:'';position:absolute;bottom:0;width:.76rem;height:.12rem;border-radius:50%;background:#000;opacity:.55}
 .face{border-radius:.1rem;background:#0d0c11;overflow:hidden;display:flex;justify-content:center;flex:none}
@@ -1045,8 +1045,10 @@ function sprBox(k){if(BOX[k])return BOX[k];const im=IMG[k];if(!im.complete||!im.
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>20){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   if(x1>=x0)b={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}catch(e){} // file://로 열면 픽셀을 못 읽음 → 프레임 전체 사용
  return BOX[k]=b}
-function spr(u,H_,W_){const b=sprBox(u.spr);if(!b)return '';const im=IMG[u.spr],k=Math.min(H_/b.h,W_/b.w)/100,r=v=>(v*k).toFixed(4)+'rem';
- return `<span class=spr role=img aria-label="${u.cls}" style="width:${r(b.w)};height:${r(b.h)};background-image:url(sprites/${u.spr}.png);background-size:${r(im.width)} ${r(im.height)};background-position:${r(-b.x)} ${r(-b.y)}"></span>`}
+// 정비 화면은 누를 때마다 새로 만들어지므로 그림 주소를 태그에 적으면 안 된다: 캐시 기한(10분)이 지나면 서버에 다시 물어보는 동안 인물이 사라진다. 이미 받아 둔 IMG를 paintSpr가 캔버스에 바로 그린다
+function spr(u,H_,W_){const b=sprBox(u.spr);if(!b)return '';const k=Math.min(H_/b.h,W_/b.w)/100,r=v=>(v*k).toFixed(4)+'rem';
+ return `<canvas class=spr data-spr=${u.spr} width=${b.w} height=${b.h} role=img aria-label="${u.cls}" style="width:${r(b.w)};height:${r(b.h)}"></canvas>`}
+const paintSpr=()=>prepEl.querySelectorAll('.spr').forEach(c=>{const k=c.dataset.spr,b=sprBox(k);c.getContext('2d').drawImage(IMG[k],b.x,b.y,b.w,b.h,0,0,b.w,b.h)});
 for(const d of Object.values(HEROES))IMG[d.spr].addEventListener('load',()=>{if(prepEl.classList.contains('open'))renderPrep()});
 const face=(u,s,h)=>`<span class=face style="width:${s/100}rem;height:${s/100}rem">${spr(u,h,999)}</span>`;
 const posDots=(from,p)=>`<span class=pos role=img aria-label="${from.map(p=>p+1).join('·')}번 자리">${[3,2,1,0].map(k=>`<i class="${from.includes(k)?'on':''} ${k===p?'cur':''}"></i>`).join('')}</span>`; // 왼쪽=후열(4번), 오른쪽=전열(1번)
@@ -1165,7 +1167,7 @@ function renderPrep(){
  if(!H.includes(sel))sel=H[0];
  if(view=='recruit'&&!offers.length||view=='level'&&!ups)view='main';
  const top=prepEl.querySelector('.rules,.pool')?.scrollTop;
- prepEl.innerHTML=(view=='party'?partyView():view=='rules'?rulesView(sel):view=='recruit'?recruitView():view=='level'?levelView():mainView(sel))+(sheet?sheetView(sel):'');
+ prepEl.innerHTML=(view=='party'?partyView():view=='rules'?rulesView(sel):view=='recruit'?recruitView():view=='level'?levelView():mainView(sel))+(sheet?sheetView(sel):'');paintSpr();
  if(top)prepEl.querySelector('.rules,.pool')?.scrollTo(0,top);
 }
 // 출전 준비에서 인물을, 가방에서 장비를 꾹 누르면(PC는 오른쪽 클릭도) 설명
