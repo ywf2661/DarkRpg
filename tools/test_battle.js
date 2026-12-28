@@ -207,6 +207,12 @@ const tests={
   S.setStage(3);for(let i=0;i<100;i++){for(const r of[0,1])assert.ok(!S.genEnemies('combat',r).some(u=>u.spr=='thousand_prayers'));const x=S.genEnemies('elite',4);assert.equal(x.length,4);assert.ok(x[0].wall)}
   assert.deepEqual(S.genEnemies('boss',7).map(u=>u.spr),['moss_twig','web_weaver','thousand_prayers','bladed_bloom']);S.setStage(1);
  },
+ async '강령술사와 해골창병: 제자리로 돌아갈 수 없을 때만 앞자리 기술을 쓴다'(){
+  const k=full(h('knight')),act=(u,E)=>{S.setH([k]);S.setE(E);const r=S.decide(u,E,[k]);return r&&(r.s?r.s.n:'이동')},n=e('nc'),s=e('sp'),a=e('sk'),b=e('sk');
+  assert.equal(act(n,[n]),'지팡이질');assert.equal(act(n,[a,n]),'지팡이질');assert.equal(act(s,[s]),'창대로 치기');
+  assert.equal(act(n,[a,n,b]),null);assert.equal(act(s,[s,a]),null);assert.equal(act(n,[a,b,n]),'저주'); // 끌려 나왔고 뒤에 자리가 있으면 지금처럼 한 차례를 써서 물러난다
+  const E=[a,n,b];S.setE(E);await S.turn(n);assert.equal(E.indexOf(n),2);
+ },
  // ── 장비(docs/design/2026-12-27-gear.md) ──
  '장비를 차면 최대 체력만 오르고, 뺐다 껴도 체력이 차지 않는다'(){
   S.setBag([]);const u=h('knight');u.max=30;u.hp=5;for(let i=0;i<3;i++){S.equip(u,'plate');assert.deepEqual([u.hp,u.max],[5,38]);S.unequip(u);assert.deepEqual([u.hp,u.max],[5,30])}
