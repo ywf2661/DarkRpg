@@ -3,6 +3,9 @@ const assert=require('assert'),S=require('./battle_code.js');
 const h=k=>Object.assign(S.hero(k,k,'calm'),{ev:0}),e=k=>Object.assign(S.mk({...S.FOES[k]},'e'),{ev:0});
 const use=(u,n,mine,foes,pk)=>S.useSkill(u,u.skills.find(s=>s.n==n),mine,foes,pk);
 const names=r=>r&&r.targets.map(t=>t.spr);
+// 장비 시험용: 장비를 찬 영웅(체력 50/50), 정해진 피해만 주는 적
+const full=u=>Object.assign(u,{hp:50,max:50,crit:-1,bonus:0}),wear=(k,g)=>{const u=h(k);S.equip(u,g);return full(u)};
+const skill=(u,n)=>u.skills.find(s=>s.n==n),foe=(s,o)=>Object.assign(e('st'),{crit:-1,bonus:0,hp:99,max:99,skills:[{n:'x',from:[0,1,2,3],to:[0],dmg:[10,10],...s}]},o);
 const tests={
  '방패 뒤의 적은 근접으로 못 때린다'(){
   const k=h('knight'),E=[e('gd'),e('wh'),e('wl')];
@@ -204,6 +207,68 @@ const tests={
   S.setStage(3);for(let i=0;i<100;i++){for(const r of[0,1])assert.ok(!S.genEnemies('combat',r).some(u=>u.spr=='thousand_prayers'));const x=S.genEnemies('elite',4);assert.equal(x.length,4);assert.ok(x[0].wall)}
   assert.deepEqual(S.genEnemies('boss',7).map(u=>u.spr),['moss_twig','web_weaver','thousand_prayers','bladed_bloom']);S.setStage(1);
  },
+ // ── 장비(docs/design/2026-12-27-gear.md) ──
+ '장비를 차면 최대 체력만 오르고, 뺐다 껴도 체력이 차지 않는다'(){
+  S.setBag([]);const u=h('knight');u.max=30;u.hp=5;for(let i=0;i<3;i++){S.equip(u,'plate');assert.deepEqual([u.hp,u.max],[5,38]);S.unequip(u);assert.deepEqual([u.hp,u.max],[5,30])}
+  S.equip(u,'plate');u.hp=38;S.unequip(u);assert.deepEqual([u.hp,u.max],[30,30]);
+ },
+ '징 박힌 장화: 회피 5%'(){assert.equal(S.evNow(wear('knight','boots')),.05)},
+ async '묘지기의 삽: 쓰러뜨리면 모두 체력 3 회복, 봉오리는 안 침'(){
+  S.setStage(3);const a=wear('archer','shovel'),k=full(h('knight')),t=e('tw'),o=foe();a.rules=[{c:'always',s:'단검',p:'front'}];k.hp=a.hp=20;t.hp=1;S.setH([a,k]);S.setE([t,o]);
+  await S.turn(a);assert.deepEqual([a.hp,k.hp],[23,23]);const b=S.getE()[0];assert.ok(b.bud);b.hp=1;await S.turn(a);assert.ok(!S.getE().includes(b));assert.deepEqual([a.hp,k.hp],[23,23]);
+  o.hp=99;await S.turn(a);assert.deepEqual([a.hp,k.hp],[23,23]);S.setStage(1);
+ },
+ async '묘지기의 삽: 반격과 역병으로 쓰러뜨려도 회복한다'(){
+  const d=wear('duelist','shovel'),t=foe({},{hp:1});d.ev=1;S.setH([d]);S.setE([t,foe()]);for(let i=0;i<60&&!t.dead;i++){d.hp=20;await S.turn(t)}assert.ok(t.dead);assert.equal(d.hp,23);
+  const p=wear('plague','shovel'),k=full(h('knight')),r=foe();p.hp=k.hp=20;p.rules=[{c:'always',s:'역병 포자'}];S.setH([k,p]);S.setE([r,foe()]);r.taunt=9;await S.turn(p);assert.ok(r.plague);r.hp=1;await S.turn(r);assert.ok(r.dead);assert.deepEqual([k.hp,p.hp],[23,23]);
+ },
+ async '성수 적신 천: 기절하지 않는다'(){
+  const t=foe({stun:99});for(const[u,want]of[[wear('knight','cloth'),false],[full(h('knight')),true]]){S.setH([u]);S.setE([t]);await S.turn(t);assert.equal(!!u.stun,want);assert.equal(u.hp,40)}
+ },
+ '가라앉은 창날: 근접 공격이 방패병을 넘는다'(){
+  const a=h('knight'),s=wear('spear','tip'),E=[e('gd'),e('st')];assert.deepEqual(names(use(s,'꿰뚫기',[a,s],E)),['gate_guard','gate_sentry']);assert.ok(!use(s,'꿰뚫기',[a,s],E).blocked);
+ },
+ async '위병의 방패 조각: 1번 자리에서만 받는 피해 -1, 최소 1'(){
+  const u=wear('knight','shard'),b=full(h('spear')),t=foe();S.setH([u,b]);S.setE([t]);await S.turn(t);assert.equal(u.hp,41);
+  t.skills[0].dmg=[1,1];await S.turn(t);assert.equal(u.hp,40);t.skills[0].dmg=[10,10];t.skills[0].to=[1];S.setH([b,u]);await S.turn(t);assert.equal(u.hp,30);
+ },
+ async '정원사의 낫: 쓰러뜨린 적은 봉오리를 남기지 않는다'(){
+  S.setStage(3);for(const[u,want]of[[wear('knight','sickle'),0],[full(h('knight')),1]]){const t=e('tw');t.hp=1;u.rules=[{c:'always',s:'방패 강타',p:'front'}];S.setH([u]);S.setE([t,foe()]);await S.turn(u);assert.ok(t.dead);assert.equal(S.getE().filter(x=>x.bud).length,want)}S.setStage(1);
+ },
+ async '깃털 망토: 여럿을 치는 공격만 절반'(){
+  const u=wear('knight','mantle'),b=full(h('spear')),t=foe({to:[0,1],all:true,dmg:[11,11]});S.setH([u,b]);S.setE([t]);await S.turn(t);assert.deepEqual([u.hp,b.hp],[44,39]);
+  u.taunt=5;await S.turn(t);assert.deepEqual([u.hp,b.hp],[38,39]);t.skills=[{n:'y',from:[0],to:[0],dmg:[10,10]}];await S.turn(t);assert.equal(u.hp,28);
+ },
+ async '시들지 않는 꽃: 전투마다 한 번, 라운드가 끝나면 체력 8로 일어난다'(){
+  const u=wear('knight','flower'),b=full(h('spear')),down=()=>{u.hp=b.hp=0;u.dying=b.dying=true};S.setH([u,b]);S.setE([foe()]);down();await S.roundEnd();assert.deepEqual([u.hp,!!u.dying,b.hp,b.dying],[8,false,0,true]);
+  down();await S.roundEnd();assert.ok(u.dying);S.freshen();await S.roundEnd();assert.equal(u.hp,8);
+ },
+ async '녹슨 곁쇠: 두 라운드 만에 나온다'(){
+  S.setStage(4);const H=[...['knight','spear','archer'].map(h),wear('priest','pick')],n=e('nu');S.setH(H.slice());S.setE([n]);S.jail(n,H[3]);await S.roundEnd();assert.equal(S.cells().length,1);await S.roundEnd();assert.equal(S.cells().length,0);assert.deepEqual(S.getH(),H);S.setStage(1);
+ },
+ async '의사의 가면: 받는 치유 +3, 얼어붙지 않는다'(){
+  const run=async m=>{const k=m?wear('knight','mask'):full(h('knight')),p=full(h('priest')),t=foe({noheal:true});p.rules=[{c:'always',s:'치유'}];p.skills.find(s=>s.n=='치유').heal=[5,5];S.setH([k,h('spear'),p]);S.setE([t]);await S.turn(t);assert.equal(!!k.noheal,!m);k.noheal=0;await S.turn(p);return k.hp};
+  assert.equal(await run(true),48);assert.equal(await run(false),45);
+ },
+ async '광대의 방울: 전투마다 첫 차례에만 두 번 행동한다'(){
+  const u=wear('knight','bell'),t=foe({},{hp:999,max:999});skill(u,'방패 강타').dmg=[5,5];u.rules=[{c:'always',s:'방패 강타'}];S.setH([u]);S.setE([t]);S.freshen();
+  await S.turn(u);assert.equal(t.hp,989);await S.turn(u);assert.equal(t.hp,984);S.freshen();await S.turn(u);assert.equal(t.hp,974);
+ },
+ async '광대의 방울: 두 번째 행동에서는 도발이 줄지 않는다'(){
+  const run=async u=>{u.rules=[{c:'always',s:'도발'}];S.setH([u]);S.setE([foe()]);S.freshen();await S.turn(u);u.rules=[];await S.turn(u);return u.taunt};
+  assert.equal(await run(wear('knight','bell')),await run(full(h('knight'))));
+ },
+ async '광대의 방울: 갇혀서 지나간 차례에는 쓰이지 않는다'(){
+  S.setStage(4);const u=wear('knight','bell'),n=e('nu');n.hp=n.max=999;skill(u,'방패 강타').dmg=[5,5];u.rules=[{c:'always',s:'방패 강타'}];S.setH([u,h('spear'),h('archer')]);S.setE([n]);S.freshen();S.jail(n,u);await S.turn(u);assert.equal(n.hp,999);
+  for(let i=0;i<3;i++)await S.roundEnd();assert.equal(S.cells().length,0);await S.turn(u);assert.equal(n.hp,989);S.setStage(1);
+ },
+ '장비 뽑기: 스테이지 장비와 공통 장비를 가려 뽑고, 가진 것은 피한다'(){
+  const common=['boots','cloak','plate','rosary','sword'],by={1:['chain','cloth','shovel'],2:['chain','shard','tip'],3:['flower','mantle','sickle'],4:['bell','mask','pick']};
+  const seen=st=>{const o=new Set;for(let i=0;i<300;i++)o.add(S.rollGear(st));return[...o].sort()};
+  S.setBag([]);S.setH([h('knight')]);assert.deepEqual(seen(0),common);for(const n in by)assert.deepEqual(seen(+n),by[n]);
+  S.setBag(['cloth']);S.setH([wear('knight','chain')]);assert.deepEqual(seen(1),['shovel']);S.setBag(['cloth','shovel']);assert.deepEqual(seen(1),by[1]);S.setBag([]);
+ },
+ '장비마다 이름·짧은 설명·긴 설명이 있다'(){assert.equal(Object.keys(S.GEAR).length,16);for(const[k,g]of Object.entries(S.GEAR))assert.ok(g.n&&g.d&&g.x,k)},
 };
 (async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
  console.log(bad?`${bad}개 실패`:'모두 통과');process.exit(bad?1:0)})();
