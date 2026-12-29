@@ -3,6 +3,14 @@ const assert=require('assert'),S=require('./battle_code.js');
 const h=k=>Object.assign(S.hero(k,k,'calm'),{ev:0}),e=k=>Object.assign(S.mk({...S.FOES[k]},'e'),{ev:0});
 const use=(u,n,mine,foes,pk)=>S.useSkill(u,u.skills.find(s=>s.n==n),mine,foes,pk);
 const names=r=>r&&r.targets.map(t=>t.spr);
+// 장비 시험용: 장비를 찬 영웅(체력 50/50), 정해진 피해만 주는 적
+const full=u=>Object.assign(u,{hp:50,max:50,crit:-1,bonus:0}),wear=(k,g)=>{const u=h(k);S.equip(u,g);return full(u)};
+const skill=(u,n)=>u.skills.find(s=>s.n==n),foe=(s,o)=>Object.assign(e('st'),{crit:-1,bonus:0,hp:99,max:99,skills:[{n:'x',from:[0,1,2,3],to:[0],dmg:[10,10],...s}]},o);
+// 성기사 시험용: 기사·성기사·창병·궁수와 1번을 10씩 때리는 적 하나. fixed: 주사위를 한 값으로 고정
+const pal=()=>{const H=['knight','paladin','spear','archer'].map(k=>full(h(k))),t=foe();S.setH(H);S.setE([t]);return{p:H[1],H,t}};
+const fixed=async(r,f)=>{const m=Math.random;Math.random=()=>r;try{await f()}finally{Math.random=m}};
+// 거머리 의사 시험용: 기사·거머리 의사·창병·사제와 1번을 10씩 때리는 적 둘. 우리 편 피해는 1로 고정
+const lee=()=>{const H=['knight','leech','spear','priest'].map(k=>full(h(k))),E=[foe(),foe()];for(const u of H)for(const s of u.skills)if(s.dmg)s.dmg=[1,1],s.stun=0;S.setH(H);S.setE(E);const[k,d,s,p]=H;k.rules=[{c:'always',s:'방패 강타',p:'front'}];return{k,d,s,p,H,E}};
 const tests={
  '방패 뒤의 적은 근접으로 못 때린다'(){
   const k=h('knight'),E=[e('gd'),e('wh'),e('wl')];
@@ -54,7 +62,7 @@ const tests={
   assert.equal((await run('hide','knight',bash)).u.hp,50);
   assert.equal((await run('hide','knight',taunt,{stone:false})).u.hp,50);
   assert.equal((await run('heal','priest',heal)).u.hp,50);
-  r=await run('heal','priest',cure);assert.ok(r.u.hp>=52&&r.u.hp<=55); // 자신을 6~9 치유하고 4를 맞음
+  r=await run('heal','priest',cure);assert.ok(r.u.hp>=51&&r.u.hp<=53); // 자신을 5~7 치유하고 4를 맞음
   assert.equal((await run('same','knight',bash,{last:'방패 강타'})).u.hp,48);
   r=await run('same','knight',bash);assert.equal(r.u.hp,50);assert.equal(r.u.last,'방패 강타');
   r=await run('hide','knight',taunt,{dying:true});assert.ok(!r.u.dead&&r.u.hp==0);
@@ -179,10 +187,10 @@ const tests={
   assert.deepEqual(S.genEnemies('boss',7).map(u=>u.fkey),['dg','sc','jk','wd']);S.setStage(1);
  },
  // ── 역병숙주 ──
- async '역병: 차례마다 절반(올림) 피해, 3마다 공격 -1, 최대 10'(){
+ async '역병: 차례마다 절반(올림) 피해, 5마다 공격 -1, 최대 10'(){
   const p=h('plague'),k=h('knight'),t=e('st');p.bonus=0;p.crit=-1;k.hp=k.max=500;t.hp=t.max=200;S.setH([k,p]);S.setE([t]);p.rules=[{c:'always',s:'역병 포자'}];
   await S.turn(p);assert.equal(t.plague,2);assert.ok(t.hp==199||t.hp==198);for(let i=0;i<6;i++)await S.turn(p);assert.equal(t.plague,10);
-  t.hp=200;t.skills=[{n:'x',from:[0],to:[0],dmg:[5,5]}];t.crit=-1;k.hp=500;await S.turn(t);assert.equal(t.hp,195);assert.equal(k.hp,498);t.stun=true;await S.turn(t);assert.equal(t.hp,190);
+  t.hp=200;t.skills=[{n:'x',from:[0],to:[0],dmg:[5,5]}];t.crit=-1;k.hp=500;await S.turn(t);assert.equal(t.hp,195);assert.equal(k.hp,497);t.plague=9;k.hp=500;await S.turn(t);assert.equal(k.hp,496);t.hp=195;t.plague=10;t.stun=true;await S.turn(t);assert.equal(t.hp,190);
  },
  async '역병으로 쓰러지면 바로 치워지고, 전염이 있으면 양옆으로 절반이 옮는다'(){
   const p=h('plague'),k=h('knight'),E=[e('sk'),e('st'),e('sp')];S.setH([k,p]);S.setE(E);const[a,b,c]=E;b.plague=5;b.hp=2;k.hp=k.max=99;await S.turn(b);assert.deepEqual(E,[a,c]);assert.equal(k.hp,99);assert.ok(!a.plague);
@@ -204,6 +212,158 @@ const tests={
   S.setStage(3);for(let i=0;i<100;i++){for(const r of[0,1])assert.ok(!S.genEnemies('combat',r).some(u=>u.spr=='thousand_prayers'));const x=S.genEnemies('elite',4);assert.equal(x.length,4);assert.ok(x[0].wall)}
   assert.deepEqual(S.genEnemies('boss',7).map(u=>u.spr),['moss_twig','web_weaver','thousand_prayers','bladed_bloom']);S.setStage(1);
  },
+ async '강령술사와 해골창병: 제자리로 돌아갈 수 없을 때만 앞자리 기술을 쓴다'(){
+  const k=full(h('knight')),act=(u,E)=>{S.setH([k]);S.setE(E);const r=S.decide(u,E,[k]);return r&&(r.s?r.s.n:'이동')},n=e('nc'),s=e('sp'),a=e('sk'),b=e('sk');
+  assert.equal(act(n,[n]),'지팡이질');assert.equal(act(n,[a,n]),'지팡이질');assert.equal(act(s,[s]),'창대로 치기');
+  assert.equal(act(n,[a,n,b]),null);assert.equal(act(s,[s,a]),null);assert.equal(act(n,[a,b,n]),'저주'); // 끌려 나왔고 뒤에 자리가 있으면 지금처럼 한 차례를 써서 물러난다
+  const E=[a,n,b];S.setE(E);await S.turn(n);assert.equal(E.indexOf(n),2);
+ },
+ // ── 성기사(docs/design/2026-12-28-paladin.md) ──
+ async '가호: 나와 양옆만 받고, 다음 한 번의 피해를 1/3(올림) 막은 뒤 사라진다'(){
+  const{p,H,t}=pal();await S.turn(p);assert.deepEqual(H.map(x=>!!x.ward),[true,true,true,false]);assert.equal(p.last,'가호');
+  for(const[d,left]of[[9,44],[14,41],[10,44],[1,49]]){p.hp=50;p.ward=null;p.last=null;await S.turn(p);t.skills[0].dmg=[d,d];t.skills[0].to=[1];await S.turn(t);assert.equal(p.hp,left,`${d} 피해`);assert.ok(!p.ward)}
+  p.hp=50;t.skills[0].dmg=[10,10];await S.turn(t);assert.equal(p.hp,40);
+ },
+ async '가호: 회피하면 남고, 여럿을 치는 공격은 각자의 가호로 막고, 전투가 끝나면 사라진다'(){
+  const{p,H,t}=pal();await S.turn(p);t.skills[0]={n:'x',from:[0],to:[0,1],all:true,dmg:[9,9]};H[0].ev=1;for(let i=0;i<50&&H[0].hp==50;i++){p.hp=50;const w=!!p.ward;const k=H[0].ward;await S.turn(t);assert.equal(p.hp,w?44:41);if(H[0].hp==50)assert.ok(k&&H[0].ward);else assert.equal(H[0].hp,44)}
+  H[2].ward||(p.last=null,await S.turn(p));assert.ok(H[2].ward);S.freshen();assert.ok(!H.some(x=>x.ward));
+ },
+ async '가호: 빈사면 그 한 번만 죽을 확률이 절반'(){
+  const die=async(r,ward,dp)=>{const{p,H,t}=pal(),k=H[0];if(ward)await S.turn(p);k.dying=true;k.hp=0;if(dp)k.deathP=dp;await fixed(r,()=>S.turn(t));assert.ok(!k.ward);assert.equal(k.deathP,dp);return!!k.dead};
+  assert.equal(await die(.3,false),true);assert.equal(await die(.3,true),false);assert.equal(await die(.19,true),true);
+  assert.equal(await die(.15,false,.2),true);assert.equal(await die(.15,true,.2),false);
+ },
+ async '가호: 겹치지 않고 더 많이 막는 쪽이 남는다'(){
+  const{p,H,t}=pal(),q=full(h('paladin'));S.PERKS.ward.f(q);q.rules=p.rules=[{c:'always',s:'가호'}];H[0]=q;S.setH(H);await S.turn(q);await S.turn(p);await S.turn(p);
+  t.skills[0].to=[1];await S.turn(t);assert.equal(p.hp,45);await S.turn(t);assert.equal(p.hp,35);
+ },
+ async '가호는 서약과 반동을 막지 않고, 서약을 어기지도 않는다'(){
+  const{p}=pal(),b=e('tb');S.setE([b]);S.setOath('heal');await S.turn(p);S.setOath('hide');p.last=null;await S.turn(p);assert.equal(p.hp,50);assert.ok(p.ward);
+  p.rules=[{c:'always',s:'가호'}];S.setOath('same');await S.turn(p);S.setOath(null);assert.equal(p.hp,48);assert.ok(p.ward);
+  const g=full(h('gambler'));g.rules=[{c:'always',s:'올인'}];g.ward={n:3};S.setH([g]);S.setE([foe({},{hp:9999})]);for(let i=0;i<99&&g.hp==50;i++)await S.turn(g);assert.equal(g.hp,47);assert.ok(g.ward);
+ },
+ async '성스러운 망치: 내 가호가 남아 있으면 +3, 기본 규칙은 가호와 망치를 번갈아 쓴다'(){
+  const{p,t}=pal();skill(p,'성스러운 망치').dmg=[5,5];await S.turn(p);assert.equal(t.hp,99);await S.turn(p);assert.equal(t.hp,91);assert.ok(p.ward);await S.turn(p);assert.equal(p.last,'가호');p.ward=null;await S.turn(p);assert.equal(t.hp,86);
+  S.setH([p]);p.last=null;assert.equal(S.decide(p,[p],[t]).s.n,'가호');
+ },
+ async '두터운 가호: 절반을 막는다. 되갚는 빛: 가호가 깨지면 때린 적이 4 피해'(){
+  const{p,H,t}=pal(),k=H[0];S.PERKS.ward.f(p);await S.turn(p);await S.turn(t);assert.equal(k.hp,45);assert.equal(t.hp,99);
+  S.PERKS.back.f(p);p.last=null;await S.turn(p);await S.turn(t);assert.equal(t.hp,95);await S.turn(t);assert.equal(t.hp,95); // 가호가 없으면 되갚지 않음
+  S.setE([t,foe()]);S.equip(k,'shovel');k.hp=20;t.hp=4;p.last=null;await S.turn(p);await S.turn(t);assert.ok(t.dead);assert.equal(S.getE().length,1);assert.equal(k.hp,18); // 5 맞고, 삽으로 3 회복
+ },
+ // ── 거머리 의사(docs/design/2026-12-28-leech-doctor.md) ──
+ async '거머리: 한 번에 한 적에게만 붙고, 그 적의 차례가 두 번 오면 떨어진다'(){
+  const{d,E}=lee(),[a]=E,did=async()=>{await S.turn(d);return d.last};assert.equal(await did(),'거머리');assert.deepEqual(E.map(x=>x.leech||0),[2,0]);assert.equal(await did(),'사혈침');
+  a.again=true;await S.turn(a);a.again=false;assert.equal(a.leech,2); // 추가 행동에서는 줄지 않는다
+  await S.turn(a);assert.equal(await did(),'사혈침');await S.turn(a);assert.ok(!a.leech);assert.equal(await did(),'거머리');
+  a.leech=0;S.PERKS.cling.f(d);await S.turn(d);assert.equal(a.leech,3);
+ },
+ async '거머리: 체력이 절반 이하인 아군이 그 적을 맞히면 7 회복한다'(){
+  const{k,d,E}=lee(),[a,b]=E,hit=async hp=>{k.hp=hp;await S.turn(k);return k.hp};
+  assert.equal(await hit(10),10);await S.turn(d);
+  for(const[hp,want]of[[26,26],[25,32],[1,8]])assert.equal(await hit(hp),want,`체력 ${hp}`);
+  k.dying=true;assert.equal(await hit(0),7);assert.ok(!k.dying);
+  a.ev=.75;await fixed(.5,async()=>assert.equal(await hit(20),20));a.ev=0; // 회피당하면 없음
+  k.rules[0].p='back';assert.equal(await hit(20),20);k.rules[0].p='front'; // 다른 적을 때리면 없음
+  b.hp=999;d.hp=20;await S.turn(d);assert.equal(d.last,'사혈침');assert.equal(d.hp,27); // 의사 자신도
+  a.hp=1;assert.equal(await hit(20),27);assert.ok(a.dead); // 쓰러뜨려도
+  S.PERKS.starve.f(d);await S.turn(d);assert.equal(b.leech,2);assert.equal(await hit(20),29);
+ },
+ async '거머리: 여럿을 치면 한 번만, 반격과 역병 피해로는 회복하지 않는다'(){
+  const{d,s,E}=lee(),[a]=E;await S.turn(d);s.hp=20;await S.turn(s);assert.equal(s.hp,27);assert.deepEqual(E.map(x=>x.hp),[97,98]);
+  const u=full(h('duelist')),p=full(h('plague'));u.ev=.75;u.hp=p.hp=20;S.setH([u,p]);a.leech=2;await fixed(.5,()=>S.turn(a));assert.equal(u.hp,20);assert.ok(a.hp<97&&a.leech);
+  Object.assign(a,{plague:4,rotBy:p,stun:true,leech:2});await S.turn(a);assert.deepEqual([u.hp,p.hp],[20,20]);
+ },
+ async '거머리가 붙어 있는 동안 우리 편 치유 기술만 절반(올림)이 된다'(){
+  const{k,d,p,E}=lee(),cure=async(hp,s)=>{k.hp=hp;p.rules=[{c:'always',s}];await S.turn(p);return k.hp};skill(p,'치유').heal=[7,7];
+  assert.equal(await cure(10,'치유'),17);await S.turn(d);assert.equal(await cure(10,'치유'),14);k.stun=true;assert.equal(await cure(10,'정화'),13);
+  const j=e('jk');skill(j,'꿰매기').heal=[7,7];j.max=99;j.hp=10;S.setE([E[0],j]);E[0].leech=2;await S.turn(j);assert.equal(j.hp,17); // 적의 치유는 그대로
+  E[0].leech=0;assert.equal(await cure(10,'치유'),17);
+ },
+ async '거머리: 봉오리에는 붙지 않고, 다시 핀 적에게서는 떨어져 있다'(){
+  S.setStage(3);const{d}=lee(),E=[e('tw'),e('pr')];S.setE(E);await S.turn(d);assert.equal(E[0].leech,2);E[0].dead=true;S.tidy();assert.ok(E[0].bud);
+  await S.turn(d);assert.equal(d.last,'거머리');assert.ok(!E[0].leech);assert.equal(E[1].leech,2);S.bloom(E[0]);assert.ok(!E[0].bud&&!E[0].leech);S.setStage(1);
+ },
+ async '거머리: 얼어붙으면 회복하지 못하고, 의사의 가면은 회복을 늘리고, 서약은 어기지 않는다'(){
+  const{k,d}=lee(),hit=async()=>{k.hp=20;await S.turn(k);return k.hp};await S.turn(d);k.noheal=1;assert.equal(await hit(),20);k.noheal=0;S.equip(k,'mask');assert.equal(await hit(),30);
+  const t=e('tb');t.hp=t.max=999;S.setE([t]);S.setOath('heal');await S.turn(d);assert.equal(d.last,'거머리');k.gear=null;assert.equal(await hit(),27);assert.equal(d.hp,50);S.setOath(null);
+ },
+ // ── 난이도(docs/design/2026-12-28-difficulty.md) ──
+ '보스전만 적 체력이 오른다'(){
+  const hp=(st,type,row)=>{S.setStage(st);const x=S.genEnemies(type,row,false)[0];S.setStage(1);return x.max};
+  assert.deepEqual([1,2,3,4].map(s=>hp(s,'boss',7)),[66,81,98,140]);assert.deepEqual([1,2,3,4].map(s=>hp(s,'combat',2)),[25,30,37,61]);assert.equal(S.genEnemies('boss',7)[3].max,60);
+ },
+ '출전할 때 같은 직업은 한 명까지 고른다'(){
+  S.setH([]);assert.ok(S.canPick('knight'));S.setH([h('knight')]);assert.ok(!S.canPick('knight'));assert.ok(S.canPick('spear'));S.setH(['knight','spear','archer','priest'].map(h));assert.ok(!S.canPick('leech'));
+ },
+ '기술과 강화 설명의 숫자가 실제 수치와 같다'(){
+  const span=a=>a.join('~'),nums=u=>[u.riposte,...u.skills.flatMap(s=>[s.dmg,s.heal])].filter(Boolean).map(span);
+  const check=(u,why)=>{for(const s of u.skills){for(const a of[s.dmg,s.heal])if(a)assert.ok(s.desc.includes(span(a)),`${why} ${s.n}: ${s.desc}`);
+   if(s.stance)assert.ok(s.desc.includes(span(u.riposte))&&s.desc.includes(`+${u.stanceEv*100}%`),`${why} ${s.desc}`);if(s.leech)assert.ok(s.desc.includes(`${s.amt} 회복`),`${why} ${s.desc}`)}};
+  for(const k in S.HEROES){check(h(k),k);for(const[id,p]of Object.entries(S.PERKS))if(p.c==k){const u=h(k),v=p.v;if(/~/.test(v[2]))assert.ok(nums(u).includes(v[2]),`${id} 전: ${v[2]}`);p.f(u);check(u,id);if(/~/.test(v[3]))assert.ok(nums(u).includes(v[3]),`${id} 후: ${v[3]}`)}}
+ },
+ // ── 장비(docs/design/2026-12-27-gear.md) ──
+ '장비를 차면 최대 체력만 오르고, 뺐다 껴도 체력이 차지 않는다'(){
+  S.setBag([]);const u=h('knight');u.max=30;u.hp=5;for(let i=0;i<3;i++){S.equip(u,'plate');assert.deepEqual([u.hp,u.max],[5,38]);S.unequip(u);assert.deepEqual([u.hp,u.max],[5,30])}
+  S.equip(u,'plate');u.hp=38;S.unequip(u);assert.deepEqual([u.hp,u.max],[30,30]);
+ },
+ '징 박힌 장화: 회피 5%'(){assert.equal(S.evNow(wear('knight','boots')),.05)},
+ async '묘지기의 삽: 쓰러뜨리면 모두 체력 3 회복, 봉오리는 안 침'(){
+  S.setStage(3);const a=wear('archer','shovel'),k=full(h('knight')),t=e('tw'),o=foe();a.rules=[{c:'always',s:'단검',p:'front'}];k.hp=a.hp=20;t.hp=1;S.setH([a,k]);S.setE([t,o]);
+  await S.turn(a);assert.deepEqual([a.hp,k.hp],[23,23]);const b=S.getE()[0];assert.ok(b.bud);b.hp=1;await S.turn(a);assert.ok(!S.getE().includes(b));assert.deepEqual([a.hp,k.hp],[23,23]);
+  o.hp=99;await S.turn(a);assert.deepEqual([a.hp,k.hp],[23,23]);S.setStage(1);
+ },
+ async '묘지기의 삽: 반격과 역병으로 쓰러뜨려도 회복한다'(){
+  const d=wear('duelist','shovel'),t=foe({},{hp:1});d.ev=1;S.setH([d]);S.setE([t,foe()]);for(let i=0;i<60&&!t.dead;i++){d.hp=20;await S.turn(t)}assert.ok(t.dead);assert.equal(d.hp,23);
+  const p=wear('plague','shovel'),k=full(h('knight')),r=foe();p.hp=k.hp=20;p.rules=[{c:'always',s:'역병 포자'}];S.setH([k,p]);S.setE([r,foe()]);r.taunt=9;await S.turn(p);assert.ok(r.plague);r.hp=1;await S.turn(r);assert.ok(r.dead);assert.deepEqual([k.hp,p.hp],[23,23]);
+ },
+ async '성수 적신 천: 기절하지 않는다'(){
+  const t=foe({stun:99});for(const[u,want]of[[wear('knight','cloth'),false],[full(h('knight')),true]]){S.setH([u]);S.setE([t]);await S.turn(t);assert.equal(!!u.stun,want);assert.equal(u.hp,40)}
+ },
+ '가라앉은 창날: 근접 공격이 방패병을 넘는다'(){
+  const a=h('knight'),s=wear('spear','tip'),E=[e('gd'),e('st')];assert.deepEqual(names(use(s,'꿰뚫기',[a,s],E)),['gate_guard','gate_sentry']);assert.ok(!use(s,'꿰뚫기',[a,s],E).blocked);
+ },
+ async '위병의 방패 조각: 1번 자리에서만 받는 피해 -1, 최소 1'(){
+  const u=wear('knight','shard'),b=full(h('spear')),t=foe();S.setH([u,b]);S.setE([t]);await S.turn(t);assert.equal(u.hp,41);
+  t.skills[0].dmg=[1,1];await S.turn(t);assert.equal(u.hp,40);t.skills[0].dmg=[10,10];t.skills[0].to=[1];S.setH([b,u]);await S.turn(t);assert.equal(u.hp,30);
+ },
+ async '정원사의 낫: 쓰러뜨린 적은 봉오리를 남기지 않는다'(){
+  S.setStage(3);for(const[u,want]of[[wear('knight','sickle'),0],[full(h('knight')),1]]){const t=e('tw');t.hp=1;u.rules=[{c:'always',s:'방패 강타',p:'front'}];S.setH([u]);S.setE([t,foe()]);await S.turn(u);assert.ok(t.dead);assert.equal(S.getE().filter(x=>x.bud).length,want)}S.setStage(1);
+ },
+ async '깃털 망토: 여럿을 치는 공격만 절반'(){
+  const u=wear('knight','mantle'),b=full(h('spear')),t=foe({to:[0,1],all:true,dmg:[11,11]});S.setH([u,b]);S.setE([t]);await S.turn(t);assert.deepEqual([u.hp,b.hp],[44,39]);
+  u.taunt=5;await S.turn(t);assert.deepEqual([u.hp,b.hp],[38,39]);t.skills=[{n:'y',from:[0],to:[0],dmg:[10,10]}];await S.turn(t);assert.equal(u.hp,28);
+ },
+ async '시들지 않는 꽃: 전투마다 한 번, 라운드가 끝나면 체력 8로 일어난다'(){
+  const u=wear('knight','flower'),b=full(h('spear')),down=()=>{u.hp=b.hp=0;u.dying=b.dying=true};S.setH([u,b]);S.setE([foe()]);down();await S.roundEnd();assert.deepEqual([u.hp,!!u.dying,b.hp,b.dying],[8,false,0,true]);
+  down();await S.roundEnd();assert.ok(u.dying);S.freshen();await S.roundEnd();assert.equal(u.hp,8);
+ },
+ async '녹슨 곁쇠: 두 라운드 만에 나온다'(){
+  S.setStage(4);const H=[...['knight','spear','archer'].map(h),wear('priest','pick')],n=e('nu');S.setH(H.slice());S.setE([n]);S.jail(n,H[3]);await S.roundEnd();assert.equal(S.cells().length,1);await S.roundEnd();assert.equal(S.cells().length,0);assert.deepEqual(S.getH(),H);S.setStage(1);
+ },
+ async '의사의 가면: 받는 치유 +3, 얼어붙지 않는다'(){
+  const run=async m=>{const k=m?wear('knight','mask'):full(h('knight')),p=full(h('priest')),t=foe({noheal:true});p.rules=[{c:'always',s:'치유'}];p.skills.find(s=>s.n=='치유').heal=[5,5];S.setH([k,h('spear'),p]);S.setE([t]);await S.turn(t);assert.equal(!!k.noheal,!m);k.noheal=0;await S.turn(p);return k.hp};
+  assert.equal(await run(true),48);assert.equal(await run(false),45);
+ },
+ async '광대의 방울: 전투마다 첫 차례에만 두 번 행동한다'(){
+  const u=wear('knight','bell'),t=foe({},{hp:999,max:999});skill(u,'방패 강타').dmg=[5,5];u.rules=[{c:'always',s:'방패 강타'}];S.setH([u]);S.setE([t]);S.freshen();
+  await S.turn(u);assert.equal(t.hp,989);await S.turn(u);assert.equal(t.hp,984);S.freshen();await S.turn(u);assert.equal(t.hp,974);
+ },
+ async '광대의 방울: 두 번째 행동에서는 도발이 줄지 않는다'(){
+  const run=async u=>{u.rules=[{c:'always',s:'도발'}];S.setH([u]);S.setE([foe()]);S.freshen();await S.turn(u);u.rules=[];await S.turn(u);return u.taunt};
+  assert.equal(await run(wear('knight','bell')),await run(full(h('knight'))));
+ },
+ async '광대의 방울: 갇혀서 지나간 차례에는 쓰이지 않는다'(){
+  S.setStage(4);const u=wear('knight','bell'),n=e('nu');n.hp=n.max=999;skill(u,'방패 강타').dmg=[5,5];u.rules=[{c:'always',s:'방패 강타'}];S.setH([u,h('spear'),h('archer')]);S.setE([n]);S.freshen();S.jail(n,u);await S.turn(u);assert.equal(n.hp,999);
+  for(let i=0;i<3;i++)await S.roundEnd();assert.equal(S.cells().length,0);await S.turn(u);assert.equal(n.hp,989);S.setStage(1);
+ },
+ '장비 뽑기: 스테이지 장비와 공통 장비를 가려 뽑고, 가진 것은 피한다'(){
+  const common=['boots','cloak','plate','rosary','sword'],by={1:['chain','cloth','shovel'],2:['chain','shard','tip'],3:['flower','mantle','sickle'],4:['bell','mask','pick']};
+  const seen=st=>{const o=new Set;for(let i=0;i<300;i++)o.add(S.rollGear(st));return[...o].sort()};
+  S.setBag([]);S.setH([h('knight')]);assert.deepEqual(seen(0),common);for(const n in by)assert.deepEqual(seen(+n),by[n]);
+  S.setBag(['cloth']);S.setH([wear('knight','chain')]);assert.deepEqual(seen(1),['shovel']);S.setBag(['cloth','shovel']);assert.deepEqual(seen(1),by[1]);S.setBag([]);
+ },
+ '장비마다 이름·짧은 설명·긴 설명이 있다'(){assert.equal(Object.keys(S.GEAR).length,16);for(const[k,g]of Object.entries(S.GEAR))assert.ok(g.n&&g.d&&g.x,k)},
 };
 (async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
  console.log(bad?`${bad}개 실패`:'모두 통과');process.exit(bad?1:0)})();
