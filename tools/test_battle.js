@@ -498,7 +498,21 @@ const tests={
    for(const l of r.lines){assert.ok(l.s&&!/[{}]|undefined/.test(l.s),l.s);if(l.p){assert.ok(H.includes(l.p)&&l.p!=l.q);assert.equal(/^\(.*\)$/.test(l.s),!l.q,l.s)}}}
   assert.equal(seen.size,12);const same=party('calm','calm','calm','calm');assert.equal(TALK.start(same,0).i,TALK.scenes.findIndex(s=>s.lead=='calm'));assert.equal(TALK.start(same,TALK.start(same,0).i).i,0);
  },
- '입장 대화: 영웅마다 초상화 칸이 있다'(){for(const k in S.HEROES)assert.ok(TALK.faces.includes(S.HEROES[k].spr),k)},
+ '입장 대화: 영웅마다 초상화 칸과 별명이 있다'(){for(const k in S.HEROES){const i=TALK.faces.indexOf(S.HEROES[k].spr);assert.ok(i>=0&&TALK.nicks[i]?.length==2&&/분$/.test(TALK.nicks[i][1]),k)}
+  assert.equal(TALK.nicks.length,TALK.faces.length-1);assert.equal(new Set(TALK.nicks.flat()).size,TALK.nicks.length*2)},
+ '입장 대화: 서로 별명으로 부르고, 이름은 「~라고 했나」로만 나온다'(){
+  const T=TALK.scenes.flatMap(s=>s.lines.flatMap(x=>typeof x=='string'?[]:[x[2]].flat().map(l=>[x[1],l])));let nick=0,name=0;
+  for(const[q,l]of T){if(!l.includes('{'))continue;assert.notEqual(q,null,'속마음에서는 부르지 않는다: '+l);if(/\{n[kh]\}/.test(l))nick++;else{assert.ok(/\{n:이라고\/라고\} 했/.test(l),l);name++}}
+  assert.ok(nick>10&&name>4,nick+' '+name);
+  const keys=Object.keys(S.HEROES),seen=new Set;for(let n=0;n<6000;n++){const at=n%keys.length,H=[0,1,2,3].map(i=>S.hero(keys[(at+i*3)%keys.length],['오스릭','이사','카일','엘라'][i],S.pick(TALK.traits)));
+   for(const l of TALK.start(H,n%12).lines)if(l.q){const[a,b]=TALK.nicks[TALK.faces.indexOf(l.q.spr)];if(l.s.includes(a)||l.s.includes(b))seen.add(l.q.key);if(l.s.includes(l.q.name+(['오스릭','카일'].includes(l.q.name)?'이라고 했':'라고 했')))seen.add(l.q.name);for(const h of H)assert.ok(!l.s.includes(h.name)||l.s.includes('라고 했'),l.s)}}
+  for(const k of[...keys,'오스릭','이사','카일','엘라'])assert.ok(seen.has(k),k);
+ },
+ '대화: 말투. 신중한·우직한·독실한·냉정한 사람과 망자의 군주는 욕하지 않고, 요즘 욕과 말더듬은 없다'(){
+  for(const s of[...TALK.scenes,...TALK.bossScenes])for(const x of s.lines){if(typeof x=='string')continue;[x[2]].flat().forEach((l,i,a)=>{const t=x[0]=='B'?'B':a.length>1?TALK.traits[i]:s.lead;
+   assert.ok(!/씨발|시발|미친|개새|병신|좆|존나|대박|[ㄱ-ㅎㅏ-ㅣ]/.test(l),l);assert.ok(!/(^|[ (])([가-힣]), \2/.test(l),'말더듬: '+l);
+   if(['careful','stolid','devout','calm','B'].includes(t))assert.ok(!/새끼|염병|제기랄|빌어먹|지랄|뒈지|뒈질/.test(l),t+': '+l)})}
+ },
  // ── 1스테이지 보스 앞 대화 (docs/design/2026-12-29-boss-talk.md) ──
  '보스 앞 대화: 성격마다 장면이 하나씩, 혼자 남았을 때의 장면이 하나. 갈라지는 말은 성격마다 한 줄'(){
   assert.deepEqual(TALK.bossScenes.map(s=>s.lead).sort(),[...Object.keys(S.TRAITS),null].sort());assert.ok(TALK.faces.includes(S.FOES.nc.spr));
