@@ -131,6 +131,20 @@ const tests={
   assert.ok(to('bud').bud);E[0].hp=3;assert.equal(to('live'),E[0]);E[0].hp=20;E[2].hp=9;assert.equal(to('live'),E[2]);assert.ok(to('low').bud);assert.ok(S.COND.foeBud.f(x,[],E));
   const l=h('lantern');E[0].dead=true;S.tidy();S.setH([h('knight'),h('spear'),l]);assert.equal(S.useSkill(l,l.skills[0],S.getH(),E,'front').targets[0],E[2]);S.setStage(1);
  },
+ // ── 적의 자리 다툼: 제자리로 가려다 동료를 밀어내면 서로 자리만 바꾸게 된다 ──
+ async '강령술사 둘이 2·3번이면 자리를 다투지 않고, 2번은 지팡이로 때린다'(){
+  const k=h('knight'),E=[e('sk'),e('nc'),e('nc')];k.hp=k.max=999;S.setH([k]);S.setE(E.slice());
+  assert.equal(S.decide(E[1],E,[k]).s.n,'지팡이질');assert.equal(S.decide(E[2],E,[k]).s.n,'저주');
+  for(let r=0;r<6;r++){for(const u of E){u.stun=false;await S.turn(u)}assert.deepEqual(S.getE(),E)}
+ },
+ '창병 둘이 1·2번이면 1번은 창대로 친다'(){const k=h('knight'),E=[e('sp'),e('sp'),e('ar')];assert.equal(S.decide(E[0],E,[k]).s.n,'창대로 치기')},
+ async '비켜 줘도 되는 동료와는 자리를 바꿔 제자리로 돌아간다'(){
+  const k=h('knight'),E=[e('sk'),e('nc'),e('sk')];k.hp=k.max=999;S.setH([k]);S.setE(E.slice());assert.equal(S.decide(E[1],E,[k]),null);await S.turn(E[1]);assert.deepEqual(S.getE(),[E[0],E[2],E[1]]);
+ },
+ '처음부터 할 일이 없는 적이 있는 편성은 나오지 않는다'(){
+  for(const st of[1,2,3,4]){S.setStage(st);for(const t of['combat','elite','boss'])for(let row=0;row<8;row++)for(let i=0;i<150;i++){
+   const E=S.genEnemies(t,row);E.forEach((u,j)=>assert.ok(!S.stuck(u,E),`${st} ${E.map(x=>x.name)} ${j+1}번`))}}S.setStage(1);
+ },
  // ── 4스테이지: 가두기 ──
  async '갇히면 진형에서 빠져 아무것도 못 하고, 라운드마다 5씩 잃다가 세 라운드 뒤에 제자리로 나온다'(){
   S.setStage(4);const H=['knight','spear','archer','priest'].map(h),n=e('nu');H.forEach(x=>x.hp=x.max=50);S.setH(H.slice());S.setE([n]);S.jail(n,H[1]);

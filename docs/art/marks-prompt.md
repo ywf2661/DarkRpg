@@ -1,10 +1,10 @@
 # 상태 표식과 기믹 그림 프롬프트
 
-25칸짜리 그림 **한 장**으로, 지금 이모지나 코드로 그린 도형으로 때우고 있는 상태 표식과 기믹을 모두 만든다. 첨부: `art/sheets/effects.png`(지금 쓰는 이펙트 그림). 저장: `art/sheets/marks.png`. **아직 적용 전이다.**
+25칸짜리 그림 **한 장**으로, 이모지나 코드로 그린 도형으로 때우던 상태 표식과 기믹을 모두 만든다. 첨부: `art/sheets/effects.png`(지금 쓰는 이펙트 그림). 저장: `art/sheets/marks.png`. **적용됨 (2026-12-29)**: `python -I tools/slice_effects.py art/sheets/marks.png prototype/sprites/marks.png`로 자른다. 크기와 밝기는 그 도구의 `MARKS`·`BRIGHT`, 이름은 `prototype/autobattle.html`의 `FXN`에 적는다.
 
 흔들림, 떨어짐, 깜빡임, 커짐과 빛 번짐은 게임이 만든다. 그림은 칸마다 한 장면이면 된다. 역병의 숫자도 게임이 쓴다.
 
-| 칸 | 이름 | 뜻 | 지금 모습 |
+| 칸 | 이름 | 뜻 | 전의 모습 |
 |---|---|---|---|
 | 1줄 1칸 | 기절 | 다음 차례를 놓침 | 💫 |
 | 1줄 2칸 | 빈사 | 맞으면 죽을 수 있음 | ☠️ |

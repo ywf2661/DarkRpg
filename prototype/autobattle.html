@@ -266,14 +266,14 @@ const POL0={m:'def',p:''};let policy={...POL0};
 // 노릴 적은 기술과 짝을 이루는 대상(끌려온 적·표식 있는 적 등)을 덮어쓰지 않는다
 const polRules=u=>(policy.m=='atk'&&ATK[u.key]||HEROES[u.key].rules).map(r=>policy.p&&['rand','low','front'].includes(r.p)?{...r,p:policy.p}:r);
 const aimOf=(u,r)=>r.p!='pol'?r.p:polRules(u).find(x=>x.s==r.s&&x.p)?.p||policy.p||'low'; // 대상 「방침대로」를 실제 대상으로
-// if가 붙은 기술: 동료가 줄어 제자리로 돌아갈 수 없을 때만 쓴다(없으면 끝까지 가만히 서 있게 된다)
+// if가 붙은 기술: 제자리로 돌아갈 수 없을 때만 쓴다(없으면 끝까지 가만히 서 있게 된다)
 const FOES={
  sk:{name:'해골전사',spr:'skeleton_warrior',pose:[0,2,1,3,4],ev:.05,hp:20,spd:2,pref:0,skills:[{n:'베기',from:[0,1],to:[0,1],dmg:[4,7]}]},
- sp:{name:'해골창병',spr:'skeleton_spearman',pose:[0,3,2,1,4],ev:.10,hp:18,spd:3,pref:1,skills:[{n:'찌르기',fx:'pierce',from:[1,2],to:[0,1],dmg:[3,6]},{n:'창대로 치기',from:[0],to:[0],dmg:[2,4],if:(u,m)=>m.length<2}]},
+ sp:{name:'해골창병',spr:'skeleton_spearman',pose:[0,3,2,1,4],ev:.10,hp:18,spd:3,pref:1,skills:[{n:'찌르기',fx:'pierce',from:[1,2],to:[0,1],dmg:[3,6]},{n:'창대로 치기',from:[0],to:[0],dmg:[2,4],if:(u,m)=>!steps(u,m)}]},
  hk:{name:'갈고리병',spr:'hook_brute',hook:true,pose:[0,1,2,3,4],ev:0,hp:26,spd:3,pref:1,skills:[
   {n:'갈고리 당기기',fx:'hook',from:[1,2],to:[2,3],dmg:[2,3],pull:2},{n:'찌르기',fx:'pierce',from:[0,1,2],to:[0,1],dmg:[3,5]}]},
  ar:{name:'해골궁수',spr:'skeleton_archer',pose:[0,3,2,1,4],ev:.15,hp:14,spd:5,pref:2,skills:[{n:'화살',fx:'arrow',from:[2,3],to:[1,2,3],dmg:[3,6]},{n:'할퀴기',from:[0,1],to:[0],dmg:[2,3]}]},
- nc:{name:'강령술사',spr:'necromancer',pose:[0,3,2,1,4],ev:.10,hp:16,spd:4,pref:3,skills:[{n:'저주',fx:'curse',from:[2,3],to:[0,1,2,3],dmg:[2,4],stun:.3},{n:'지팡이질',from:[0,1],to:[0,1],dmg:[2,4],if:(u,m)=>m.length<3}]},
+ nc:{name:'강령술사',spr:'necromancer',pose:[0,3,2,1,4],ev:.10,hp:16,spd:4,pref:3,skills:[{n:'저주',fx:'curse',from:[2,3],to:[0,1,2,3],dmg:[2,4],stun:.3},{n:'지팡이질',from:[0,1],to:[0,1],dmg:[2,4],if:(u,m)=>m.length<3||!steps(u,m)}]},
 };
 // ── 2스테이지 「가라앉은 성문」(docs/design/2026-12-24-stage-2.md). wall: 서 있는 동안 근접 공격이 뒤로 못 넘어감 ──
 Object.assign(FOES,{
@@ -657,7 +657,9 @@ function enterNode(n,trap){
  if(isTrap()){banner={t:TRAP[stage].t,born:T()};log(`${TRAP[stage].t}. ${TRAP[stage].tip}`,'#ff8a5a')}
  setup(`${NODE[n.type].t} · ${isTrap()?TRAP[stage].tip+' ·':oath?'서약을 보고':E.some(e=>e.garden)?'가장 많이 때린 사람을 가위가 노립니다 ·':stage==3?'쓰러진 적은 봉오리로 남고, 벌어지면 곧 다시 핍니다 ·':E.some(e=>e.warden)?'쇠창살이 매달린 자리에 선 사람이 갇힙니다 ·':E.some(e=>e.keeper)?'갇힌 동료는 가둔 적을 때리면 나옵니다 ·':stage==4&&E.some(e=>e.fkey=='dg')?'곡괭이가 올라가면 다음 차례에 크게 내리칩니다 ·':E.some(e=>e.wall)?'방패 뒤에는 근접 공격이 닿지 않습니다 ·':'적 진형을 보고'} 방침과 배치를 정하십시오`);
 }
-function genEnemies(type,row,trap=Math.random()<TRAP[stage].p){
+// 처음부터 할 일이 없는 적이 있는 편성(4번 자리의 창병 등)은 다시 뽑는다
+function genEnemies(type,row,trap){let e;do e=rollFoes(type,row,trap);while(e.some(u=>stuck(u,e)));return e}
+function rollFoes(type,row,trap=Math.random()<TRAP[stage].p){
  if(trap&&type=='combat'&&row>=4){const t=TRAP[stage];return t.keys.map(k=>mk({...FOES[k],fkey:k,trap:true},'e',t.hp,t.dmg))}
  if(stage==2)return genGate(type,row);
  if(stage==3)return genGarden(type,row);
@@ -734,16 +736,18 @@ const SFX={
 const sfxAt={},sfx=k=>{const t=performance.now();if(t-sfxAt[k]<50)return;sfxAt[k]=t;try{playBuf(k)||SFX[k]&&SFX[k]()}catch(e){}}; // 여럿을 한꺼번에 치면 같은 소리는 한 번만
 const fxKind=s=>s.fx||(s.heal||s.cleanse?'heal':s.aura?'horn':s.self?'taunt':'slash');
 const RANGED={spore:1,arrow:1,curse:1,holy:1,coin:1,light:1};
-// 이펙트 그림: 한 장에 5×5칸(tools/slice_effects.py가 만듦). '_'로 끝나는 것은 바닥에 서는 그림
-const FXN='arrow curse holy coin ember spore needle feather ice hook slash blood exec thrust blunt slam_ curseHit plagueHit iceHit_ shears light_ heal shout web bolt'.split(' '),FXC=168,FXIMG=art('sprites/effects.png');
+// 이펙트 그림과 상태 표식·기믹 그림: 한 장에 5×5칸씩 두 장(tools/slice_effects.py가 만듦). '_'로 끝나는 것은 바닥에 서는 그림
+const FXN='arrow curse holy coin ember spore needle feather ice hook slash blood exec thrust blunt slam_ curseHit plagueHit iceHit_ shears light_ heal shout web bolt stun dying lamp aim frozen braced plague rally key shield leech ward stance taunt windup_ snare_ wardBreak smite cleanse oath trap cell cellOpen chain rebloom'.split(' '),FXC=168,FXIMG=art('sprites/effects.png'),MKIMG=art('sprites/marks.png');
 // 기술 종류별 [날아가는 그림, 맞은 자리 그림, 쓸 때 소리, 맞을 때 소리]. 종류만으로 모자란 기술은 이름으로 따로 정한다
 const FXART={arrow:['arrow'],curse:['curse','curseHit'],holy:['holy','light_'],coin:['coin'],light:['ember'],spore:['spore','plagueHit'],slash:['','slash'],blood:['','blood'],exec:['','exec'],pierce:['','thrust'],bash:['','blunt']},
- FXOWN={'거머리':['leech','','web'],'사혈침':['needle','','needle'],'바늘 던지기':['needle','','needle'],'깃털비':['feather','','swing'],'얼어붙은 외침':['ice','iceHit_','','ice'],'한기':['ice','iceHit_','','ice'],'거미줄':['web','web','web'],'내리찍기':['','slam_','','slam'],'가지치기':['','shears','shears'],'곡괭이를 치켜든다':['','','windup']},
+ FXOWN={'가호 실린 망치':['','smite'],'거머리':['leech','','web'],'사혈침':['needle','','needle'],'바늘 던지기':['needle','','needle'],'깃털비':['feather','','swing'],'얼어붙은 외침':['ice','iceHit_','','ice'],'한기':['ice','iceHit_','','ice'],'거미줄':['web','web','web'],'내리찍기':['','slam_','','slam'],'가지치기':['','shears','shears'],'곡괭이를 치켜든다':['','','windup']},
  FXCOL={curse:'#a46bff',holy:'#fff3c0',coin:'#ffd36b',ember:'#ffb347',spore:'#9ad14a',ice:'#bfe0ff'};
 const fxArt=(k,s)=>s&&FXOWN[s.n]||FXART[k]||[];
-const drawLeech=(x,y)=>PIX(['.kkkk..','krrhrk.','krrhrk.','.krrrrk','..krrrk','..krrhk','.krrrk.','krrkk..','.kk....'],{k:'#0d0306',r:'#3d0c14',h:'#8a3a3c'},Math.round(x)-7,Math.round(y)-9,2);
-function fxSpr(n,x,y,sx=1,sy=1,rot=0){if(!imgOk(FXIMG))return;const i=FXN.indexOf(n);g.save();g.translate(x,y);g.scale(sx,sy);g.rotate(rot);
- g.drawImage(FXIMG,i%5*FXC,(i/5|0)*FXC,FXC,FXC,-FXC/2,n.endsWith('_')?-FXC:-FXC/2,FXC,FXC);g.restore()}
+function fxSpr(n,x,y,sx=1,sy=1,rot=0){const k=FXN.indexOf(n),i=k%25,im=k<25?FXIMG:MKIMG;if(!imgOk(im))return;g.save();g.translate(x,y);g.scale(sx,sy);g.rotate(rot);
+ g.drawImage(im,i%5*FXC,(i/5|0)*FXC,FXC,FXC,-FXC/2,n.endsWith('_')?-FXC:-FXC/2,FXC,FXC);g.restore()}
+const CHAIN=60; // 사슬 그림의 길이. 이 간격으로 이어 붙인다
+function drawChain(x0,y0,x1,y1){if(!imgOk(MKIMG))return;const i=FXN.indexOf('chain')-25,len=Math.hypot(x1-x0,y1-y0);g.save();g.translate(x0,y0);g.rotate(Math.atan2(y1-y0,x1-x0)-Math.PI/2);
+ for(let d=0;d<len;d+=CHAIN){const h=Math.min(CHAIN,len-d);g.drawImage(MKIMG,i%5*FXC+FXC/2-10,(i/5|0)*FXC+(FXC-CHAIN)/2,20,h,-7,d,14,h)}g.restore()}
 // 시전 순간(타격 전) 연출
 const CAST={arrow:'bow',curse:'curse',spore:'spore',holy:'holy',light:'holy',ward:'holy',stance:'swing',horn:'horn',taunt:'taunt',hook:'chain',cage:'chain',heal:'heal'};
 function preFx(k,u,targets,s){
@@ -757,7 +761,7 @@ function preFx(k,u,targets,s){
 function impactFx(k,u,t,res,s){
  const x=ux(t),y=uy(t);
  if(res=='dodge'){sfx('dodge');fxAdd('ghost',{u:t,x:ux(t),dur:350});return}
- if(res=='heal'){fxAdd('glow',{u:t,col:'125,255,138',dur:700});fxAdd('pop',{n:'heal',x,y,dir:1,rise:16,dur:750});for(let i=0;i<10;i++)pts.push({x:x+R(-18,18),y:y+R(0,30),vx:0,vy:-1-Math.random()*1.5,col:'#bfffb0',born:T(),life:700,sz:2,nograv:1});return}
+ if(res=='heal'){fxAdd('glow',{u:t,col:'125,255,138',dur:700});fxAdd('pop',{n:s&&s.cleanse?'cleanse':'heal',x,y,dir:1,rise:16,dur:750});for(let i=0;i<10;i++)pts.push({x:x+R(-18,18),y:y+R(0,30),vx:0,vy:-1-Math.random()*1.5,col:'#bfffb0',born:T(),life:700,sz:2,nograv:1});return}
  if(res=='buff'){for(let i=0;i<4;i++)pts.push({x:x+R(-15,15),y:y,vx:(Math.random()-.5)*.6,vy:-1.2,col:'#ffd36b',born:T(),life:800,sz:3,note:1,nograv:1});return}
  const {d,crit,dead}=res,dir=u.side=='h'?1:-1;
  const [fly,hit,,thud]=fxArt(k,s),big=crit?1.25:1;
@@ -780,10 +784,10 @@ function drawFx(now,dt){
    g.globalAlpha=Math.min(1,(1-k)*2.2);fxSpr(f.n,f.x+f.dir*(f.push||0)*(e-1),f.y-(f.rise||0)*k,f.dir*z*(ground?.85+.15*e:.6+.4*e),z*(ground?.25+.75*e:.6+.4*e))}
   else if(f.type=='proj'){const x0=ux(f.a),y0=uy(f.a)-10,dx=ux(f.t)-x0,dy=uy(f.t)-y0,arc=f.n=='arrow'||f.n=='needle'?30:12,x=x0+dx*k,y=y0+dy*k-Math.sin(k*Math.PI)*arc,col=FXCOL[f.n],d=dx<0?-1:1;
    if(col){const gr=g.createRadialGradient(x,y,0,x,y,34);gr.addColorStop(0,col+'66');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.fillRect(x-34,y-34,68,68);if(Math.random()<.5)pts.push({x,y,vx:0,vy:0,col,born:now,life:250,sz:2,nograv:1})}
-   if(f.n=='coin')fxSpr('coin',x,y,Math.cos(k*Math.PI*5));else if(f.n=='leech')drawLeech(x,y);else if(f.n=='web')fxSpr('web',x,y,.35+.3*k,.35+.3*k,k*3);
+   if(f.n=='coin')fxSpr('coin',x,y,Math.cos(k*Math.PI*5));else if(f.n=='leech')fxSpr('leech',x,y,d,1,k*9);else if(f.n=='web')fxSpr('web',x,y,.35+.3*k,.35+.3*k,k*3);
    else fxSpr(f.n,x,y,d,1,Math.atan2(dy-Math.cos(k*Math.PI)*arc*Math.PI,Math.abs(dx)))}
-  else if(f.type=='chain'){const x0=ux(f.a),y0=uy(f.a),dx=ux(f.t)-x0,dy=uy(f.t)-y0,len=Math.hypot(dx,dy)||1,r=Math.max(30,len*Math.min(1,k*2.5)),b=Math.max(0,r-60)/len,c=(r-26)/len; // 사슬은 선, 끝의 갈고리는 그림
-   g.globalAlpha=k>.8?(1-k)*5:1;for(const[col,w]of[['#17120f',5],['#7a6a58',2.5]]){g.strokeStyle=col;g.lineWidth=w;g.setLineDash([6,3]);g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+dx*b,y0+dy*b);g.stroke()}g.setLineDash([]);
+  else if(f.type=='chain'){const x0=ux(f.a),y0=uy(f.a),dx=ux(f.t)-x0,dy=uy(f.t)-y0,len=Math.hypot(dx,dy)||1,r=Math.max(30,len*Math.min(1,k*2.5)),b=Math.max(0,r-60)/len,c=(r-26)/len; // 사슬을 이어 붙이고 끝에 갈고리
+   g.globalAlpha=k>.8?(1-k)*5:1;drawChain(x0,y0,x0+dx*b,y0+dy*b);
    fxSpr('hook',x0+dx*c,y0+dy*c,dx<0?-1:1,1,Math.atan2(dy,Math.abs(dx)))}
   else if(f.type=='coin')fxSpr('coin',ux(f.u),topY(f.u)-6-Math.sin(k*Math.PI)*55,Math.cos(k*Math.PI*7)); // 돌면서 솟았다 떨어지는 금화
   else if(f.type=='ghost'){g.globalAlpha=.45*(1-k);drawSpr(f.u,f.x,'idle',false,now)}
@@ -828,6 +832,11 @@ const FAR={spore:1,arrow:1,curse:1,holy:1,coin:1,light:1,hook:1,horn:1},isMelee=
 const might=x=>Math.max(0,...x.skills.filter(s=>s.dmg).map(s=>(s.dmg[0]+s.dmg[1])/2*(s.all?2:1)))+x.bonus; // 센 적: 한 번에 주는 피해(여럿을 치면 두 배로 침)
 const wallAt=foes=>foes.findIndex(x=>x.wall&&!x.stun&&!x.dead);
 const canStepHome=(u,mine)=>{if(u.web)return false;const p=mine.indexOf(u),m=mainSkill(u);return!m.from.includes(p)&&!!mine[p+(p<Math.min(...m.from)?1:-1)]};
+// 적의 이동. off: 그 자리(i)에서 할 일이 있으면 0, 없으면 제자리까지의 거리
+// steps: 한 칸 옮기면 둘을 합쳐 나아지는가. 이럴 때만 움직여야 같은 자리를 두고 둘이 끝없이 바꾸지 않는다
+const off=(u,i)=>{const f=mainSkill(u)?.from;return!f||u.skills.some(s=>!s.if&&s.from.includes(i))?0:Math.max(Math.min(...f)-i,i-Math.max(...f),0)};
+const steps=(u,mine)=>{const p=mine.indexOf(u),q=p+(p<Math.min(...mainSkill(u).from)?1:-1),n=mine[q];return!!n&&off(u,q)+off(n,p)<off(u,p)+off(n,q)};
+const stuck=(u,mine)=>!u.skills.some(s=>s.from.includes(mine.indexOf(u))&&(!s.if||s.if(u,mine)))&&!steps(u,mine); // 쓸 기술도 갈 곳도 없음
 const canSwap=(u,mine)=>!u.web&&mine.length>1; // 옆으로 비키기: 뒷사람과(맨 뒤면 앞사람과) 자리를 바꾼다
 // 분노: 잃은 체력에 비례해 붙는 추가 피해(빈사에서 최대)
 const rageOf=(u,s)=>s.rageMax?Math.floor((1-Math.max(0,u.hp)/u.max)*s.rageMax):0;
@@ -904,7 +913,7 @@ async function act(u){
  const c=decide(u,mine,foes);
  if(!c||c.move){u.last=null; // 맞는 규칙이 없으면 제자리 쪽으로 한 칸, 그것도 안 되면 대기
   const p=mine.indexOf(u),m=mainSkill(u),dir=c&&c.swap?mine[p+1]?1:-1:p<Math.min(...m.from)?1:-1,q=p+dir;
-  if((c&&c.swap||!m.from.includes(p))&&mine[q]&&!u.web){[mine[p],mine[q]]=[mine[q],mine[p]];float(u,c&&c.swap?'비켜섬':'이동','#ddd');log(`${u.name}: ${dir>0?'뒤로':'앞으로'} 이동 (${mine[p].name}와 자리 교대)`,col)}
+  if((c&&c.swap||!m.from.includes(p))&&mine[q]&&!u.web&&(u.side=='h'||steps(u,mine))){[mine[p],mine[q]]=[mine[q],mine[p]];float(u,c&&c.swap?'비켜섬':'이동','#ddd');log(`${u.name}: ${dir>0?'뒤로':'앞으로'} 이동 (${mine[p].name}와 자리 교대)`,col)}
   else{float(u,u.web?'거미줄':'대기','#888');log(`${u.name}: ${u.web?'거미줄에 묶여':'할 수 있는 행동이 없어'} 대기`,col)}
   await wait(800);return;
  }
@@ -926,7 +935,7 @@ async function act(u){
   if(s.dmg&&Math.random()<evNow(t)){setPose(t,'dodge',1100);float(t,'회피','#9cf');impactFx(k,u,t,'dodge');parts.push(`${t.name} 회피`);if(t.riposte&&!t.dying&&!t.stun&&foes.indexOf(t)<2&&!u.dead)await riposte(t,u,parts);continue}
   if(s.dmg){setPose(t,'hit',1100);t.flash=T();
    let d=R(...s.dmg)+u.bonus+gs(u,'dmg')+(u.buff?2:0);
-   d+=rageOf(u,s);if(s.lit&&u.ward){d+=s.lit;fxAdd('glow',{u:t,col:'255,226,150',dur:500})}if(u.plague)d=Math.max(1,d-Math.floor(u.plague/5));
+   d+=rageOf(u,s);const lit=s.lit&&u.ward;if(lit)d+=s.lit;if(u.plague)d=Math.max(1,d-Math.floor(u.plague/5));
    if(s.coin)d*=s.coin;
    const crit=Math.random()<.08+(s.crit||0)+(u.crit||0);if(crit)d=Math.ceil(d*1.5);
    if(t.mark)d+=t.markAmt;if(s.vs&&t.braced)d+=s.vs; // 배수 계산이 끝난 뒤 더함
@@ -934,12 +943,12 @@ async function act(u){
    if(s.all&&gs(t,'half'))d=Math.ceil(d/2),parts.push('깃털 망토가 절반을 막음');
    if(foes[0]===t&&gs(t,'guard'))d=Math.max(1,d-gs(t,'guard'));
    if(u.side=='h')u.dealt=(u.dealt||0)+Math.min(d,Math.max(0,t.hp)); // 가지치기가 겨눌 사람을 고르는 데 씀
-   const w=t.ward,wasDying=t.dying;if(w){t.ward=null;if(!wasDying)d=Math.max(1,d-Math.ceil(d/w.n));parts.push('가호가 깨짐');sfx('block');burst(ux(t),uy(t)-30,'#ffe296',14,2.5,.8)}
-   hurt(t,d,parts,crit,w?.5:1);impactFx(k,u,t,{d,crit,dead:t.dead,dying:t.dying&&!wasDying},s);
+   const w=t.ward,wasDying=t.dying;if(w){t.ward=null;if(!wasDying)d=Math.max(1,d-Math.ceil(d/w.n));parts.push('가호가 깨짐');sfx('block');fxAdd('pop',{n:'wardBreak',x:ux(t),y:uy(t)-24,dir:1,dur:500})}
+   hurt(t,d,parts,crit,w?.5:1);impactFx(k,u,t,{d,crit,dead:t.dead,dying:t.dying&&!wasDying},lit?{n:'가호 실린 망치'}:s);
    if(w&&w.back&&!u.dead){u.flash=T();fxAdd('glow',{u,col:'255,226,150',dur:500});hurt(u,w.back,parts);felled(t,u,parts)}
    if(t.leech&&u.side=='h'&&u.hp<=u.max/2&&!u.noheal){heal(u,t.leechAmt,parts);impactFx('heal',u,u,'heal');for(let i=0;i<9;i++){const life=350+i*45;pts.push({x:ux(t)+R(-8,8),y:uy(t)+R(-8,8),vx:(ux(u)-ux(t))*16.7/life,vy:(uy(u)-uy(t))*16.7/life,col:'#c0282c',born:T(),life,sz:4,nograv:1})}} // 핏방울이 때린 사람에게 옮겨 간다
    if(s.leech&&!t.dead){t.leech=s.leech;t.leechAmt=s.amt;float(t,'거머리','#e06a5a');parts.push(`${t.name}에게 거머리가 붙음`)}
-   if(s.stun&&!t.dead&&!t.bud&&Math.random()<s.stun*(t.stunRes??1)){if(gs(t,'nostun')){float(t,'정신을 붙든다','#cfe');parts.push(`${t.name} 기절하지 않음`)}else{t.stun=true;t.wind=0;float(t,'💫','#fff');parts.push(`${t.name} 기절`)}}
+   if(s.stun&&!t.dead&&!t.bud&&Math.random()<s.stun*(t.stunRes??1)){if(gs(t,'nostun')){float(t,'정신을 붙든다','#cfe');parts.push(`${t.name} 기절하지 않음`)}else{t.stun=true;t.wind=0;float(t,'기절','#fff');parts.push(`${t.name} 기절`)}}
    if(s.pull&&!t.dead){pull(t,s.pull,parts);if(!t.bud)t.braced=2} // 끌린 쪽은 적이든 아군이든 자기 차례가 두 번 올 때까지 다시 안 끌림
    if(s.mark&&!t.dead){t.mark=s.mark;t.markAmt=s.amt;float(t,'표식','#ffb347');parts.push(`${t.name} 표식`)}
    if(s.web&&!t.dead){t.web=s.web;float(t,'거미줄','#dfe6ee');parts.push(`${t.name} 거미줄에 걸림`)}
@@ -950,7 +959,7 @@ async function act(u){
    if(s.exec&&t.dead){slain=true;t.cut=true;if(canBud({...t,cut:false}))parts.push('봉오리도 남기지 않음');float(u,'처형!','#ff4444',true);if(s.feast)heal(u,s.feast,parts)}
    felled(u,t,parts)}
   if(s.heal){const thin=u.side=='h'&&foes.some(x=>x.leech);if(thin)parts.push('피가 묽어 절반만 들음');heal(t,Math.ceil((R(...s.heal)+gs(u,'heal'))/(thin?2:1)),parts);impactFx(k,u,t,'heal')}
-  if(s.cleanse){t.stun=false;float(t,'정화','#cfe');heal(t,3,parts);impactFx(k,u,t,'heal')}
+  if(s.cleanse){t.stun=false;float(t,'정화','#cfe');heal(t,3,parts);impactFx(k,u,t,'heal',s)}
   if(s.hurry){t.bud--;t.openT=T();float(t,'재촉','#cfe08a');impactFx(k,u,t,'heal');parts.push('봉오리가 부풀어 오른다');if(t.bud<=0)bloom(t)}
   if(s.jail){jail(u,t);parts.push(`${t.name}${josa(t.name,'을','를')} 병실에 가둠`)}
   if(s.windup){u.wind=1;float(u,'힘을 모은다','#ffb347');parts.push('다음 차례에 크게 내리친다')}
@@ -962,7 +971,7 @@ async function act(u){
  }
  const st=foes.find(x=>x.oath&&!x.dead);
  if(oath&&st&&!u.dead&&!u.dying&&OATHS[oath].f(s,u)){ // 서약을 어김: 석판의 시선이 어긴 사람을 친다(회피 불가)
-  await wait(500);if(!focus.includes(st))focus.push(st);fxAdd('glow',{u:st,col:'255,90,40',dur:700});fxAdd('proj',{n:'ember',a:st,t:u,dur:300});sfx('oath');await wait(300);
+  await wait(500);if(!focus.includes(st))focus.push(st);fxAdd('pop',{n:'oath',x:ux(st),y:topY(st)-6,dir:1,dur:1000});fxAdd('proj',{n:'ember',a:st,t:u,dur:300});sfx('oath');await wait(300);
   float(u,'서약을 어김','#ff8a5a');setPose(u,'hit',900);u.flash=T();parts.push('서약을 어김');hurt(u,OATHS[oath].dmg,parts);impactFx('curse',st,u,{d:OATHS[oath].dmg,dead:u.dead,dying:u.dying});
  }
  u.last=s.n;if(s.smash)u.wind=0;if(u.side=='e'&&!s.encore)lastAct=u;
@@ -979,13 +988,13 @@ const canBud=a=>stage==3&&a.side=='e'&&!a.bud&&!a.garden&&!a.cut&&!a.noBud&&(!a.
 const mkBud=a=>({name:'봉오리',spr:'garden_bud',gore:'#7f9a3f',pose:[0,1,2,3,4],bud:BUD_T,was:a,hp:BUD_HP,max:BUD_HP,ev:0,spd:0,skills:[],side:'e',bonus:0,x:a.x,fx:0,lunge:-1e9,flash:-1e9,gear:null});
 function bloom(b){
  const i=E.indexOf(b),a={...b.was,dead:false,bloomed:true,hp:Math.ceil(b.was.max/2),stun:false,mark:0,leech:0,braced:0,x:b.x,fx:b.fx,flash:-1e9,poseUntil:0};if(i<0)return;
- E[i]=a;fxAdd('glow',{u:a,col:'190,220,110',dur:900});burst(ux(a),uy(a),'#b06ad0',18,3);float(a,'다시 피었다!','#cfe08a',true);log(`${a.name}: 봉오리에서 다시 피어났다 (체력 ${a.hp})`,'#cfe08a');sfx('bloom');
+ E[i]=a;fxAdd('glow',{u:a,col:'190,220,110',dur:900});fxAdd('pop',{n:'rebloom',x:ux(a),y:uy(a),dir:1,dur:800});float(a,'다시 피었다!','#cfe08a',true);log(`${a.name}: 봉오리에서 다시 피어났다 (체력 ${a.hp})`,'#cfe08a');sfx('bloom');
 }
 // ── 가두기(4스테이지): 갇힌 사람은 진형(H)에서 빠지고, 라운드마다 병이 스며 체력을 잃는다. 가둔 적을 CELL_NEED만큼 때리거나 CELL_T 라운드가 지나면 나온다 ──
 const CELL_NEED=8,CELL_T=3,CELL_HURT=5;
 const jailFull=u=>cells.filter(c=>c.by===u).length>=(u.warden&&u.hp<=u.max/2?2:1); // 한 명까지, 간수는 체력이 절반 이하면 두 명까지
 function jail(by,t){cells.push({u:t,by,left:CELL_T-gs(t,'pry'),need:CELL_NEED,i:H.indexOf(t),born:T(),hit:-1e9});H.splice(H.indexOf(t),1);lastJail=t;if(by.warden)slot=-1;sfx('jail');float(t,'갇혔다!','#ff8a5a',true)}
-function unlock(c,why){cells.splice(cells.indexOf(c),1);burst(ux(c.u),uy(c.u),'#9a94a6',18,3);H.splice(Math.min(c.i,H.length),0,c.u);if(why){sfx('unlock');float(c.u,why,'#7dff8a',true);log(`${c.u.name}: ${why}`,'#cfe08a')}}
+function unlock(c,why){cells.splice(cells.indexOf(c),1);burst(ux(c.u),uy(c.u),'#9a94a6',18,3);if(c.need<=0||!E.includes(c.by))fxAdd('pop',{n:'cellOpen',x:ux(c.u),y:(c.y??318)-53,dir:1,dur:900});H.splice(Math.min(c.i,H.length),0,c.u);if(why){sfx('unlock');float(c.u,why,'#7dff8a',true);log(`${c.u.name}: ${why}`,'#cfe08a')}}
 // 문이 열릴 때가 됐는지 본다. 밖에 남은 우리 편이 없으면 갇힌 사람이 나와 혼자 싸운다
 function doors(){for(const c of[...cells])if(!E.includes(c.by)||c.need<=0||!H.length)unlock(c,E.length?'문이 부서졌다!':'')}
 // 쓰러진 사람을 치운다. 봉오리만 남으면 봉오리도 함께 시든다(승리)
@@ -1370,25 +1379,19 @@ function drawSpr(u,x,pose,flash,now){
 }
 // 간수가 겨눈 자리 위에 매달린 쇠창살. 사슬에 매달려 좌우로 천천히 흔들린다
 function drawTrap(now){
- const w=84,y0=86,y1=160,up=140*Math.pow(1-Math.min(1,(now-slotT)/400),3); // y0~y1: 쇠창살의 위아래, up: 위에서 내려오는 중
- const line=(x,a,b,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(x,a);g.lineTo(x,b);g.stroke()},tip=(x,s,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(x-s,y1-2);g.lineTo(x+s,y1-2);g.lineTo(x,y1+s*2);g.fill()};
+ const up=140*Math.pow(1-Math.min(1,(now-slotT)/400),3); // 위에서 내려오는 중
  g.save();g.translate(400-slot*105+(H[slot]?H[slot].fx:0),-150-up); // 그 자리 사람이 가운데로 나서면 함께 움직인다
- g.rotate(Math.sin((now-slotT)/520)*.045);g.translate(0,150);
- line(0,-150,y0,'#17161c',7);g.setLineDash([7,4]);line(0,-150,y0,'#7d7989',3);g.setLineDash([]);
- for(let i=0;i<7;i++){const x=(i/6-.5)*w;line(x,y0,y1,'#17161c',7);tip(x,5.5,'#17161c');line(x,y0,y1,'#a09cae',3);tip(x,2.5,'#d8d4e0')}
- for(const y of[y0,y0+38]){g.fillStyle='#17161c';g.fillRect(-w/2-6,y-5,w+12,10);g.fillStyle='#6d6979';g.fillRect(-w/2-4,y-3,w+8,5)}
- g.restore()}
-// 병실(4스테이지): 갇힌 사람은 그 자리에서 쇠창살에 갇혀 진형 뒤편으로 끌려가고, 거기 작게 보인다. 병이 스밀수록 아래부터 어두워지고, 가둔 적을 때리면 창살이 흔들리다 휜다
+ g.rotate(Math.sin((now-slotT)/520)*.045);drawChain(0,0,0,216);fxSpr('trap',0,260);g.restore()}
+// 병실(4스테이지): 갇힌 사람은 그 자리에서 쇠창살에 갇혀 진형 뒤편으로 끌려가고, 거기 작게 보인다. 병이 스밀수록 아래부터 어두워지고, 가둔 적을 때릴수록 창살이 세게 흔들린다
 const cellX=c=>480-cells.indexOf(c)*92,cellY=()=>cells.length>1?208:234; // 둘이면 앞사람에게 가리지 않게 더 위로
 const cellNew=(c,now)=>(now-c.born)*speed<1400; // 갇히는 장면이 끝날 때까지는 어둠막 앞에 그린다
 function drawCells(now,front){
- for(const c of cells)if(cellNew(c,now)==front){const u=c.u,k=Math.max(0,Math.min(1,((now-c.born)*speed-600)/450)),mv=k*k*(3-2*k),x1=400-c.i*105+u.fx,x0=x1+(cellX(c)-x1)*mv,shk=now-c.hit<350?Math.sin(now/18)*4*(1-(now-c.hit)/350):0,bent=1-Math.max(0,c.need)/CELL_NEED,drop=Math.min(1,(now-c.born)/260),w=78,hh=106,y=318+(cellY()-318)*mv,x=x0+shk;
+ for(const c of cells)if(cellNew(c,now)==front){const u=c.u,k=Math.max(0,Math.min(1,((now-c.born)*speed-600)/450)),mv=k*k*(3-2*k),x1=400-c.i*105+u.fx,x0=x1+(cellX(c)-x1)*mv,shk=now-c.hit<350?Math.sin(now/18)*(4+6*(1-Math.max(0,c.need)/CELL_NEED))*(1-(now-c.hit)/350):0,drop=Math.min(1,(now-c.born)/220),w=74,hh=106,y=318+(cellY()-318)*mv,x=x0+shk;
   u.x=x0-u.fx;c.y=y;
-  g.fillStyle='#07070b';g.fillRect(x-w/2,y-hh,w,hh);
+  g.fillStyle=`rgba(7,7,11,${drop})`;g.fillRect(x-w/2,y-hh,w,hh);
   g.save();g.beginPath();g.rect(x-w/2,y-hh,w,hh);g.clip();g.translate(x,y-4);g.scale(.72,.72);g.translate(0,-318);drawSprAt(u,now);g.restore();
   const sick=1-(u.hp/u.max),gr=g.createLinearGradient(0,y,0,y-hh);gr.addColorStop(0,`rgba(58,20,78,${.35+.5*sick})`);gr.addColorStop(Math.min(1,.25+.75*sick),'rgba(58,20,78,0)');g.fillStyle=gr;g.fillRect(x-w/2,y-hh,w,hh);
-  g.strokeStyle='#17161c';g.lineWidth=7;g.strokeRect(x-w/2,y-hh,w,hh);g.strokeStyle='#55525f';g.lineWidth=3;g.strokeRect(x-w/2,y-hh,w,hh);
-  for(let i=1;i<6;i++){const bx=x-w/2+i*w/6,b=(i-3)*bent*9+(i==3?bent*7:0);for(const[col,lw]of[['#17161c',6],['#7d7989',3]]){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(bx,y-hh);g.quadraticCurveTo(bx+b,y-hh/2,bx,y-hh+hh*drop);g.stroke()}}
+  fxSpr('cell',x,y-hh/2-(1-drop*drop)*130); // 위에서 떨어진다
   const bk=(now-c.born-220)/1100;if(bk>0&&bk<1){const z=1+.7*Math.pow(1-Math.min(1,bk*5),2);g.globalAlpha=Math.min(1,bk*8,(1-bk)*3);fxSpr('bolt',x,y-hh*.45,z,z);g.globalAlpha=1} // 문이 닫히면 빗장이 채워진다
   g.textAlign='center';g.font='bold 12px "Malgun Gothic"';g.lineWidth=3;g.strokeStyle='rgba(8,8,12,.85)';g.strokeText(u.name,x,y+16);g.fillStyle='#e6e2d8';g.fillText(u.name,x,y+16);
   g.fillStyle='#000';g.fillRect(x-30,y+21,60,5);g.fillStyle='#b58ad8';g.fillRect(x-30,y+21,60*Math.max(0,u.hp)/u.max,5);
@@ -1480,25 +1483,22 @@ function drawBattle(now){
   const dir=u.side=='h'?1:-1,lp=(now-u.lunge)/(300/speed),ox=lp>=0&&lp<1?Math.sin(lp*Math.PI)*45*dir:0;u.kb=(u.kb||0)*Math.pow(.82,dt);const x=u.x+u.fx+ox+u.kb;
   g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(u.x,317,lift(u)?44-lift(u)*.5:30,7,0,0,7);g.fill();
   const showSel=u===sel&&phase!='battle';
-  if(u.taunt||u.stance||showSel){g.strokeStyle=showSel?'#ffd36b':u.taunt?'#6ab0ff':'#e8e2d0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,30,8,0,0,7);g.stroke()}
+  if(showSel){g.strokeStyle='#ffd36b';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,30,8,0,0,7);g.stroke()}
   rageFx(u,x,dt,focus&&!inF);
+  if(u.wind){const z=1.5+.05*Math.sin(now/120);fxSpr('windup_',u.x,330,z,z)}
   drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':u.wind?'dodge':'idle',now-u.flash<120,now); // 힘 모으는 굴착꾼: 4번 그림이 곡괭이를 치켜든 자세
   const top=topY(u);
-  if(u.wall&&!u.stun&&!u.dead){g.strokeStyle='#7fb0e0';g.lineWidth=2;g.beginPath();g.ellipse(u.x,318,34,9,0,0,7);g.stroke();g.font='17px "Segoe UI Emoji"';g.fillText('🛡️',x+26,top+10)}
-  if(u.ward&&!u.dead){g.save();g.strokeStyle='#ffe296';g.shadowColor='#ffcf5a';g.shadowBlur=8;g.lineWidth=3;g.beginPath();g.ellipse(x,top-1+Math.sin(now/400+u.max)*1.5,15,5,0,0,7);g.stroke();g.restore()} // 가호: 머리 위 금빛 고리
-  if(u.stun){g.font='18px "Segoe UI Emoji"';g.fillText('💫',x,top-4)}
-  if(u.dying){g.font='16px "Segoe UI Emoji"';g.fillText('☠️',x+22,top+8)}
-  if(u.mark){g.font='18px "Segoe UI Emoji"';g.fillText('🏮',x+24,top+10)}
-  if(u.leech&&!u.dead){drawLeech(x-9,uy(u)-6+Math.sin(now/300));drawLeech(x+8,uy(u)+12-Math.sin(now/300))}
-  if(u.web){g.font='17px "Segoe UI Emoji"';g.fillText('🕸️',x,top+4)}
-  if(u.prune){ // 정원사의 가위가 겨눔
-   g.strokeStyle=`rgba(255,90,60,${.6+.4*Math.sin(now/160)})`;g.lineWidth=2;g.setLineDash([6,4]);g.beginPath();g.ellipse(u.x,318,36,10,0,0,7);g.stroke();g.setLineDash([]);g.font='22px "Segoe UI Emoji"';g.fillText('✂️',x,top-8+Math.sin(now/200)*3)}
-  if(u.wind){g.strokeStyle=`rgba(255,150,60,${.6+.4*Math.sin(now/120)})`;g.lineWidth=3;g.beginPath();g.ellipse(u.x,318,40+3*Math.sin(now/120),11,0,0,7);g.stroke()}
-  if(u.keeper&&cells.some(c=>c.by===u)){g.font='18px "Segoe UI Emoji"';g.fillText('🔑',x+26,top+34+Math.sin(now/220)*2)}
-  if(u.plague){g.font='bold 14px "Malgun Gothic"';g.lineWidth=3;g.strokeStyle='rgba(8,12,4,.9)';g.strokeText('☣'+u.plague,x-26,top+44);g.fillStyle='#b6ec62';g.fillText('☣'+u.plague,x-26,top+44)}
-  if(u.noheal){g.font='15px "Segoe UI Emoji"';g.fillText('❄️',x-26,top+26)}
-  if(u.braced){g.font='15px "Segoe UI Emoji"';g.fillText('⛓️',x-26,top+10)}
-  if(u.buff){g.fillStyle='#ffd36b';g.font='bold 16px "Malgun Gothic"';g.fillText('♪',x-24,top+10)}
+  // 상태 표식: 오른쪽 줄은 싸움의 흐름(막음·도발·표식 등), 왼쪽 줄은 몸에 걸린 것(버팀·고양·얼어붙음·역병)
+  const bob=Math.sin(now/220)*2,col=(a,dx)=>a.filter(Boolean).forEach((n,i)=>{const y=top+8+i*29;fxSpr(n,x+dx,y+(n=='key'?bob:0));
+   if(n=='plague'){g.font='bold 14px "Malgun Gothic"';g.lineWidth=3;g.strokeStyle='rgba(8,12,4,.9)';g.strokeText(u.plague,x+dx,y+14);g.fillStyle='#d4ff8a';g.fillText(u.plague,x+dx,y+14)}});
+  if(!u.dead){
+   col([u.wall&&!u.stun&&'shield',u.taunt&&'taunt',u.stance&&'stance',u.dying&&'dying',u.mark&&'lamp',u.keeper&&cells.some(c=>c.by===u)&&'key'],30);
+   col([u.braced&&'braced',u.buff&&'rally',u.noheal&&'frozen',u.plague&&'plague'],-30);
+   if(u.leech){fxSpr('leech',x-9,uy(u)-6+Math.sin(now/300));fxSpr('leech',x+9,uy(u)+14-Math.sin(now/300),-1)}
+   if(u.web)fxSpr('snare_',u.x,326);
+   if(u.ward)fxSpr('ward',x,top-3+Math.sin(now/400+u.max)*1.5);
+   if(u.stun)fxSpr('stun',x,top-8,1,1,Math.sin(now/260)*.12);
+   if(u.prune)fxSpr('aim',x,top-26+Math.sin(now/200)*3)}
   if(u===active){g.fillStyle='#ffd36b';g.beginPath();g.moveTo(x-8,top-14);g.lineTo(x+8,top-14);g.lineTo(x,top-4);g.fill()}
   g.fillStyle='#000';g.fillRect(u.x-30,330,60,7);
   g.fillStyle=u.side=='h'?'#5fd36b':'#d35f5f';g.fillRect(u.x-30,330,60*Math.max(0,u.hp)/u.max,7);
@@ -1532,7 +1532,7 @@ if(!load())newRun(sessionStorage.getItem('pick')=='1');sessionStorage.removeItem
 // 그림 받기: ① 지금 화면 ② 이번 스테이지와 결과 창 ③ 나머지. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다
 (async()=>{
  const heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),now=BG[stage].map(l=>l.i);
- for(const group of[phase=='map'?maps:phase=='pick'?heroes:[FXIMG,ITEMIMG,...heroes,...now,...E.map(e=>IMG[e.spr])],[FXIMG,ITEMIMG,...heroes,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[stage].map(k=>IMG[FOES[k].spr]),...(stage==3?[IMG.garden_bud]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i)]])
+ for(const group of[phase=='map'?maps:phase=='pick'?heroes:[FXIMG,MKIMG,ITEMIMG,...heroes,...now,...E.map(e=>IMG[e.spr])],[FXIMG,MKIMG,ITEMIMG,...heroes,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[stage].map(k=>IMG[FOES[k].spr]),...(stage==3?[IMG.garden_bud]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i)]])
   await Promise.all(group.filter(i=>!i.src).map(i=>{i.src=i.want;return i.decode().catch(()=>{})}));
 })();
 </script>
