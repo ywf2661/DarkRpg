@@ -11,6 +11,9 @@ const pal=()=>{const H=['knight','paladin','spear','archer'].map(k=>full(h(k))),
 const fixed=async(r,f)=>{const m=Math.random;Math.random=()=>r;try{await f()}finally{Math.random=m}};
 // 거머리 의사 시험용: 기사·거머리 의사·창병·사제와 1번을 10씩 때리는 적 둘. 우리 편 피해는 1로 고정
 const lee=()=>{const H=['knight','leech','spear','priest'].map(k=>full(h(k))),E=[foe(),foe()];for(const u of H)for(const s of u.skills)if(s.dmg)s.dmg=[1,1],s.stun=0;S.setH(H);S.setE(E);const[k,d,s,p]=H;k.rules=[{c:'always',s:'방패 강타',p:'front'}];return{k,d,s,p,H,E}};
+// 묘비 시험용: 기사·창병·궁수·사제와 보스 편성 셋. 적은 모두 때리는 기술을 빼서 새김만 본다. 이름은 직업 열쇠와 같다
+const nn=()=>{const n=e('nc');n.skills=n.skills.filter(s=>!s.raise);return n}; // 묘비를 못 세우는 강령술사: 자리 다툼 시험에 쓴다
+const tomb=(E=[e('sk'),e('hk'),e('nc')])=>{S.setStage(1);const H=['knight','spear','archer','priest'].map(k=>full(h(k))),l=E.find(u=>u.lord);S.setH(H);S.setE(E);S.freshen();return{H,E,l,t:()=>S.getE().find(u=>u.tomb)}};
 const tests={
  '방패 뒤의 적은 근접으로 못 때린다'(){
   const k=h('knight'),E=[e('gd'),e('wh'),e('wl')];
@@ -133,13 +136,13 @@ const tests={
  },
  // ── 적의 자리 다툼: 제자리로 가려다 동료를 밀어내면 서로 자리만 바꾸게 된다 ──
  async '강령술사 둘이 2·3번이면 자리를 다투지 않고, 2번은 지팡이로 때린다'(){
-  const k=h('knight'),E=[e('sk'),e('nc'),e('nc')];k.hp=k.max=999;S.setH([k]);S.setE(E.slice());
+  const k=h('knight'),E=[e('sk'),nn(),nn()];k.hp=k.max=999;S.setH([k]);S.setE(E.slice());
   assert.equal(S.decide(E[1],E,[k]).s.n,'지팡이질');assert.equal(S.decide(E[2],E,[k]).s.n,'저주');
   for(let r=0;r<6;r++){for(const u of E){u.stun=false;await S.turn(u)}assert.deepEqual(S.getE(),E)}
  },
  '창병 둘이 1·2번이면 1번은 창대로 친다'(){const k=h('knight'),E=[e('sp'),e('sp'),e('ar')];assert.equal(S.decide(E[0],E,[k]).s.n,'창대로 치기')},
  async '비켜 줘도 되는 동료와는 자리를 바꿔 제자리로 돌아간다'(){
-  const k=h('knight'),E=[e('sk'),e('nc'),e('sk')];k.hp=k.max=999;S.setH([k]);S.setE(E.slice());assert.equal(S.decide(E[1],E,[k]),null);await S.turn(E[1]);assert.deepEqual(S.getE(),[E[0],E[2],E[1]]);
+  const k=h('knight'),E=[e('sk'),nn(),e('sk')];k.hp=k.max=999;S.setH([k]);S.setE(E.slice());assert.equal(S.decide(E[1],E,[k]),null);await S.turn(E[1]);assert.deepEqual(S.getE(),[E[0],E[2],E[1]]);
  },
  '처음부터 할 일이 없는 적이 있는 편성은 나오지 않는다'(){
   for(const st of[1,2,3,4]){S.setStage(st);for(const t of['combat','elite','boss'])for(let row=0;row<8;row++)for(let i=0;i<150;i++){
@@ -233,7 +236,7 @@ const tests={
   assert.deepEqual(S.genEnemies('boss',7).map(u=>u.spr),['moss_twig','web_weaver','thousand_prayers','bladed_bloom']);S.setStage(1);
  },
  async '강령술사와 해골창병: 제자리로 돌아갈 수 없을 때만 앞자리 기술을 쓴다'(){
-  const k=full(h('knight')),act=(u,E)=>{S.setH([k]);S.setE(E);const r=S.decide(u,E,[k]);return r&&(r.s?r.s.n:'이동')},n=e('nc'),s=e('sp'),a=e('sk'),b=e('sk');
+  const k=full(h('knight')),act=(u,E)=>{S.setH([k]);S.setE(E);const r=S.decide(u,E,[k]);return r&&(r.s?r.s.n:'이동')},n=nn(),s=e('sp'),a=e('sk'),b=e('sk');
   assert.equal(act(n,[n]),'지팡이질');assert.equal(act(n,[a,n]),'지팡이질');assert.equal(act(s,[s]),'창대로 치기');
   assert.equal(act(n,[a,n,b]),null);assert.equal(act(s,[s,a]),null);assert.equal(act(n,[a,b,n]),'저주'); // 끌려 나왔고 뒤에 자리가 있으면 지금처럼 한 차례를 써서 물러난다
   const E=[a,n,b];S.setE(E);await S.turn(n);assert.equal(E.indexOf(n),2);
@@ -311,7 +314,7 @@ const tests={
  // ── 난이도(docs/design/2026-12-28-difficulty.md) ──
  '보스전만 적 체력이 오른다'(){
   const hp=(st,type,row)=>{S.setStage(st);const x=S.genEnemies(type,row,false)[0];S.setStage(1);return x.max};
-  assert.deepEqual([1,2,3,4].map(s=>hp(s,'boss',7)),[81,97,98,140]);assert.deepEqual([1,2,3,4].map(s=>hp(s,'combat',2)),[25,30,37,61]);assert.equal(S.genEnemies('boss',7)[3].max,110);
+  assert.deepEqual([1,2,3,4].map(s=>hp(s,'boss',7)),[132,97,98,140]);assert.deepEqual([1,2,3,4].map(s=>hp(s,'combat',2)),[25,30,37,61]);assert.equal(S.genEnemies('boss',7).at(-1).max,110);
  },
  '출전할 때 같은 직업은 한 명까지 고른다'(){
   S.setH([]);assert.ok(S.canPick('knight'));S.setH([h('knight')]);assert.ok(!S.canPick('knight'));assert.ok(S.canPick('spear'));S.setH(['knight','spear','archer','priest'].map(h));assert.ok(!S.canPick('leech'));
@@ -421,6 +424,59 @@ const tests={
   const seen=[];k.rules=[{c:'first',s:'도발'},{c:'third',s:'도발'}];const go=async()=>{k.taunt=0;await S.turn(k);seen.push(k.last)};
   await go();await go();k.stun=true;await go();await go();await go();await go();await go();assert.deepEqual(seen,['도발','방패 강타',null,'도발','방패 강타','방패 강타','도발']);
   S.freshen();seen.length=0;await go();assert.deepEqual(seen,['도발']);
+ },
+ '강령술사는 1스테이지 보스전에만 나온다'(){
+  S.setStage(1);const has=(t,r,x)=>S.genEnemies(t,r,x).some(u=>u.fkey=='nc');
+  for(let r=0;r<7;r++)for(const t of['combat','elite'])for(let i=0;i<60;i++)assert.ok(!has(t,r),t+r);assert.ok(!has('combat',5,true));assert.ok(has('boss',7));
+ },
+ // ── 이름이 새겨지는 묘비(docs/design/2026-12-29-tombstone.md) ──
+ '묘비: 1스테이지 보스전은 셋으로 시작하고, 그만큼 튼튼하고 세다'(){
+  S.setStage(1);const E=S.genEnemies('boss',7);assert.deepEqual(E.map(u=>[u.fkey,u.max,u.bonus]),[['sk',132,5],['hk',172,5],['nc',110,5]]);assert.equal(E[2].name,'망자의 군주');
+ },
+ async '묘비: 군주의 첫 차례에 아무 자리에나 하나 솟고, 서 있는 동안에는 저주를 건다'(){
+  const at=new Set;for(let i=0;i<80;i++){const{l,t}=tomb();assert.equal(S.decide(l,S.getE(),S.getH()).s.raise,true);await S.turn(l);assert.equal(S.getE().length,4);at.add(S.getE().indexOf(t()));
+   assert.equal(t().hp,12);assert.equal(t().max,12);assert.ok(!t().who);const n=S.decide(l,S.getE(),S.getH());assert.ok(!n||n.move||['저주','지팡이질'].includes(n.s.n))}
+  assert.deepEqual([...at].sort(),[0,1,2,3]);
+  const{l,E}=tomb([e('sk'),e('hk'),e('sk'),e('nc')]);assert.notEqual(S.decide(l,E,S.getH()).s.raise,true,'적이 넷이면 설 자리가 없다');
+ },
+ async '묘비: 라운드가 끝날 때마다 새겨지고, 세 라운드면 빈사가 되어 다음 차례를 놓친다'(){
+  let last;for(let i=0;i<40;i++){const{H,l,t}=tomb();await S.turn(l);H.forEach(h=>h.hp=50);await S.roundEnd();const w=t().who,b=t();assert.ok(H.includes(w));assert.equal(b.k,1);await S.roundEnd();assert.equal(b.k,2);assert.equal(b.who,w);assert.equal(w.hp,50);
+   await S.roundEnd();assert.ok(!t());assert.equal(S.getE().length,3);assert.ok(w.dying&&w.stun&&w.hp==0);assert.ok(!l.stun);assert.deepEqual(H.filter(h=>h!=w).map(h=>h.hp),[50,50,50]);
+   const n=w.n||0;await S.turn(w);assert.equal(w.n||0,n);assert.ok(!w.stun);
+   await S.turn(l);await S.roundEnd();assert.notEqual(t().who,w,'바로 앞 사람과 빈사인 사람은 뺀다')}
+ },
+ async '묘비: 부수면 이름이 지워지고 군주가 다음 차례를 놓친 뒤 새로 세운다'(){
+  const{H,E,l,t}=tomb();await S.turn(l);await S.roundEnd();const b=t(),w=b.who;b.hp=1;const a=H[2];a.rules=[{c:'foeTomb',s:'조준 사격',p:'tomb'}];await S.turn(a);
+  assert.ok(!t());assert.equal(S.getE().length,3);assert.ok(l.stun);assert.equal(w.hp,50);await S.turn(l);assert.ok(!t()&&!l.stun);await S.roundEnd();assert.equal(w.hp,50);await S.turn(l);assert.ok(t()&&t()!=b);
+ },
+ async '묘비: 군주가 쓰러지거나 이름의 주인이 숨을 거두면 사라진다'(){
+  let x=tomb();await S.turn(x.l);x.l.dead=true;S.tidy();assert.deepEqual(S.getE(),x.E.filter(u=>!u.lord&&!u.tomb));assert.equal(S.getE().length,2);
+  x=tomb([e('nc')]);await S.turn(x.l);assert.equal(S.getE().length,2);x.l.dead=true;S.tidy();assert.equal(S.getE().length,0,'군주만 남았다면 이긴다');
+  x=tomb();await S.turn(x.l);await S.roundEnd();x.t().who.dead=true;S.tidy();assert.ok(!x.t());assert.ok(!x.l.stun);assert.equal(S.getE().length,3);
+ },
+ async '묘비: 이미 빈사인 사람은 한 대 맞은 것으로 친다'(){
+  for(const[r,dead]of[[.1,true],[.9,false]]){const{H,l,t}=tomb();await S.turn(l);await S.roundEnd();const w=t().who;w.hp=0;w.dying=true;await fixed(r,async()=>{await S.roundEnd();await S.roundEnd()});assert.equal(!S.getH().includes(w),dead);assert.ok(!t())}
+ },
+ async '묘비: 기절·역병·표식·거머리가 걸리지 않고, 차례도 없고, 적의 수에 들지 않는다'(){
+  const{H,E,l,t}=tomb([e('nc')]);await S.turn(l);const b=t();b.hp=b.max=999;b.ev=0;if(S.getE()[0]!=b)S.getE().reverse();
+  assert.ok(!S.turnOrder().includes(b));assert.ok(S.COND.foeOne.f(H[0],H,S.getE()));assert.ok(!S.COND.foe3.f(H[0],H,[e('sk'),e('hk'),b]));
+  const hit=async(k,n)=>{const u=full(h(k));u.rules=[{c:'always',s:n,p:'tomb'}];const s=skill(u,n);if(s.stun)s.stun=1;const p=[h('knight'),h('knight'),u,h('knight')];if(!s.from.includes(2)){p[2]=p[0];p[0]=u}S.setH(p);await S.turn(u);return u};
+  await hit('knight','방패 강타');await hit('plague','역병 포자');assert.ok(b.hp<999);assert.ok(!b.stun&&!b.plague);
+  for(const[k,n]of[['lantern','비추기'],['leech','거머리']]){const u=h(k),p=[h('knight'),h('spear'),u];assert.equal(S.useSkill(u,skill(u,n),p,[b,l],'front').targets[0],l)}
+  const p=h('plague');assert.equal(S.useSkill(p,skill(p,'역병 포자'),[h('knight'),p],[b,Object.assign(l,{plague:4})],'plLow').targets[0],l);
+ },
+ async '묘비: 갈고리로 끌어올 수 있고, 적은 묘비와 자리를 바꾸지 않는다'(){
+  const{l,t}=tomb();await S.turn(l);const b=t(),E=[e('sk'),e('hk'),l,b];S.setE(E);const u=full(h('hunter'));u.rules=[{c:'foeTomb',s:'갈고리 투척',p:'tomb'}];b.hp=99;S.setH([h('knight'),u]);await S.turn(u);assert.equal(S.getE().indexOf(b),1);
+  assert.equal(S.decide(l,[e('sk'),l,b],[h('knight')]).s.n,'지팡이질');
+ },
+ '묘비: 조건 「묘비가 서 있음」과 대상 「묘비부터」, 닿지 않으면 체력 낮은 적'(){
+  const b=Object.assign(e('sk'),{tomb:true,hp:12}),a=e('sk'),c=e('hk'),k=h('knight');a.hp=5;assert.ok(S.COND.foeTomb.f(k,[k],[a,b]));assert.ok(!S.COND.foeTomb.f(k,[k],[a,c]));assert.equal(S.COND.foeTomb.st,1);
+  assert.equal(use(k,'방패 강타',[k],[a,b],'tomb').targets[0],b);assert.equal(use(k,'방패 강타',[k],[a,c,b],'tomb').targets[0],a);
+ },
+ '묘비: 이름의 절반(한 글자면 받침을 뺀다)'(){assert.deepEqual(['오스릭','마렌','아그네스','렌'].map(S.halfName),['오스','마','아그','레'])},
+ async '묘비: 정신을 붙드는 장비는 차례를 지키고, 전투가 끝나지 않는 일은 없다'(){
+  const k=Object.entries(S.GEAR).find(([,g])=>g.nostun)[0],{H,l,t}=tomb();H.forEach(u=>S.equip(u,k));await S.turn(l);for(let i=0;i<3;i++)await S.roundEnd();const w=H.find(u=>u.dying);assert.ok(w&&!w.stun);
+  let long=0;for(let i=0;i<150;i++){const P=['knight','spear','archer','priest'].map(k=>S.hero(k,k));P.forEach(u=>S.autoLevel(u,2));S.setH(P);S.setE(S.genEnemies('boss',7));await S.fight();if(S.rounds()>=60)long++}assert.ok(long<3,'60라운드를 넘긴 판 '+long);
  },
  // ── 입장 대화 (docs/design/2026-12-29-party-talk.md) ──
  '입장 대화: 성격마다 장면이 하나씩, 누구나 나올 수 있는 장면이 하나'(){

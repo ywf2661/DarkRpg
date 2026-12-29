@@ -34,8 +34,8 @@ const WORTH={
  mask:[[8,3,4,3],[7,2,0,0],[9,0,-2,3],[4,2,1,3]],
  bell:[[9,11,3,7],[10,6,17,5],[2,6,3,3],[3,15,11,9]]};
 const LIKE={knight:0,paladin:0,archer:2,gambler:2,hunter:2,plague:2,priest:3,leech:3,lantern:3,bugler:3},worth=(h,k,i,st)=>k=='rosary'&&!h.skills.some(s=>s.heal)||k=='shard'&&i?0:WORTH[k][st-1][LIKE[h.key]??1];
-// 방침을 잘 고르는 사람: 스테이지마다 [평소, 보스]. 기본 파티로 잰 것 가운데 가장 나은 조합이고, 3·4스테이지는 무엇을 골라도 거의 같다(docs/design/2026-12-29-party-policy.md)
-const PLAN={1:['def:front','atk:front'],2:['def:front','atk:front'],3:['def:','atk:'],4:['def:low','atk:']};
+// 방침을 잘 고르는 사람: 스테이지마다 [평소, 보스]. 기본 파티로 잰 것 가운데 가장 나은 조합이고, 3·4스테이지는 무엇을 골라도 거의 같다(docs/design/2026-12-29-party-policy.md). 1스테이지 보스는 묘비를 넣은 뒤 다시 쟀다(docs/design/2026-12-29-tombstone.md)
+const PLAN={1:['def:front','atk:low'],2:['def:front','atk:front'],3:['def:','atk:'],4:['def:low','atk:']};
 const policy=(st,boss)=>{const[m,p]=(POL!='auto'?POL.split('/'):smart?PLAN[st]:['def:','def:'])[boss?1:0].split(':');S.setPolicy({m,p})};
 const K=4;let W=1;const st={},add=(k,v=1,w=W)=>{const s=st[k]??=[0,0,0];s[0]+=v*w;s[1]+=w;s[2]+=w*w}; // [합, 무게 합, 무게 제곱 합]
 const copy=h=>({...h,skills:h.skills.map(s=>({...s})),rules:h.rules.map(r=>({...r})),perks:[...h.perks]});
