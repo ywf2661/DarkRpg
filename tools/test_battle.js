@@ -153,13 +153,19 @@ const tests={
   S.jail(n,H[2]);assert.equal(S.decide(n,[n],S.getH()).s.n,'빗장질');n.dead=true;S.tidy();n.dead=false;S.setE([n]);H[2].taunt=0;for(let i=0;i<60;i++)assert.notEqual(S.decide(n,[n],S.getH()).targets[0],H[2]);
   assert.equal(S.decide(n,[n],H.slice(0,2)).s.n,'빗장질');S.setStage(1);
  },
- async '간수: 빗장이 찍힌 자리에 선 사람을 가두고, 비키면 들어온 사람이 갇힌다'(){
+ async '간수: 쇠창살이 매달린 자리에 선 사람을 가두고, 비키면 들어온 사람이 갇힌다. 간수가 쓰러지면 쇠창살도 사라진다'(){
   S.setStage(4);const H=['knight','spear','archer','priest'].map(h),w=e('wd');S.setH(H.slice());S.setE([w]);
   assert.equal(S.decide(w,[w],S.getH()).s.n,'심판의 열쇠');await S.roundEnd();assert.ok(S.getSlot()>=0&&S.getSlot()<4);
   S.setSlot(1);H[0].taunt=2;assert.equal(S.decide(w,[w],S.getH()).targets[0],H[1]);assert.ok(S.COND.selfSlot.f(H[1],S.getH()));
   H[1].rules=[{c:'selfSlot',s:'swap'}];await S.turn(H[1]);assert.deepEqual(S.getH().map(x=>x.key),['knight','archer','spear','priest']);
   await S.turn(w);assert.equal(S.cells()[0].u,H[2]);assert.equal(S.getSlot(),-1);S.setSlot(0);assert.equal(S.decide(w,[w],S.getH()).s.n,'심판의 열쇠');
-  w.hp=w.max/2;assert.equal(S.decide(w,[w],S.getH()).s.n,'감금');w.dead=true;S.tidy();S.setSlot(-1);S.setStage(1);
+  w.hp=w.max/2;assert.equal(S.decide(w,[w],S.getH()).s.n,'감금');S.setSlot(1);w.dead=true;S.tidy();assert.equal(S.getSlot(),-1);S.setStage(1);
+ },
+ async '간수: 더 가둘 수 없으면 쇠창살을 매달지 않는다(한 명, 체력이 절반 이하면 두 명까지)'(){
+  S.setStage(4);const H=['knight','spear','archer','priest','hunter'].map(h),w=e('wd');H.forEach(x=>x.hp=x.max=99);S.setH(H.slice());S.setE([w]);
+  S.jail(w,H[4]);await S.roundEnd();assert.equal(S.getSlot(),-1);w.hp=w.max/2;await S.roundEnd();assert.ok(S.getSlot()>=0);
+  S.jail(w,H[3]);await S.roundEnd();assert.equal(S.cells().length,1);assert.ok(S.getSlot()>=0); // 첫 사람은 세 라운드가 지나 나왔다
+  w.dead=true;S.tidy();S.setStage(1);
  },
  '옆으로 비키기: 맨 뒤면 앞사람과 바꾼다'(){const a=h('knight'),b=h('priest');b.rules=[{c:'always',s:'swap'}];assert.ok(S.decide(b,[a,b],[e('dg')]).swap);assert.equal(S.decide(b,[b],[e('dg')]),null)},
  async '굴착꾼: 한 차례 힘을 모아 다음 차례에 내리치고, 기절하거나 끌려오면 힘이 풀린다'(){

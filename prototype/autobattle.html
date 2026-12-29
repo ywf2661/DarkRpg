@@ -182,7 +182,7 @@ const COND={
  allyPrune:{t:'가위가 겨눈 아군 있음',g:'ally',st:3,f:(u,m)=>m.some(a=>a.prune)},
  foeWind:{t:'힘 모으는 적 있음',g:'foe',st:4,f:(u,m,e)=>e.some(x=>x.wind)},
  allyJail:{t:'갇힌 아군 있음',g:'ally',st:4,f:()=>cells.length>0},
- selfSlot:{t:'내 자리에 빗장 표식',g:'self',st:4,f:(u,m)=>slot>=0&&m.indexOf(u)==slot},
+ selfSlot:{t:'내 위에 쇠창살',g:'self',st:4,f:(u,m)=>slot>=0&&m.indexOf(u)==slot},
 }; // st: 그 스테이지에서만 쓸모 있는 조건·대상(다른 곳에서는 고르는 창에서 접어 둠)
 const GRP={any:'#9a92a6',ally:'#7fcf6a',self:'#e6b450',foe:'#ff8a7a'},MOVE='제자리로 이동',SWAP='옆으로 비키기'; // 조건의 색: 누구를 보고 판단하나
 const met=(u,r,m,e)=>[r.c,r.c2].every(c=>!c||COND[c].f(u,m,e,r));
@@ -312,7 +312,7 @@ function genGarden(type,row){
  return keys.map(k=>({...FOES[k],fkey:k})).sort((a,b)=>a.pref-b.pref).map(d=>mk(d,'e',mult,bonus));
 }
 // ── 4스테이지 「봉쇄된 격리 병동」(docs/design/2026-12-26-stage-4.md). 우리 한 사람을 병실에 가둔다(jail·doors) ──
-// keeper: 가두는 적, jail: 한 사람을 가둠, slot: 빗장 표식이 찍힌 자리를 가둠, windup → smash: 한 차례 힘을 모아 다음 차례에 내리침
+// keeper: 가두는 적, jail: 한 사람을 가둠, slot: 쇠창살이 매달린 자리를 가둠, windup → smash: 한 차례 힘을 모아 다음 차례에 내리침
 // noheal: 맞은 사람은 다음 라운드까지 치유를 못 받음, encore: 방금 움직인 자기편을 한 번 더 움직이게 함
 // 굴착꾼은 피하지 않으므로 4번 그림이 곡괭이를 치켜든 자세다(u.wind 동안 보임)
 Object.assign(FOES,{
@@ -321,7 +321,7 @@ Object.assign(FOES,{
  sc:{name:'얼어붙은 외침',spr:'frozen_cry',gore:'#bfe4f2',pose:[0,1,2,3,4],ev:.10,hp:16,spd:5,pref:2,skills:[{n:'얼어붙은 외침',fx:'curse',from:[0,1,2,3],to:[2,3],dmg:[2,4],noheal:true},{n:'한기',fx:'curse',from:[0,1,2,3],to:[0,1],dmg:[2,4],noheal:true}]},
  jk:{name:'인형수집가 잭',spr:'doll_jack',gore:'#b59a6e',pose:[0,1,2,3,4],ev:.05,hp:20,spd:3,pref:3,skills:[{n:'꿰매기',from:[1,2,3],heal:[6,9],if:(u,m)=>m.some(a=>a.hp<a.max*.7)},{n:'바늘 던지기',fx:'arrow',from:[0,1,2,3],to:[0,1,2,3],dmg:[2,4]}]},
  cl:{name:'회랑의 어릿광대',spr:'jester',gore:'#8a1c1c',pose:[0,1,2,3,4],ev:.15,hp:18,spd:-2,pref:2,skills:[{n:'앙코르',fx:'horn',from:[0,1,2,3],encore:true},{n:'조롱',fx:'curse',from:[0,1,2,3],to:[0,1,2,3],dmg:[2,4]}]},
- wd:{name:'열쇠 두른 간수',spr:'warden',warden:true,keeper:true,gore:'#b08a3a',pose:[0,1,2,3,4],ev:0,hp:60,spd:2,pref:3,skills:[{n:'감금',fx:'hook',from:[0,1,2,3],jail:true,slot:true},{n:'심판의 열쇠',fx:'bash',from:[0,1,2,3],to:[0,1],dmg:[4,6],all:true}]},
+ wd:{name:'열쇠 두른 간수',spr:'warden',warden:true,keeper:true,gore:'#b08a3a',pose:[0,1,2,3,4],ev:0,hp:60,spd:2,pref:3,skills:[{n:'감금',fx:'cage',from:[0,1,2,3],jail:true,slot:true},{n:'심판의 열쇠',fx:'bash',from:[0,1,2,3],to:[0,1],dmg:[4,6],all:true}]},
 });
 function genWard(type,row){
  const n=Math.min(4,(row<2?2:row<4?3:4)+(type=='elite'?1:0));let keys;
@@ -390,13 +390,13 @@ const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8,digger:9,warden:9,doll_jack:8,paladin:10},downY=u=>DOWN_Y[u.spr]??5;
 // 공중에 떠 있는 몬스터: 바닥에서 뜬 높이. 위아래로 천천히 흔들리고 쓰러지면 바닥에 떨어진다
 const HOVER={watcher:20,feather_rain:26,frozen_cry:14},TALL={digger:128},high=u=>TALL[u.spr]||IMG[u.spr].height, // high: 서 있을 때 키. 굴착꾼은 치켜든 자세 때문에 그림이 더 높다
-lift=u=>inCell(u)?318-cellY():HOVER[u.spr]&&!u.dead?HOVER[u.spr]+Math.sin(T()/700)*6:0,topY=u=>318-high(u)-lift(u);
+lift=u=>inCell(u)?318-(cells.find(c=>c.u===u).y??318):HOVER[u.spr]&&!u.dead?HOVER[u.spr]+Math.sin(T()/700)*6:0,topY=u=>318-high(u)-lift(u);
 let clkOff=0,fz0=0,fz1=0;
 const T=()=>{const n=performance.now();return n<fz1?fz0:n-clkOff}; // 연출용 시계(타격 정지 중엔 멈춤)
 function hitstop(ms){const n=performance.now();if(n<fz1)return;fz0=n-clkOff;fz1=n+ms;clkOff+=ms}
 const setPose=(u,p,ms)=>{u.pose_=p;u.poseUntil=T()+ms/speed};
 
-let cells=[],slot=-1,lastJail=null,lastAct=null; // 4스테이지. cells: 갇힌 사람 {u, by:가둔 적, left:남은 라운드, need:문을 여는 데 남은 피해, i:원래 자리}, slot: 간수가 겨눈 자리, lastAct: 이번 라운드에 방금 움직인 적
+let cells=[],slot=-1,slotT=0,lastJail=null,lastAct=null; // 4스테이지. cells: 갇힌 사람 {u, by:가둔 적, left:남은 라운드, need:문을 여는 데 남은 피해, i:원래 자리}, slot: 간수가 쇠창살을 매단 자리(slotT: 매단 때), lastAct: 이번 라운드에 방금 움직인 적
 const inCell=u=>u.side=='h'&&cells.some(c=>c.u===u);
 let H,E=[],phase,speed=1,sel=null,active=null,floats=[],paused=false,corpses=[];
 let map,inv,bag,nodeType,offers=[],restPick=false,runWins=0,loot=null; // loot: 보물 칸의 상자 {g:[장비 둘],i:아이템,opened:연 시각,took:고른 장비,tookAt:고른 시각} // restPick: 야영지에서 아직 무엇을 할지 안 고름
@@ -653,9 +653,9 @@ function enterNode(n,trap){
  E=genEnemies(n.type,n.r,trap);oath=E.some(e=>e.oath)?pickOath():null;log(`── ${NODE[n.type].t} (${n.r+1}구역) ──`,'#ffd36b');
  if(oath){banner={t:'성문 앞의 석판이 눈을 떴다',born:T()};log(`석판의 서약: 「${OATHS[oath].t}」 (${OATHS[oath].d} ${OATHS[oath].dmg} 피해)`,'#ff8a5a')}
  if(E.some(e=>e.garden)){banner={t:'화단 한가운데에서 가위가 열렸다',born:T()};log('넝쿨진 칼날꽃: 지난 라운드에 피해를 가장 많이 준 사람을 가위로 노린다. 도발로 대신 맞으면 방패에 가위가 물린다','#ff8a5a')}
- if(E.some(e=>e.warden)){banner={t:'어둠 속에서 열쇠 꾸러미가 흔들렸다',born:T()};log('열쇠 두른 간수: 라운드가 끝나면 자리 하나에 빗장을 찍고, 다음 차례에 그 자리에 선 사람을 가둔다. 가둔 간수를 때리면 문이 열린다','#ff8a5a')}
+ if(E.some(e=>e.warden)){banner={t:'어둠 속에서 열쇠 꾸러미가 흔들렸다',born:T()};log('열쇠 두른 간수: 라운드가 끝나면 자리 하나 위에 쇠창살을 매달고, 다음 차례에 그 자리에 선 사람을 가둔다. 가둔 간수를 때리면 문이 열린다','#ff8a5a')}
  if(isTrap()){banner={t:TRAP[stage].t,born:T()};log(`${TRAP[stage].t}. ${TRAP[stage].tip}`,'#ff8a5a')}
- setup(`${NODE[n.type].t} · ${isTrap()?TRAP[stage].tip+' ·':oath?'서약을 보고':E.some(e=>e.garden)?'가장 많이 때린 사람을 가위가 노립니다 ·':stage==3?'쓰러진 적은 봉오리로 남고, 벌어지면 곧 다시 핍니다 ·':E.some(e=>e.warden)?'빗장이 찍힌 자리에 선 사람이 갇힙니다 ·':E.some(e=>e.keeper)?'갇힌 동료는 가둔 적을 때리면 나옵니다 ·':stage==4&&E.some(e=>e.fkey=='dg')?'곡괭이가 올라가면 다음 차례에 크게 내리칩니다 ·':E.some(e=>e.wall)?'방패 뒤에는 근접 공격이 닿지 않습니다 ·':'적 진형을 보고'} 방침과 배치를 정하십시오`);
+ setup(`${NODE[n.type].t} · ${isTrap()?TRAP[stage].tip+' ·':oath?'서약을 보고':E.some(e=>e.garden)?'가장 많이 때린 사람을 가위가 노립니다 ·':stage==3?'쓰러진 적은 봉오리로 남고, 벌어지면 곧 다시 핍니다 ·':E.some(e=>e.warden)?'쇠창살이 매달린 자리에 선 사람이 갇힙니다 ·':E.some(e=>e.keeper)?'갇힌 동료는 가둔 적을 때리면 나옵니다 ·':stage==4&&E.some(e=>e.fkey=='dg')?'곡괭이가 올라가면 다음 차례에 크게 내리칩니다 ·':E.some(e=>e.wall)?'방패 뒤에는 근접 공격이 닿지 않습니다 ·':'적 진형을 보고'} 방침과 배치를 정하십시오`);
 }
 function genEnemies(type,row,trap=Math.random()<TRAP[stage].p){
  if(trap&&type=='combat'&&row>=4){const t=TRAP[stage];return t.keys.map(k=>mk({...FOES[k],fkey:k,trap:true},'e',t.hp,t.dmg))}
@@ -745,7 +745,7 @@ const drawLeech=(x,y)=>PIX(['.kkkk..','krrhrk.','krrhrk.','.krrrrk','..krrrk','.
 function fxSpr(n,x,y,sx=1,sy=1,rot=0){if(!imgOk(FXIMG))return;const i=FXN.indexOf(n);g.save();g.translate(x,y);g.scale(sx,sy);g.rotate(rot);
  g.drawImage(FXIMG,i%5*FXC,(i/5|0)*FXC,FXC,FXC,-FXC/2,n.endsWith('_')?-FXC:-FXC/2,FXC,FXC);g.restore()}
 // 시전 순간(타격 전) 연출
-const CAST={arrow:'bow',curse:'curse',spore:'spore',holy:'holy',light:'holy',ward:'holy',stance:'swing',horn:'horn',taunt:'taunt',hook:'chain',heal:'heal'};
+const CAST={arrow:'bow',curse:'curse',spore:'spore',holy:'holy',light:'holy',ward:'holy',stance:'swing',horn:'horn',taunt:'taunt',hook:'chain',cage:'chain',heal:'heal'};
 function preFx(k,u,targets,s){
  const dir=u.side=='h'?1:-1,[fly,,cry]=fxArt(k,s);sfx(cry||CAST[k]||'swing');
  if(fly)targets.forEach(t=>fxAdd('proj',{n:fly,a:u,t,dur:k=='curse'||k=='spore'?380:300}));
@@ -800,8 +800,8 @@ function drawFx(now,dt){
 function useSkill(u,s,mine,foes,pk){ // 결과의 blocked: 방패병 때문에 노리던 적에게 못 닿음
  const p=mine.indexOf(u);
  if(!s||!s.from.includes(p)||(s.if&&!s.if(u,mine)))return null;
- if(s.jail){ // 밖에 셋은 있어야 가둔다. 빗장 표식(slot)은 자리를 보므로 도발로 못 막는다
-  if(foes.length<3||cells.filter(c=>c.by===u).length>=(u.warden&&u.hp<=u.max/2?2:1))return null;
+ if(s.jail){ // 밖에 셋은 있어야 가둔다. 쇠창살(slot)은 자리를 보므로 도발로 못 막는다
+  if(foes.length<3||jailFull(u))return null;
   if(s.slot)return foes[slot]?{s,targets:[foes[slot]]}:null;
   const c=foes.filter(x=>x!==lastJail);return c.length?{s,targets:[c.find(x=>x.taunt)||pick(c)]}:null}
  if(s.encore)return lastAct&&lastAct!==u&&!lastAct.stun&&mine.includes(lastAct)?{s,targets:[lastAct]}:null;
@@ -983,6 +983,7 @@ function bloom(b){
 }
 // ── 가두기(4스테이지): 갇힌 사람은 진형(H)에서 빠지고, 라운드마다 병이 스며 체력을 잃는다. 가둔 적을 CELL_NEED만큼 때리거나 CELL_T 라운드가 지나면 나온다 ──
 const CELL_NEED=8,CELL_T=3,CELL_HURT=5;
+const jailFull=u=>cells.filter(c=>c.by===u).length>=(u.warden&&u.hp<=u.max/2?2:1); // 한 명까지, 간수는 체력이 절반 이하면 두 명까지
 function jail(by,t){cells.push({u:t,by,left:CELL_T-gs(t,'pry'),need:CELL_NEED,i:H.indexOf(t),born:T(),hit:-1e9});H.splice(H.indexOf(t),1);lastJail=t;if(by.warden)slot=-1;sfx('jail');float(t,'갇혔다!','#ff8a5a',true)}
 function unlock(c,why){cells.splice(cells.indexOf(c),1);burst(ux(c.u),uy(c.u),'#9a94a6',18,3);H.splice(Math.min(c.i,H.length),0,c.u);if(why){sfx('unlock');float(c.u,why,'#7dff8a',true);log(`${c.u.name}: ${why}`,'#cfe08a')}}
 // 문이 열릴 때가 됐는지 본다. 밖에 남은 우리 편이 없으면 갇힌 사람이 나와 혼자 싸운다
@@ -997,6 +998,7 @@ function tidy(){
   corpses.push({u:a,born:T()});
   if(canBud(a))arr[i]=mkBud(a);else arr.splice(i,1)}
  if(E.length&&E.every(x=>x.bud))for(const b of E.splice(0))corpses.push({u:b,born:T()});
+ if(!E.some(x=>x.warden))slot=-1; // 간수가 쓰러지면 매달린 쇠창살도 사라진다
  doors();
 }
 // 전투가 끝나면 끌려가거나 옮긴 자리를 전투 전 순서(at)로 되돌린다. 쓰러진 사람의 빈자리는 뒷사람이 채운다
@@ -1013,7 +1015,7 @@ async function roundEnd(){
  lastAct=null;
  if(cells.length){for(const c of[...cells]){const d=Math.min(CELL_HURT,Math.max(0,c.u.hp-1));c.u.hp-=d;if(d)float(c.u,'-'+d,'#b58ad8');if(--c.left<=0)unlock(c,'빗장이 풀렸다')}await wait(700)}
  slot=-1;
- if(E.some(x=>x.warden)&&H.length>2){slot=R(0,H.length-1);banner={t:`붉은 빗장이 ${slot+1}번 자리에 찍힌다`,born:T()};log(`붉은 빗장이 ${slot+1}번 자리에 찍혔다. 간수의 차례에 그 자리에 선 사람이 갇힌다`,'#ff8a5a');await wait(900)}
+ if(E.some(x=>x.warden&&!jailFull(x))&&H.length>2){slot=R(0,H.length-1);slotT=T();banner={t:`쇠창살이 ${slot+1}번 자리 위에 매달린다`,born:slotT};log(`쇠창살이 ${slot+1}번 자리 위에 매달렸다. 간수의 차례에 그 자리에 선 사람이 갇힌다`,'#ff8a5a');await wait(900)}
 }
 const freshen=()=>{for(const c of[...cells])unlock(c);slot=-1;lastJail=lastAct=null;for(const h of H){h.noheal=h.n=0;h.last=null;h.web=0;h.prune=0;h.dealt=0;h.rose=h.rang=false;h.ward=null}}; // 전투 앞뒤로 이 전투에만 쓰는 상태를 비움
 // 결투가: 회피 직후 때린 적에게 반격
@@ -1366,11 +1368,22 @@ function drawSpr(u,x,pose,flash,now){
  if(flash){g.globalCompositeOperation='lighter';g.globalAlpha=.6;g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh)}
  g.restore();
 }
-// 병실(4스테이지): 갇힌 사람은 진형 뒤편 쇠창살 안에 작게 보인다. 병이 스밀수록 아래부터 어두워지고, 가둔 적을 때리면 창살이 흔들리다 휜다
+// 간수가 겨눈 자리 위에 매달린 쇠창살. 사슬에 매달려 좌우로 천천히 흔들린다
+function drawTrap(now){
+ const w=84,y0=86,y1=160,up=140*Math.pow(1-Math.min(1,(now-slotT)/400),3); // y0~y1: 쇠창살의 위아래, up: 위에서 내려오는 중
+ const line=(x,a,b,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(x,a);g.lineTo(x,b);g.stroke()},tip=(x,s,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(x-s,y1-2);g.lineTo(x+s,y1-2);g.lineTo(x,y1+s*2);g.fill()};
+ g.save();g.translate(400-slot*105+(H[slot]?H[slot].fx:0),-150-up); // 그 자리 사람이 가운데로 나서면 함께 움직인다
+ g.rotate(Math.sin((now-slotT)/520)*.045);g.translate(0,150);
+ line(0,-150,y0,'#17161c',7);g.setLineDash([7,4]);line(0,-150,y0,'#7d7989',3);g.setLineDash([]);
+ for(let i=0;i<7;i++){const x=(i/6-.5)*w;line(x,y0,y1,'#17161c',7);tip(x,5.5,'#17161c');line(x,y0,y1,'#a09cae',3);tip(x,2.5,'#d8d4e0')}
+ for(const y of[y0,y0+38]){g.fillStyle='#17161c';g.fillRect(-w/2-6,y-5,w+12,10);g.fillStyle='#6d6979';g.fillRect(-w/2-4,y-3,w+8,5)}
+ g.restore()}
+// 병실(4스테이지): 갇힌 사람은 그 자리에서 쇠창살에 갇혀 진형 뒤편으로 끌려가고, 거기 작게 보인다. 병이 스밀수록 아래부터 어두워지고, 가둔 적을 때리면 창살이 흔들리다 휜다
 const cellX=c=>480-cells.indexOf(c)*92,cellY=()=>cells.length>1?208:234; // 둘이면 앞사람에게 가리지 않게 더 위로
-function drawCells(now){
- for(const c of cells){const u=c.u,x0=cellX(c),shk=now-c.hit<350?Math.sin(now/18)*4*(1-(now-c.hit)/350):0,bent=1-Math.max(0,c.need)/CELL_NEED,drop=Math.min(1,(now-c.born)/260),w=78,hh=106,y=cellY(),x=x0+shk;
-  u.x+=(x0-u.x)*.2;u.fx=0;
+const cellNew=(c,now)=>(now-c.born)*speed<1400; // 갇히는 장면이 끝날 때까지는 어둠막 앞에 그린다
+function drawCells(now,front){
+ for(const c of cells)if(cellNew(c,now)==front){const u=c.u,k=Math.max(0,Math.min(1,((now-c.born)*speed-600)/450)),mv=k*k*(3-2*k),x1=400-c.i*105+u.fx,x0=x1+(cellX(c)-x1)*mv,shk=now-c.hit<350?Math.sin(now/18)*4*(1-(now-c.hit)/350):0,bent=1-Math.max(0,c.need)/CELL_NEED,drop=Math.min(1,(now-c.born)/260),w=78,hh=106,y=318+(cellY()-318)*mv,x=x0+shk;
+  u.x=x0-u.fx;c.y=y;
   g.fillStyle='#07070b';g.fillRect(x-w/2,y-hh,w,hh);
   g.save();g.beginPath();g.rect(x-w/2,y-hh,w,hh);g.clip();g.translate(x,y-4);g.scale(.72,.72);g.translate(0,-318);drawSprAt(u,now);g.restore();
   const sick=1-(u.hp/u.max),gr=g.createLinearGradient(0,y,0,y-hh);gr.addColorStop(0,`rgba(58,20,78,${.35+.5*sick})`);gr.addColorStop(Math.min(1,.25+.75*sick),'rgba(58,20,78,0)');g.fillStyle=gr;g.fillRect(x-w/2,y-hh,w,hh);
@@ -1450,12 +1463,12 @@ function drawBattle(now){
  for(const {i,p} of BG[stage]){if(!i.complete||!i.width)continue;const h=440,w=i.width*h/i.height,y0=318-.83*h,off=(cam.x-480)*(1-p);
   for(let k=-1;k<=2;k++){const x=off+k*w-(w-960)/2;if(x<cam.x+560&&x+w>cam.x-560)g.drawImage(i,x,y0,w,h)}} // 화면에 걸치는 조각만 그림
  g.imageSmoothingEnabled=false;
- if(cells.length)drawCells(now);
- if(slot>=0&&phase=='battle'){const x=400-slot*105,a=.55+.35*Math.sin(now/170); // 간수가 겨눈 자리
-  g.fillStyle=`rgba(170,24,18,${a*.45})`;g.fillRect(x-44,308,88,18);g.strokeStyle=`rgba(255,80,56,${a+.1})`;g.lineWidth=3;g.strokeRect(x-44,308,88,18);g.beginPath();g.moveTo(x-52,317);g.lineTo(x+52,317);g.stroke()}
+ const trap=slot>=0&&phase=='battle',hot=focus&&focus.includes(H[slot]); // 쇠창살 아래 선 사람이 나서는 장면이면 쇠창살도 어둠막 앞에
+ drawCells(now,false);if(trap&&!hot)drawTrap(now);
  corpses=corpses.filter(c=>now-c.born<1500);
  for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(c.u.x,320,high(c.u)*.45,6,0,0,7);g.fill();drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
  if(dim>.01){g.fillStyle=`rgba(0,0,0,${.6*dim})`;g.fillRect(-500,-300,1960,900)}
+ drawCells(now,true);if(trap&&hot)drawTrap(now);
  const night=phase=='camp'&&nodeType=='rest';if(night)drawCamp(now);
  if(phase=='camp'&&loot)drawLoot(now);
  g.textAlign='center';
@@ -1480,7 +1493,6 @@ function drawBattle(now){
   if(u.web){g.font='17px "Segoe UI Emoji"';g.fillText('🕸️',x,top+4)}
   if(u.prune){ // 정원사의 가위가 겨눔
    g.strokeStyle=`rgba(255,90,60,${.6+.4*Math.sin(now/160)})`;g.lineWidth=2;g.setLineDash([6,4]);g.beginPath();g.ellipse(u.x,318,36,10,0,0,7);g.stroke();g.setLineDash([]);g.font='22px "Segoe UI Emoji"';g.fillText('✂️',x,top-8+Math.sin(now/200)*3)}
-  if(slot>=0&&u.side=='h'&&H.indexOf(u)==slot){g.font='18px "Segoe UI Emoji"';g.fillText('🔒',x+28,top+10+Math.sin(now/200)*2)}
   if(u.wind){g.strokeStyle=`rgba(255,150,60,${.6+.4*Math.sin(now/120)})`;g.lineWidth=3;g.beginPath();g.ellipse(u.x,318,40+3*Math.sin(now/120),11,0,0,7);g.stroke()}
   if(u.keeper&&cells.some(c=>c.by===u)){g.font='18px "Segoe UI Emoji"';g.fillText('🔑',x+26,top+34+Math.sin(now/220)*2)}
   if(u.plague){g.font='bold 14px "Malgun Gothic"';g.lineWidth=3;g.strokeStyle='rgba(8,12,4,.9)';g.strokeText('☣'+u.plague,x-26,top+44);g.fillStyle='#b6ec62';g.fillText('☣'+u.plague,x-26,top+44)}
