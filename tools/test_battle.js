@@ -1,5 +1,5 @@
 // 전투 규칙 테스트. 사용법: node tools/test_battle.js
-const assert=require('assert'),S=require('./battle_code.js');
+const assert=require('assert'),S=require('./battle_code.js'),TALK=require('../prototype/talk.js');
 const h=k=>Object.assign(S.hero(k,k,'calm'),{ev:0}),e=k=>Object.assign(S.mk({...S.FOES[k]},'e'),{ev:0});
 const use=(u,n,mine,foes,pk)=>S.useSkill(u,u.skills.find(s=>s.n==n),mine,foes,pk);
 const names=r=>r&&r.targets.map(t=>t.spr);
@@ -422,6 +422,27 @@ const tests={
   await go();await go();k.stun=true;await go();await go();await go();await go();await go();assert.deepEqual(seen,['도발','방패 강타',null,'도발','방패 강타','방패 강타','도발']);
   S.freshen();seen.length=0;await go();assert.deepEqual(seen,['도발']);
  },
+ // ── 입장 대화 (docs/design/2026-12-29-party-talk.md) ──
+ '입장 대화: 성격마다 장면이 하나씩, 누구나 나올 수 있는 장면이 하나'(){
+  assert.deepEqual(TALK.traits,Object.keys(S.TRAITS));assert.deepEqual(TALK.scenes.map(s=>s.lead),[null,...TALK.scenes.slice(1).map(s=>s.lead)]);
+  assert.deepEqual(TALK.scenes.slice(1).map(s=>s.lead).sort(),Object.keys(S.TRAITS).sort());
+ },
+ '입장 대화: 받아치는 말은 성격마다 한 줄씩 있고, 빈 줄이 없다'(){
+  for(const s of TALK.scenes){assert.ok(s.name&&s.pre&&s.end);for(const x of s.lines){if(typeof x=='string'){assert.ok(x);continue}
+   const[p,q,t]=x;assert.ok(p>=0&&p<4&&(q==null||q>=0&&q<4&&q!=p),s.name);if(Array.isArray(t)){assert.equal(t.length,11,s.name+' '+t[0]);t.forEach(l=>assert.ok(l&&l==l.trim(),s.name))}else assert.ok(t&&s.lead&&p==0,s.name)}}
+ },
+ '입장 대화: 숨겨 둔 진실을 말하지 않고, 해요체는 우직한 사람만 쓴다'(){
+  const all=TALK.scenes.flatMap(s=>[[null,s.pre],[null,s.end],...s.lines.flatMap(x=>typeof x=='string'?[[null,x]]:Array.isArray(x[2])?x[2].map((l,i)=>[TALK.traits[i],l]):[[s.lead,x[2]]])]);
+  for(const[t,l]of all){assert.ok(!/역병|아이온|마녀|시계|왕자/.test(l),l);if(t!='stolid')assert.ok(!/요([.!?…]|$)/.test(l),l)}
+ },
+ '입장 대화: 일을 벌이는 사람은 그 성격이고, 바로 앞에서 본 장면은 다시 나오지 않는다'(){
+  const party=(...tr)=>tr.map((t,i)=>S.hero(['knight','spear','archer','priest'][i],'이름'+i,t)),seen=new Set;
+  for(let n=0;n<4000;n++){const H=party(...[0,0,0,0].map(()=>S.pick(TALK.traits))),last=n%12,r=TALK.start(H,last),s=TALK.scenes[r.i],first=r.lines[1+s.lines.findIndex(x=>x[0]===0)];seen.add(r.i);
+   assert.notEqual(r.i,last);assert.equal(r.lines.length,s.lines.length+2);if(s.lead)assert.equal(first.p.trait,s.lead);else{assert.equal(first.p,H[0]);assert.equal(first.q,H[3])}
+   for(const l of r.lines){assert.ok(l.s&&!/[{}]|undefined/.test(l.s),l.s);if(l.p){assert.ok(H.includes(l.p)&&l.p!=l.q);assert.equal(/^\(.*\)$/.test(l.s),!l.q,l.s)}}}
+  assert.equal(seen.size,12);const same=party('calm','calm','calm','calm');assert.equal(TALK.start(same,0).i,TALK.scenes.findIndex(s=>s.lead=='calm'));assert.equal(TALK.start(same,TALK.start(same,0).i).i,0);
+ },
+ '입장 대화: 영웅마다 초상화 칸이 있다'(){for(const k in S.HEROES)assert.ok(TALK.faces.includes(S.HEROES[k].spr),k)},
 };
 (async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){S.setPolicy?.({m:'def',p:''});try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
  console.log(bad?`${bad}개 실패`:'모두 통과');process.exit(bad?1:0)})();
