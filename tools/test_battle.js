@@ -69,7 +69,7 @@ const tests={
  },
  async '기절하거나 쉬면 같은 짓 기록이 풀린다'(){
   const u=h('knight');u.last='도발';u.stun=true;S.setH([u]);S.setE([e('st')]);await S.turn(u);assert.equal(u.last,null);
-  u.last='도발';u.rules=[];await S.turn(u);assert.equal(u.last,null);
+  const v=h('archer');v.last='도발';S.setH([v,u]);S.setE([e('st')]);await S.turn(v);assert.equal(v.last,null); // 앞자리의 궁수는 방침대로 뒤로 물러난다
  },
  async '석판을 쓰러뜨린 행동에는 벌이 없다'(){
   const u=h('knight');u.hp=u.max=100;u.last='방패 강타';u.rules=[{c:'always',s:'방패 강타'}];const t=e('tb');t.hp=1;S.setH([u]);S.setE([t]);S.setOath('same');await S.turn(u);S.setOath(null);assert.equal(u.hp,100);
@@ -291,7 +291,7 @@ const tests={
  // ── 난이도(docs/design/2026-12-28-difficulty.md) ──
  '보스전만 적 체력이 오른다'(){
   const hp=(st,type,row)=>{S.setStage(st);const x=S.genEnemies(type,row,false)[0];S.setStage(1);return x.max};
-  assert.deepEqual([1,2,3,4].map(s=>hp(s,'boss',7)),[66,81,98,140]);assert.deepEqual([1,2,3,4].map(s=>hp(s,'combat',2)),[25,30,37,61]);assert.equal(S.genEnemies('boss',7)[3].max,60);
+  assert.deepEqual([1,2,3,4].map(s=>hp(s,'boss',7)),[81,97,98,140]);assert.deepEqual([1,2,3,4].map(s=>hp(s,'combat',2)),[25,30,37,61]);assert.equal(S.genEnemies('boss',7)[3].max,110);
  },
  '출전할 때 같은 직업은 한 명까지 고른다'(){
   S.setH([]);assert.ok(S.canPick('knight'));S.setH([h('knight')]);assert.ok(!S.canPick('knight'));assert.ok(S.canPick('spear'));S.setH(['knight','spear','archer','priest'].map(h));assert.ok(!S.canPick('leech'));
@@ -364,6 +364,44 @@ const tests={
   S.setBag(['cloth']);S.setH([wear('knight','chain')]);assert.deepEqual(seen(1),['shovel']);S.setBag(['cloth','shovel']);assert.deepEqual(seen(1),by[1]);S.setBag([]);
  },
  '장비마다 이름·짧은 설명·긴 설명이 있다'(){assert.equal(Object.keys(S.GEAR).length,16);for(const[k,g]of Object.entries(S.GEAR))assert.ok(g.n&&g.d&&g.x,k)},
+ // ── 파티 방침과 개별 규칙 (docs/design/2026-12-29-party-policy.md) ──
+ '처음에는 개별 규칙이 없고, 처음 방침은 직업의 기본 규칙 그대로다'(){for(const k in S.HEROES){const u=h(k);assert.deepEqual(u.rules,[],k);assert.deepEqual(S.polRules(u),S.HEROES[k].rules,k)}},
+ '방침의 규칙은 그 직업이 가진 기술과 있는 조건만 쓴다'(){for(const m of['def','atk'])for(const p of['','low','front','strong']){S.setPolicy({m,p});for(const k in S.HEROES){const u=h(k),r=S.polRules(u);assert.ok(r.length);for(const x of r)assert.ok(S.COND[x.c]&&(x.s=='move'||skill(u,x.s)),k)}}},
+ '공격적: 기사는 도발하지 않고, 사제는 30% 이하에서만 치유한다'(){
+  const H=['knight','spear','archer','priest'].map(h),E=[e('sk'),e('hk')];H[2].hp=H[2].max*.45;const act=i=>S.decide(H[i],H,E).s.n;
+  assert.equal(act(0),'도발');assert.equal(act(3),'치유');S.setPolicy({m:'atk',p:''});assert.equal(act(0),'방패 강타');assert.equal(act(3),'성광');
+  H[2].hp=H[2].max*.25;assert.equal(act(3),'치유');H[2].hp=H[2].max;H[0].hp=0;H[0].dying=true;assert.equal(act(3),'치유');
+ },
+ '노릴 적: 네 사람의 대상이 한 번에 바뀐다'(){
+  const H=['knight','spear','archer','priest'].map(h),E=[e('sk'),e('hk'),e('st'),e('nc')];E[3].hp=1;E[1].skills=[{n:'x',from:[0],to:[0],dmg:[90,90]}];
+  const aim=(p,i=2)=>{S.setPolicy({m:'def',p});return S.decide(H[i],H,E).targets[0]};
+  assert.equal(aim(''),E[3]);assert.equal(aim('low'),E[3]);assert.equal(aim('front'),E[0]);assert.equal(aim('strong'),E[1]);assert.equal(aim('strong',0),E[1]);
+ },
+ '노릴 적은 기술과 짝을 이루는 대상을 덮어쓰지 않는다'(){S.setPolicy({m:'def',p:'front'});const p=k=>S.polRules(h(k)).map(r=>r.p);assert.deepEqual(p('hunter'),['back','pulled']);assert.deepEqual(p('lantern'),['front','mark']);assert.deepEqual(p('plague'),['plHigh','plLow','plHigh']);assert.deepEqual(p('archer'),['front',undefined])},
+ '개별 규칙이 방침보다 먼저고, 맞는 줄이 없으면 방침대로 한다'(){
+  const H=['knight','spear','archer','priest'].map(h),E=[e('sk'),e('hk')],k=H[0];S.setPolicy({m:'atk',p:'front'});
+  k.rules=[{c:'allyDying',s:'도발'}];assert.equal(S.decide(k,H,E).s.n,'방패 강타');H[3].dying=true;assert.equal(S.decide(k,H,E).s.n,'도발');
+  const a=H[2];a.rules=[{c:'always',s:'조준 사격',p:'back'}];assert.equal(S.decide(a,H,E).targets[0],E[1]);a.rules=[{c:'always',s:'단검'}];assert.equal(S.decide(a,H,E).s.n,'조준 사격'); // 자리가 안 맞는 줄은 건너뛴다
+ },
+ '대상 「방침대로」: 방침의 노릴 적을, 각자 알아서면 그 기술의 기본 대상을 따른다'(){
+  const H=['archer','knight'].map(h),E=[e('sk'),e('hk')],a=H[0],k=H[1];E[1].hp=1;a.rules=[{c:'always',s:'단검',p:'pol'}];k.rules=[{c:'always',s:'방패 강타',p:'pol'}];
+  assert.equal(S.decide(k,H,E).targets[0],E[0]);S.setPolicy({m:'def',p:'low'});assert.equal(S.decide(k,H,E).targets[0],E[1]);S.setPolicy({m:'atk',p:'front'});assert.equal(S.decide(k,H,E).targets[0],E[0]);assert.equal(S.decide(a,H,E).targets[0],E[0]);
+ },
+ '조건 겹치기: 둘 다 맞아야 한다'(){
+  const H=['knight','spear','archer','priest'].map(h),k=H[0],t=()=>S.decide(k,H,E).s.n;let E=[e('sk')];S.setPolicy({m:'atk',p:''});k.rules=[{c:'allyDying',c2:'foeOne',s:'도발'}];
+  assert.equal(t(),'방패 강타');H[1].dying=true;assert.equal(t(),'도발');E=[e('sk'),e('hk')];assert.equal(t(),'방패 강타');
+ },
+ '새 조건: 적의 수는 봉오리를 빼고 세고, 옆 아군만 본다'(){
+  const H=['knight','spear','archer','priest'].map(h),C=(c,u,E=[])=>S.COND[c].f(u,H,E),b={bud:2,hp:9,max:9,skills:[]};
+  assert.ok(C('foe3',H[0],[e('sk'),e('sk'),e('sk')]));assert.ok(!C('foe3',H[0],[e('sk'),e('sk'),b]));assert.ok(C('foeOne',H[0],[e('sk'),b]));assert.ok(!C('foeOne',H[0],[]));
+  H[0].hp=H[0].max/2;assert.ok(C('nbHurt',H[1]));assert.ok(!C('nbHurt',H[2]));assert.ok(!C('nbHurt',H[0]));H[0].dying=true;assert.ok(C('nbDying',H[1]));assert.ok(!C('nbDying',H[2]));
+ },
+ async '첫 차례와 세 번째 차례마다: 전투마다 새로 세고, 기절한 차례는 세지 않는다'(){
+  const k=full(h('knight')),t=foe({dmg:[0,0]},{hp:9999,max:9999});skill(k,'방패 강타').stun=0;S.setH([k]);S.setE([t]);S.setPolicy({m:'atk',p:''});S.freshen();
+  const seen=[];k.rules=[{c:'first',s:'도발'},{c:'third',s:'도발'}];const go=async()=>{k.taunt=0;await S.turn(k);seen.push(k.last)};
+  await go();await go();k.stun=true;await go();await go();await go();await go();await go();assert.deepEqual(seen,['도발','방패 강타',null,'도발','방패 강타','방패 강타','도발']);
+  S.freshen();seen.length=0;await go();assert.deepEqual(seen,['도발']);
+ },
 };
-(async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
+(async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){S.setPolicy?.({m:'def',p:''});try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
  console.log(bad?`${bad}개 실패`:'모두 통과');process.exit(bad?1:0)})();

@@ -1,9 +1,9 @@
 // 헤드리스 밸런스 시뮬: autobattle.html의 실제 전투 코드를 잘라 와서 연출만 빼고 돌린다.
 // 사용법: node tools/balance_sim.js [판수=30] [직업 키] [스테이지=1]   예) node tools/balance_sim.js 40 bugler / node tools/balance_sim.js 20 "" 2
-//   2스테이지는 레벨 3, 3스테이지는 레벨 4, 4스테이지는 레벨 6에 체력이 가득 찬 채로 시작한다고 가정한다(석판의 서약 포함, 규칙은 기본값 그대로).
+//   2스테이지는 레벨 3, 3스테이지는 레벨 4, 4스테이지는 레벨 6에 체력이 가득 찬 채로 시작한다고 가정한다(석판의 서약 포함, 처음 방침 그대로, 개별 규칙 없음).
 //   직업 키를 주면 그 직업이 든 조합의 상위 순위도 출력한다. 40판이면 약 16초.
 // 결과: 직업별 기여도(그 직업이 든 조합의 평균 승률 − 안 든 조합의 평균, %p). ±2 정도는 오차.
-// 한계: 장비·규칙 편집·충원·아이템 없음, 강화는 무작위, 조합마다 자리 배치는 하나만. 직업끼리 비교하는 용도.
+// 한계: 장비·방침·개별 규칙·충원·아이템 없음, 강화는 무작위, 조합마다 자리 배치는 하나만. 직업끼리 비교하는 용도.
 const S=require('./battle_code.js'),K=Object.keys(S.HEROES);
 const N=+process.argv[2]||30,ST=+process.argv[4]||1,LV0=[0,0,3,4,6][ST];S.setStage(ST);
 
@@ -18,7 +18,7 @@ async function single(order,type,row,lv){
  const H=order.map(k=>{const h=S.hero(k,k);S.autoLevel(h,lv);return h});
  S.setH(H);S.setE(S.genEnemies(type,row));S.setOath(ST==2&&type=='boss'?S.pickOath():null);return S.fight()}
 
-// 원정: 지도는 단순화(7구역, 구역마다 무작위 노드). 장비·규칙 편집·충원·아이템 없음
+// 원정: 지도는 단순화(7구역, 구역마다 무작위 노드). 장비·방침·개별 규칙·충원·아이템 없음
 const NODES=['combat','combat','combat','combat','combat','elite','rest','rest','treasure'];
 async function run(order){
  const H=order.map(k=>{const h=S.hero(k,k);S.autoLevel(h,LV0);return h});S.setH(H);
