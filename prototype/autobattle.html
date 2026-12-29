@@ -56,7 +56,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 .bar{height:.06rem;border-radius:.03rem;background:#2a2632;overflow:hidden}.bar i{display:block;height:100%}
 .pos{display:flex;gap:.02rem;flex:none}.pos i{width:.07rem;height:.07rem;border-radius:.02rem;background:#34303d}.pos i.on{background:#e6b450}.pos i.cur{outline:.015rem solid #ece3cf;outline-offset:.01rem}.skill.off{opacity:.4}.skill .no{color:#ff8a7a;font-size:.1rem;white-space:nowrap}
 /* 입장 대화: 무대 위에 겹친다. 지문 때는 묘지에 선 넷이 보이고, 말할 때는 배경이 어두워지고 말하는 사람과 듣는 사람이 마주 본다. 속마음이면 혼자 남는다 */
-#talk{position:absolute;inset:0;container-type:size;overflow:hidden;display:none;transition:background .25s}#talk.open{display:block}#talk.open~#bar{visibility:hidden}
+#talk{position:absolute;inset:0;container-type:size;overflow:hidden;display:none;transition:background .25s}#talk.open{display:block}#talk.open~#bar,#polBtn:has(~#talk.open){visibility:hidden}
 #talk.say{background:rgba(7,7,12,.5)}#talk.think{background:rgba(7,7,12,.7)}
 #talk .hit{position:absolute;inset:0;width:100%;height:100%;padding:0;background:none;border-radius:0;outline:0}
 #talk .pt,#talk .box{pointer-events:none}
@@ -165,7 +165,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 <div id=prep></div>
 <div id=test class=drawer></div>
 <div id=rotate><div>📱 ↻<br>휴대폰을 가로로 돌려 주십시오</div></div>
-<script src=talk.js></script>
+<script src="talk.js?2"></script>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 let S=1;function fit(){S=Math.max(1,Math.min(3,Math.round((devicePixelRatio||1)*cv.getBoundingClientRect().width/960)));cv.width=960*S;cv.height=440*S;g.imageSmoothingEnabled=false}
@@ -538,26 +538,28 @@ function newRun(choose){ // choose: 고를 직업이 기본 넷뿐이어도 고�
  startAt=starts().includes(meta.start)?meta.start:1;
  phase='pick';E=[];go.style.display='none';info.textContent='출전할 넷을 고르십시오';openPrep('party');renderPrep();
 }
-// ── 입장 대화(talk.js): 1스테이지에 들어갈 때, 지도가 열리기 전에. 지도로 먼저 넘겨 저장해 두고 그 위에 띄우므로, 도중에 새로고침하면 지도에서 이어진다 ──
+// ── 대화(talk.js). 입장 대화: 1스테이지에 들어갈 때, 지도가 열리기 전에. 지도로 먼저 넘겨 저장해 두고 그 위에 띄우므로, 도중에 새로고침하면 지도에서 이어진다
+// 보스 앞 대화: 1스테이지 보스전의 전투 준비 위에 띄운다. 도중에 새로고침하면 대화부터 다시 한다(docs/design/2026-12-29-boss-talk.md) ──
 const talkEl=$('talk'),FACEIMG=art('sprites/faces.webp'),TALK_X=242,[tkHit,tkL,tkR,tkBox,tkSkip]=talkEl.children; // TALK_X: 대화 중 카메라가 보는 곳(넷의 한가운데)
-let talk=null,tkTick=0; // talk: {L:줄들, k:지금 줄, out:걸어 나가는 중}
-function talkStart(){
- const r=TALK.start(H,meta.talk);meta.talk=r.i;localStorage.setItem(META,JSON.stringify(meta));drawer(testEl,false);drawer(logEl,false);
- let l,rt,right; // 이미 화면에 있던 사람은 제자리에 두고, 새로 나온 사람이 맞은편에 선다
- for(const x of r.lines)if(x.p){const{p,q}=x;if(!q){if(p!=l&&p!=rt)right?l=p:rt=p}else if(p==l||q==rt){l=p;rt=q}else if(p==rt||q==l){rt=p;l=q}else{l=p;rt=q}x.right=right=p==rt}
- talk={L:r.lines,k:0};cam.x=TALK_X;talkEl.classList.add('open');talkShow();tkHit.focus();
+let talk=null,tkTick=0; // talk: {L:줄들, k:지금 줄, lord:보스 앞 대화면 망자의 군주, out:걸어 나가는 중}
+function talkStart(lord){
+ const r=lord?TALK.boss(H,meta.talkB,lord):TALK.start(H,meta.talk);meta[lord?'talkB':'talk']=r.i;if(lord)called=r.known;localStorage.setItem(META,JSON.stringify(meta));drawer(testEl,false);drawer(logEl,false);
+ let l,rt,right; // 이미 화면에 있던 사람은 제자리에 두고, 새로 나온 사람이 맞은편에 선다. 군주는 늘 오른쪽
+ for(const x of r.lines)if(x.p){const{p,q}=x;if(lord&&(p==lord||q==lord)){rt=lord;l=p==lord?q:p}else if(!q){if(p!=l&&p!=rt)right?l=p:rt=p}else if(p==l||q==rt){l=p;rt=q}else if(p==rt||q==l){rt=p;l=q}else{l=p;rt=q}x.right=right=p==rt}
+ talk={L:r.lines,k:0,lord};if(lord)save();else cam.x=TALK_X;talkEl.classList.add('open');talkShow();tkHit.focus();
 }
 function talkShow(){
  const{p,q,s,right}=talk.L[talk.k],txt=tkBox.lastChild;talkEl.className='open'+(p?' say':'')+(p&&!q?' think':'')+(right?' right':'');
- if(p)tkBox.firstChild.innerHTML=`<b>${p.name}</b>${who(p)}`;
+ if(p)tkBox.firstChild.innerHTML=p.lord?`<b style="margin:0">${p.name}</b>`:`<b>${p.name}</b>${who(p)}`;
  for(const[u,e]of[[p,right?tkR:tkL],[q,right?tkL:tkR]]){e.classList.toggle('on',!!u&&u==p);if(u){const i=TALK.faces.indexOf(u.spr);e.style.cssText=`--c:${i%5};--r:${i/5|0}`}}
  let n=0;const put=()=>{txt.innerHTML=s.slice(0,n)+`<i>${s.slice(n)}</i>`;if(n++>=s.length){clearInterval(tkTick);tkTick=0}};clearInterval(tkTick);tkTick=setInterval(put,32);put(); // 한 글자씩. 아직 안 나온 글자도 자리는 차지한다
 }
-function talkEnd(){clearInterval(tkTick);clearTimeout(talk.out);tkTick=0;talk=null;talkEl.className='';cam.x=480;H.forEach(h=>h.x=-100)}
+function talkEnd(){const{lord,out}=talk;clearInterval(tkTick);clearTimeout(out);tkTick=0;talk=null;talkEl.className='';if(lord){banner={t:'빈 묘비들이 이름을 기다리고 있었다',born:T()};return save()}cam.x=480;H.forEach(h=>h.x=-100)}
 tkHit.onclick=()=>{
  if(talk.out)return talkEnd();
  if(tkTick){clearInterval(tkTick);tkTick=0;tkBox.lastChild.textContent=talk.L[talk.k].s}
  else if(++talk.k<talk.L.length)talkShow();
+ else if(talk.lord)talkEnd();
  else{talkEl.className='open out';talk.out=setTimeout(talkEnd,1500)}}; // 넷이 오른쪽으로 걸어 나가고 지도가 열린다
 tkSkip.onclick=talkEnd;
 // ── 1~3스테이지 클리어 뒤: 더 들어갈지 고른다. 새로고침해도 이 창으로 돌아옴(phase 'gate'). 키는 방금 깬 스테이지 ──
@@ -693,9 +695,10 @@ function enterNode(n,trap){
  if(oath){banner={t:'성문 앞의 석판이 눈을 떴다',born:T()};log(`석판의 서약: 「${OATHS[oath].t}」 (${OATHS[oath].d} ${OATHS[oath].dmg} 피해)`,'#ff8a5a')}
  if(E.some(e=>e.garden)){banner={t:'화단 한가운데에서 가위가 열렸다',born:T()};log('넝쿨진 칼날꽃: 지난 라운드에 피해를 가장 많이 준 사람을 가위로 노린다. 도발로 대신 맞으면 방패에 가위가 물린다','#ff8a5a')}
  if(E.some(e=>e.warden)){banner={t:'어둠 속에서 열쇠 꾸러미가 흔들렸다',born:T()};log('열쇠 두른 간수: 라운드가 끝나면 자리 하나 위에 쇠창살을 매달고, 다음 차례에 그 자리에 선 사람을 가둔다. 가둔 간수를 때리면 문이 열린다','#ff8a5a')}
- if(E.some(e=>e.lord)){banner={t:'빈 묘비들이 이름을 기다리고 있었다',born:T()};log('망자의 군주: 묘비를 세워 우리 한 사람의 이름을 새긴다. 세 라운드에 걸쳐 다 새겨지면 그 사람은 빈사가 된다. 묘비를 부수면 이름이 지워진다','#ff8a5a')}
+ if(E.some(e=>e.lord)){log('망자의 군주: 묘비를 세워 우리 한 사람의 이름을 새긴다. 세 라운드에 걸쳐 다 새겨지면 그 사람은 빈사가 된다. 묘비를 부수면 이름이 지워진다','#ff8a5a')}
  if(isTrap()){banner={t:TRAP[stage].t,born:T()};log(`${TRAP[stage].t}. ${TRAP[stage].tip}`,'#ff8a5a')}
  setup(`${NODE[n.type].t} · ${isTrap()?TRAP[stage].tip+' ·':oath?'서약을 보고':E.some(e=>e.garden)?'가장 많이 때린 사람을 가위가 노립니다 ·':stage==3?'쓰러진 적은 봉오리로 남고, 벌어지면 곧 다시 핍니다 ·':E.some(e=>e.warden)?'쇠창살이 매달린 자리에 선 사람이 갇힙니다 ·':E.some(e=>e.keeper)?'갇힌 동료는 가둔 적을 때리면 나옵니다 ·':stage==4&&E.some(e=>e.fkey=='dg')?'곡괭이가 올라가면 다음 차례에 크게 내리칩니다 ·':E.some(e=>e.wall)?'방패 뒤에는 근접 공격이 닿지 않습니다 ·':'적 진형을 보고'} 방침과 배치를 정하십시오`);
+ const lord=E.find(e=>e.lord);if(lord)talkStart(lord);
 }
 // 처음부터 할 일이 없는 적이 있는 편성(4번 자리의 창병 등)은 다시 뽑는다. 고약한 편성일지는 한 번만 정한다(다시 뽑을 때마다 굴리면 확률이 오른다)
 function genEnemies(type,row,trap=Math.random()<TRAP[stage].p){let e;do e=rollFoes(type,row,trap);while(e.some(u=>stuck(u,e)));return e}
@@ -1048,14 +1051,14 @@ function bloom(b){
 const TOMB_HP=12,REST='여기 잠들다',CUT=170,tombOf=()=>E.find(x=>x.tomb); // CUT: 한 글자를 새기는 시간
 const halfName=n=>{const c=n.charCodeAt(0);return n.length>1?n.slice(0,Math.ceil(n.length/2)):String.fromCharCode(c-(c-44032)%28)}; // 이름의 절반. 한 글자면 받침을 뺀다(렌 → 레)
 const cutting=(t,k)=>k==1?halfName(t.who.name):k==2?t.who.name.slice(t.who.name.length>1?halfName(t.who.name).length:0):REST; // k번째 걸음에 새기는 글자
-let lastName=null;
+let lastName=null,called=null; // called: 보스 앞 대화에서 이름이 알려진 사람. 첫 묘비에 새긴다
 function raiseTomb(){
  const i=R(0,E.length),t={name:'묘비',spr:'tombstone',gore:'#8b8d9c',pose:[0,0,0,0,0],tomb:true,k:0,at:[],born:T(),hp:TOMB_HP,max:TOMB_HP,ev:0,spd:0,skills:[],side:'e',bonus:0,x:560+i*105,fx:0,lunge:-1e9,flash:-1e9,gear:null};
  E.splice(i,0,t);tombFx('rise',t);return t;
 }
 async function engrave(){
  const t=tombOf();if(!t)return;
- if(!t.who){const a=H.filter(h=>!h.dying),c=a.length?a:H,f=c.filter(h=>h!==lastName);t.who=lastName=pick(f.length?f:c);log(`묘비에 ${t.who.name}의 이름이 새겨지기 시작했다`,'#cfaaff')}
+ if(!t.who){const a=H.filter(h=>!h.dying),c=a.length?a:H,f=c.filter(h=>h!==lastName);t.who=lastName=c.includes(called)?called:pick(f.length?f:c);called=null;log(`묘비에 ${t.who.name}의 이름이 새겨지기 시작했다`,'#cfaaff')}
  focus=[t];await wait(350);t.k++;t.at[t.k]=T();for(const c of cutting(t,t.k)){if(c!=' ')tombFx('cut',t);await wait(CUT)}
  await wait(t.k<3?450:800);
  if(t.k==3){
@@ -1155,7 +1158,7 @@ function save(){
  if(phase=='end'||phase=='pick'){localStorage.removeItem(SAVE);return}
  if(phase=='battle')return;
  localStorage.setItem(SAVE,JSON.stringify({phase,stage,oath,msg:info.textContent,nodeType,inv,bag,restPick,runWins,policy,v:3,loot:loot&&!loot.took?{g:loot.g,i:loot.i}:null,
-  H:H.map(packU),E:E.map(packU),offers:offers.map(packU),sel:H.indexOf(sel),
+  H:H.map(packU),E:E.map(packU),offers:offers.map(packU),sel:H.indexOf(sel),called:H.indexOf(called),greet:!!talk?.lord,
   map:{rows:map.rows,cur:map.cur&&map.cur.id,visited:map.visited}}));
 }
 function load(){
@@ -1168,7 +1171,7 @@ function load(){
  const byId={};d.map.rows.flat().forEach(n=>byId[n.id]=n);
  map={rows:d.map.rows,byId,cur:d.map.cur?byId[d.map.cur]:null,visited:d.map.visited};
  sel=H[d.sel]||H[0];log('── 저장된 원정을 이어 갑니다 ──','#ffd36b');
- if(d.phase=='gate')gate();else if(d.phase=='setup')setup(d.msg);else if(d.phase=='camp'&&d.restPick)rest();else if(d.phase=='camp'&&d.loot)treasure(Array.isArray(d.loot.g)?d.loot:rollLoot());else if(d.phase=='camp'){offers=(d.offers||[]).map(o=>unpackU(o,'h'));camp(d.msg)}else toMap();
+ if(d.phase=='gate')gate();else if(d.phase=='setup'){called=H[d.called];setup(d.msg);const l=d.greet&&E.find(e=>e.lord);if(l)talkStart(l)}else if(d.phase=='camp'&&d.restPick)rest();else if(d.phase=='camp'&&d.loot)treasure(Array.isArray(d.loot.g)?d.loot:rollLoot());else if(d.phase=='camp'){offers=(d.offers||[]).map(o=>unpackU(o,'h'));camp(d.msg)}else toMap();
  return true;
 }
 
@@ -1554,7 +1557,7 @@ function rageFx(u,x,dt,dim){
 const bloodMote=x=>pts.push({x:x+R(-24,24),y:R(225,316),vx:(Math.random()-.5)*.4,vy:-.6-Math.random()*1.1,col:pick(['#d0241a','#a8120e','#7d0d0d']),born:T(),life:600+Math.random()*600,sz:R(2,4),nograv:1});
 function drawBattle(now){
  // 카메라: 행동 중이면 관여한 유닛들 가운데로 당겨짐(다키스트 던전식 클로즈업)
- const tz=focus?1.3:1,tcx=focus?focus.reduce((a,u)=>a+u.x,0)/focus.length:talk?TALK_X:480;
+ const tz=focus?1.3:1,tcx=focus?focus.reduce((a,u)=>a+u.x,0)/focus.length:talk&&!talk.lord?TALK_X:480;
  cam.z+=(tz-cam.z)*.1;cam.x+=(tcx-cam.x)*.1;const dim=(cam.z-1)/.3;
  const dt=Math.min(3,(now-(drawBattle.last||now))/16.7);drawBattle.last=now;shake*=Math.pow(.86,dt);
  g.save();g.translate(480+(Math.random()-.5)*shake,300+(Math.random()-.5)*shake);g.scale(cam.z,cam.z);g.translate(-cam.x,-300);
@@ -1633,7 +1636,7 @@ if(!load())newRun(sessionStorage.getItem('pick')=='1');sessionStorage.removeItem
 // 그림 받기: ① 지금 화면 ② 이번 스테이지와 결과 창 ③ 나머지. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다
 (async()=>{
  const heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),now=BG[stage].map(l=>l.i);
- for(const group of[phase=='map'?talk?[FACEIMG,...heroes,...now]:maps:phase=='pick'?[FACEIMG,...heroes]:[FXIMG,MKIMG,ITEMIMG,...heroes,...now,...E.map(e=>IMG[e.spr])],[FXIMG,MKIMG,ITEMIMG,...heroes,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[stage].map(k=>IMG[FOES[k].spr]),...(stage==3?[IMG.garden_bud]:stage==1?[IMG.tombstone]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i)]])
+ for(const group of[phase=='map'?talk?[FACEIMG,...heroes,...now]:maps:phase=='pick'?[FACEIMG,...heroes]:[...(talk?[FACEIMG]:[]),FXIMG,MKIMG,ITEMIMG,...heroes,...now,...E.map(e=>IMG[e.spr])],[FXIMG,MKIMG,ITEMIMG,...heroes,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[stage].map(k=>IMG[FOES[k].spr]),...(stage==3?[IMG.garden_bud]:stage==1?[IMG.tombstone,FACEIMG]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i)]])
   await Promise.all(group.filter(i=>!i.src).map(i=>{i.src=i.want;return i.decode().catch(()=>{})}));
 })();
 </script>

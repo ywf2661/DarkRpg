@@ -499,6 +499,38 @@ const tests={
   assert.equal(seen.size,12);const same=party('calm','calm','calm','calm');assert.equal(TALK.start(same,0).i,TALK.scenes.findIndex(s=>s.lead=='calm'));assert.equal(TALK.start(same,TALK.start(same,0).i).i,0);
  },
  '입장 대화: 영웅마다 초상화 칸이 있다'(){for(const k in S.HEROES)assert.ok(TALK.faces.includes(S.HEROES[k].spr),k)},
+ // ── 1스테이지 보스 앞 대화 (docs/design/2026-12-29-boss-talk.md) ──
+ '보스 앞 대화: 성격마다 장면이 하나씩, 혼자 남았을 때의 장면이 하나. 갈라지는 말은 성격마다 한 줄'(){
+  assert.deepEqual(TALK.bossScenes.map(s=>s.lead).sort(),[...Object.keys(S.TRAITS),null].sort());assert.ok(TALK.faces.includes(S.FOES.nc.spr));
+  for(const s of TALK.bossScenes){assert.ok(s.name&&s.pre&&s.end);assert.ok(s.lines.some(x=>x[0]=='B'));for(const x of s.lines){if(typeof x=='string'){assert.ok(x);continue}
+   const[p,q,t]=x;assert.ok(['B',0,1,2].includes(p)&&(q==null||['B',0,1].includes(q)&&q!=p),s.name);if(p==2)assert.equal(q,null,s.name+': 세 번째 사람은 속마음만');
+   if(Array.isArray(t)){assert.equal(t.length,11,s.name+' '+t[0]);t.forEach(l=>assert.ok(l&&l==l.trim(),s.name))}else assert.ok(t&&(p==='B'||p===0&&s.lead),s.name)}}
+ },
+ '보스 앞 대화: 진실을 말하지 않고, 망자의 군주는 늘 높임말, 해요체는 우직한 사람만, 사람 수를 말하지 않는다'(){
+  for(const s of TALK.bossScenes)for(const[t,l]of[[null,s.pre],[null,s.end],...s.lines.flatMap(x=>typeof x=='string'?[[null,x]]:Array.isArray(x[2])?x[2].map((l,i)=>[TALK.traits[i],l]):[[x[0]=='B'?'B':s.lead,x[2]]])]){
+   assert.ok(!/역병|아이온|마녀|시계|왕자/.test(l),l);if(t!='stolid')assert.ok(!/요([.!?…]|$)/.test(l),l);if(t=='B')assert.ok(/(니다|니까|니다만|십시오|부터……)[.?]?$/.test(l),l);if(s.lead)assert.ok(!/[셋넷]|[세네] (사람|명)/.test(l),l)}
+ },
+ '보스 앞 대화: 넷이든 둘이든 이어지고, 혼자면 혼자 남은 장면이 나온다'(){
+  const names=['오스릭','엘라','렌','아그네스'],party=(...tr)=>tr.map((t,i)=>S.hero(['knight','spear','archer','priest'][i],names[i],t)),lord=S.mk(S.FOES.nc,'e',1),seen=new Set;
+  for(let n=0;n<6000;n++){const c=1+n%4,H=party(...Array(c).fill().map(()=>S.pick(TALK.traits))),r=TALK.boss(H,n%12,lord),s=TALK.bossScenes[r.i],L=r.lines;seen.add(r.i);
+   if(c==1)assert.equal(s.lead,null);else assert.ok(H.some(h=>h.trait==s.lead));
+   assert.equal(L.length,s.lines.length+2-(c==2?s.lines.filter(x=>x[0]===2).length:0));
+   for(const l of L){assert.ok(l.s&&!/[{}]|undefined/.test(l.s),l.s);if(l.p){assert.ok((l.p==lord||H.includes(l.p))&&l.p!=l.q);assert.equal(/^\(.*\)$/.test(l.s),!l.q,l.s)}}
+   const k=r.known;assert.equal(!!k,s.known!=null);if(k){assert.ok(H.includes(k));if(s.lead)assert.ok(L.some(l=>l.p==lord&&l.s.includes(k.name)||l.p==k&&l.s.includes(k.name)),s.name)}}
+  assert.equal(seen.size,12);
+  const two=party('calm','cruel'),i=TALK.boss(two,-1,lord).i;for(let n=0;n<50;n++)assert.notEqual(TALK.boss(two,i,lord).i,i);const same=party('calm','calm');assert.equal(TALK.boss(same,TALK.boss(same,-1,lord).i,lord).i,TALK.bossScenes.findIndex(s=>s.lead=='calm'));
+ },
+ '보스 앞 대화: 이름 뒤의 조사가 받침을 따른다'(){
+  const lord=S.mk(S.FOES.nc,'e',1),said=(t,n)=>TALK.boss([S.hero('knight',n,t),S.hero('spear','브란',t)],-1,lord).lines.map(l=>l.s).join(' ');
+  const has=(t,a)=>{let all='';for(let i=0;i<40;i++)all+=said(t,a[0]);assert.ok(a.slice(1).every(x=>all.includes(x)),all.slice(0,300))};
+  has('stolid',['엘라','엘라요.','브란이오.']);has('brave',['엘라','엘라다.','브란이다.']);has('stubborn',['엘라','엘라야.','브란이야.']);
+ },
+ async '보스 앞 대화: 이름이 알려진 사람이 첫 묘비에 새겨지고, 그 뒤로는 무작위다'(){
+  const seen=new Set;for(let i=0;i<60;i++){const{H,l,t:T}=tomb();await S.turn(l);const t=T();S.setCalled(H[2]);await S.roundEnd();assert.equal(t.who,H[2]);t.hp=0;t.dead=true;S.tidy();l.stun=false;await S.turn(l);await S.roundEnd();const w=S.getE().find(e=>e.tomb).who;assert.notEqual(w,H[2]);seen.add(w.key)}
+  assert.equal(seen.size,3);
+  for(let i=0;i<20;i++){const{H,l,t:T}=tomb();await S.turn(l);const t=T();S.setCalled(H[2]);H[2].dying=true;await S.roundEnd();assert.notEqual(t.who,H[2],'빈사면 다른 사람')}
+  const{l,t:T}=tomb();await S.turn(l);const t=T();S.setCalled(S.hero('knight','떠난 사람'));await S.roundEnd();assert.ok(S.getH().includes(t.who));
+ },
 };
 (async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){S.setPolicy?.({m:'def',p:''});try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
  console.log(bad?`${bad}개 실패`:'모두 통과');process.exit(bad?1:0)})();
