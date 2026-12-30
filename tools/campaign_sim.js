@@ -1,12 +1,13 @@
 // 1스테이지부터 4스테이지까지 한 번에 이어서 하는 원정을 실제 전투·지도·전리품·고용·레벨 업 규칙으로 돌린다.
-// 사용법: node tools/campaign_sim.js [판수=1000] [smart|dumb] [base|rand|직업,직업,직업,직업] [해금 none|all] [시작 스테이지=1] [방침 auto|평소/보스]
+// 사용법: node tools/campaign_sim.js [판수=1000] [smart|dumb] [base|rand|직업,직업,직업,직업] [해금 none|all] [시작 스테이지=1] [방침 auto|평소/보스] [강화:단계,...]
 //   smart: 길·강화·장비·회복약을 따져서 고름, dumb: 거의 무작위. 난이도 목표는 보스전 승률 smart 기준 기본 파티 30~40%, 해금 조합 최대 60%(사용자, 2026-12-28).
 //   방침: smart는 스테이지마다 정해 둔 방침(PLAN)을, dumb는 처음 방침을 쓴다. 직접 줄 때는 태도:노릴 적으로 적는다. 예) def:front/atk:front, def:/def:
 //     1스테이지만 예외: 보스를 덜 올려서 센 조합은 70%대까지 나온다(docs/design/2026-12-28-difficulty.md).
+//   강화: 골라 간 강화와 단계. 예) melee:4,front:5,hp:5 (docs/design/2026-12-30-boons.md). 난이도 목표는 강화 없이 30% 안팎, 셋을 끝까지 올리면 60% 안팎
 //   보스전은 같은 상태에서 K번 싸워 표본을 늘리고, 이긴 판 하나를 골라 이긴 비율만큼의 무게(W)로 이어 간다. 그래서 모든 값은 무게를 곱한 평균이다.
 // 한계: 개별 규칙은 거의 없음(smart에는 3스테이지에서 기사가 가위를 도발로 막는 것, 4스테이지에서 기사가 곡괭이를 도발로 막고 궁수가 가둔 적부터 쏘는 것만 넣음). 가방·지도 규칙이 바뀌면 여기도 고친다.
 const S=require('./battle_code.js'),{HEROES,GEAR,ITEMS,pick}=S;
-const [,,N0,MODE='smart',P='base',UN='none',ST0='1',POL='auto']=process.argv,N=+N0||1000,smart=MODE=='smart';
+const [,,N0,MODE='smart',P='base',UN='none',ST0='1',POL='auto',BN='']=process.argv,boon=Object.fromEntries(BN.split(',').filter(Boolean).map(x=>x.split(':')).map(([k,l])=>[k,+l])),N=+N0||1000,smart=MODE=='smart';
 const START=['knight','spear','archer','priest'],LV0={1:0,2:3,3:4,4:6}, // 해금 all: 해금 조건을 모두 채운 사람
  POOL=UN=='all'?[...START,'headsman','oath','lantern','duelist','plague','paladin','leech']:START,HIRE=[...new Set([...POOL,'bugler','gambler','hunter'])];
 const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
@@ -37,10 +38,10 @@ const LIKE={knight:0,paladin:0,archer:2,gambler:2,hunter:2,plague:2,priest:3,lee
 // 방침을 잘 고르는 사람: 스테이지마다 [평소, 보스]. 기본 파티로 잰 것 가운데 가장 나은 조합이고, 3·4스테이지는 무엇을 골라도 거의 같다(docs/design/2026-12-29-party-policy.md). 1스테이지 보스는 묘비를 넣은 뒤 다시 쟀다(docs/design/2026-12-29-tombstone.md)
 const PLAN={1:['def:front','atk:low'],2:['def:front','atk:front'],3:['def:','atk:'],4:['def:low','atk:']};
 const policy=(st,boss)=>{const[m,p]=(POL!='auto'?POL.split('/'):smart?PLAN[st]:['def:','def:'])[boss?1:0].split(':');S.setPolicy({m,p})};
-const K=4;let W=1;const st={},add=(k,v=1,w=W)=>{const s=st[k]??=[0,0,0];s[0]+=v*w;s[1]+=w;s[2]+=w*w}; // [합, 무게 합, 무게 제곱 합]
+const K=4;let W=1,coin=0;const st={},add=(k,v=1,w=W)=>{const s=st[k]??=[0,0,0];s[0]+=v*w;s[1]+=w;s[2]+=w*w}; // [합, 무게 합, 무게 제곱 합]
 const copy=h=>({...h,skills:h.skills.map(s=>({...s})),rules:h.rules.map(r=>({...r})),perks:[...h.perks]});
 async function run(){W=1;
- let H=party(),stage=+ST0,inv={potion:1,bandage:2},bag=['cloak'];if(stage>1){H.forEach(h=>{for(let i=0;i<LV0[stage];i++)h.pend++,h.lv++;lvUp(h)})}
+ let H=party(),stage=+ST0,inv={potion:1+Math.min(2,boon.kit||0),bandage:2},bag=['cloak'];if(stage>1){H.forEach(h=>{for(let i=0;i<LV0[stage];i++)h.pend++,h.lv++;lvUp(h)})}
  const frac=()=>H.reduce((s,h)=>s+h.hp/h.max,0)/H.length;
  const hire=lv=>{const o=[0,1].map(()=>{const c=S.hero(pick(HIRE));S.autoLevel(c,Math.min(S.MAXLV,lv));return c});if(H.length<4){ // 자리가 맞는 사람부터
    const sc=c=>arrange([...H,c]).filter(fit).length;H.push(smart&&sc(o[1])>sc(o[0])?o[1]:o[0]);H=arrange(H)}};
@@ -51,6 +52,7 @@ async function run(){W=1;
   for(let left=[...H];left.length&&all.length;){let best=[-1];left.forEach(h=>all.forEach(k=>{const v=worth(h,k,H.indexOf(h),stage)+(h.gear==k?.5:0);if(v>best[0])best=[v,h,k]}));want.set(best[1],best[2]);left=left.filter(h=>h!==best[1]);all.splice(all.indexOf(best[2]),1)}
   const ch=H.filter(h=>h.gear!=want.get(h));for(const h of ch)if(h.gear)S.unequip(h);for(const h of ch)if(want.has(h)){bag.splice(bag.indexOf(want.get(h)),1);S.equip(h,want.get(h))}};
  const found=ks=>{bag.push(smart?ks.reduce((a,b)=>Math.max(...H.map((h,i)=>worth(h,b,i,stage)))>Math.max(...H.map((h,i)=>worth(h,a,i,stage)))?b:a):pick(ks))},roll=st=>{S.setBag(bag);S.setH(H);return S.rollGear(st)};
+ if(boon.kit>2)bag.push(roll());
  const items=boss=>{for(let g=0;g<30;g++){const h=[...H].sort((a,b)=>a.hp/a.max-b.hp/b.max)[0],m=h.max-h.hp;if(m<=0)return;const f=h.hp/h.max;
    if(!smart&&f>.5)return;if(smart&&!boss&&f>.6)return;const k=inv.potion&&m>=(boss?8:13)?'potion':inv.bandage?'bandage':inv.potion?'potion':null;if(!k)return;inv[k]--;h.hp=Math.min(h.max,h.hp+ITEMS[k].heal)}};
  const camp=()=>{const j=H.filter(h=>h.inj).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0],all=H.reduce((s,h)=>s+Math.min(h.max-h.hp,Math.ceil(h.max*.3)),0);
@@ -73,14 +75,15 @@ async function run(){W=1;
     let ok,p=1;if(t!='boss'){ok=await S.fight();H=S.getH();note(ok,H,W);if(t=='combat')add(`s${stage}.row${n.r}`,ok?1:0)}
     else{const H0=H,win=[];for(let i=0;i<K;i++){S.setH(H0.map(copy));S.setE(S.genEnemies(t,n.r));const w=await S.fight();note(w,S.getH(),W/K);if(w)win.push(S.getH())}
      p=win.length/K;ok=p>0;H=ok?pick(win):[];S.setH(H)}
+    if(ok&&S.DROP[t])coin+=W*p*S.DROP[t][0]*S.DROP[t][1];
     if(t=='boss')add(`s${stage}.clear`,p),W*=p;if(!ok)return void(t!='boss'&&add(`s${stage}.clear`,0)); // 통과율은 무게를 줄이기 전에 센다
     for(const h of H){S.gainXp(h,(t=='elite'?2:1)*(stage==4?3:stage==3?2:1));lvUp(h)}
     if(t=='boss')break;
     if(t=='elite')bag.push(roll(stage));if(Math.random()<.6)inv[pick(Object.keys(ITEMS))]++}
   }}
 }
-(async()=>{for(let i=0;i<N;i++)await run();
- const v=(k,p)=>st[k]?(p?(100*st[k][0]/st[k][1]).toFixed(0)+'%':(st[k][0]/st[k][1]).toFixed(1)):'-';console.log(`== ${MODE} ${P} 해금${UN} ${N}판, 시작 ${ST0}, 방침 ${POL}`);
+(async()=>{for(const k in boon)if(!S.BOON[k])throw Error('없는 강화: '+k);S.setBoon(boon);for(let i=0;i<N;i++)await run();
+ const v=(k,p)=>st[k]?(p?(100*st[k][0]/st[k][1]).toFixed(0)+'%':(st[k][0]/st[k][1]).toFixed(1)):'-';console.log(`== ${MODE} ${P} 해금${UN} ${N}판, 시작 ${ST0}, 방침 ${POL}${BN&&', 강화 '+BN} | 판당 수상한 조각 ${(coin/N).toFixed(1)}`);
  for(const s of[1,2,3,4])if(st[`s${s}.clear`]){const q=`s${s}.`;console.log(`${s}스테이지 도달 ${(100*st[q+'clear'][1]/N).toFixed(0)}% 클리어(들어온 판 중) ${v(q+'clear',1)} | 입장 레벨 ${v(q+'enterLv')} 인원 ${v(q+'enterN')}`);
   for(const t of['combat','elite','boss'])if(st[q+t])console.log(`   ${t.padEnd(6)} 승 ${v(q+t,1)} (표본 ${Math.round(st[q+t][1]**2/st[q+t][2])}) 라운드 ${v(q+t+'.rounds')} 판당 사망 ${st[q+t+'.dead']?(st[q+t+'.dead'][0]/st[q+t+'.dead'][1]).toFixed(2):'-'} 체력 소모 ${v(q+t+'.loss',1)}${t=='boss'?` | 보스 앞 체력 ${v(q+t+'.hp0',1)} 레벨 ${v(q+t+'.lv')} 인원 ${v(q+t+'.n')}`:''} ${st[q+t+'.timeout']?'60라운드 초과 '+st[q+t+'.timeout'][1].toFixed(1):''}`);
   console.log('   구역별 일반전 승률 '+[0,1,2,3,4,5,6].map(r=>v(q+'row'+r,1)).join(' '))}})();

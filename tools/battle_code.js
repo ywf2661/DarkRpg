@@ -12,7 +12,7 @@ const code=[
  cut(/^const canPick=/,/^const canPick=/),
  cut(/^function genEnemies/,/^ return e;/)+'\n}',
  cut(/^const fxKind=/,/^const RANGED=/),
- cut(/^function useSkill/,/^ const d=R\(\.\.\.t\.riposte\)/)+'\n}',
+ cut(/^function useSkill/,/^ const d=.*t\.riposte/)+'\n}',
 ].join("\n").split("\n").filter(l=>!/^(const (BG|IMG|T|setPose)=|let (clkOff|H,E)|function hitstop)/.test(l)).join("\n");
 const stub=`
 const noop=()=>{};let paused=false,speed=1,focus,banner,active,pts=[],fxs=[],floats=[],corpses=[];
@@ -32,7 +32,7 @@ async function fight(){let round=0;const at=H.slice();
  freshen();
  for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1}
  return E.length==0&&H.length>0}
-module.exports={TRAITS,polRules,setPolicy:x=>policy=x,TRAP,GEAR,ITEMS,equip,unequip,freshen,rollGear:typeof rollGear=='undefined'?null:rollGear,genMap,canPick,HEROES,FOES,PERKS,COND,OATHS,hero,mk,autoLevel,genEnemies,pickOath,useSkill,stuck:typeof stuck=='undefined'?null:stuck,decide,rageOf,tidy,roundEnd,lineUp,bloom,turnOrder,evNow,BUD_HP,BUD_T,halfName:typeof halfName=='undefined'?null:halfName,turn,jail,CELL_NEED,CELL_T,CELL_HURT,mainSkill,gainXp,rollOpts,takePerk,pick,R,fight,MAXLV,
+module.exports={BOON,DROP,coinOf,setBoon:x=>boon=x,TRAITS,polRules,setPolicy:x=>policy=x,TRAP,GEAR,ITEMS,equip,unequip,freshen,rollGear:typeof rollGear=='undefined'?null:rollGear,genMap,canPick,HEROES,FOES,PERKS,COND,OATHS,hero,mk,autoLevel,genEnemies,pickOath,useSkill,stuck:typeof stuck=='undefined'?null:stuck,decide,rageOf,tidy,roundEnd,lineUp,bloom,turnOrder,evNow,BUD_HP,BUD_T,halfName:typeof halfName=='undefined'?null:halfName,turn,jail,CELL_NEED,CELL_T,CELL_HURT,mainSkill,gainXp,rollOpts,takePerk,pick,R,fight,MAXLV,
  setBag:x=>bag=x,setCalled:x=>called=x,setH:x=>H=x,setE:x=>E=x,getH:()=>H,rounds:()=>rounds,getE:()=>E,cells:()=>cells,getSlot:()=>slot,setSlot:x=>slot=x,setLast:x=>lastAct=x,setStage:x=>stage=x,setOath:x=>oath=x};
 `;
 const m={exports:{}};new Function('module',stub+code+tail)(m);

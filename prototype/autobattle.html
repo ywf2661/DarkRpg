@@ -130,6 +130,12 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #prep .opt.pol{min-height:.46rem;flex-direction:column;justify-content:center;gap:.02rem;background:#17151d;border-color:#17151d;white-space:normal}#prep .opt.pol.on{border-color:#e6b450}
 .pol b{font-size:.16rem;font-weight:900}.pol.on b{color:#e6b450}.pol .dim{font-size:.11rem;font-weight:400;line-height:1.4;word-break:keep-all}#prep .opt.pol:has(.dim){min-height:.76rem;align-items:flex-start;text-align:left}
 .rl.ro{opacity:.7}.rl.ro .n{color:#8a8296}.two{min-width:0;display:flex;flex-direction:column;font-size:.11rem;line-height:.15rem}.two>span{display:flex;align-items:center;gap:.06rem;min-width:0}
+/* 5. 골라 가는 강화 */
+#prep .chip.bnc{flex:0 1 1.95rem;min-width:0;width:auto;height:.42rem;gap:.06rem}.bni{flex:none;background:url(sprites/boons.webp) 0 0/400% 300% no-repeat}.boons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.06rem}
+.boon{min-width:0;display:flex;border:.02rem solid #0d0c11;border-radius:.12rem;background:#0d0c11;overflow:hidden}.boon.on{border-color:#e6b450;background:#221e14}
+#prep .boon .pk{flex:1;min-width:0;display:flex;align-items:center;gap:.07rem;padding:.05rem .07rem}#prep .boon .pk:disabled{opacity:1;cursor:default}.boon:not(.on) .pk:disabled .bni{opacity:.65}
+.boon .cut{display:block;font-size:.13rem;line-height:.18rem}.boon small.cut{font-size:.1rem;line-height:.15rem}.boon .now{display:flex;align-items:center;gap:.04rem;font-size:.11rem;line-height:.17rem;white-space:nowrap;color:#9a92a6}.boon .now b{color:#7fcf6a}.boon .now svg{width:.1rem!important}.boon .pos{margin-top:.02rem}
+#prep .boon .up{flex:none;width:.42rem;border-radius:0;background:#2b2416;color:#e6b450;font-size:.1rem;text-align:center}.boon .up b{display:block;font-size:.15rem}
 #polBtn{position:absolute;left:10px;top:10px;padding:8px 14px;border:1px solid #34303d;background:rgba(13,12,17,.8);color:#d9cfb8;font-weight:700}#polBtn b{color:#e6b450}
 .rules{flex:1;min-height:0;display:flex;flex-direction:column;gap:.06rem;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#34303d transparent}
 .rl{height:.46rem;flex:none;display:flex;align-items:center;gap:.06rem;border-radius:.14rem;padding:0 .06rem 0 .08rem;background:#17151d}.rl.live{background:#1f1b13}
@@ -149,6 +155,13 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.08rem}
 #prep .opt{min-height:.38rem;border-radius:.1rem;border:.02rem solid #0d0c11;background:#0d0c11;display:flex;align-items:center;gap:.08rem;padding:.04rem .1rem;font-weight:700}#prep .opt.on{border-color:#e6b450}
 .opt small{display:block;font-size:.11rem;font-weight:400;color:#7fcf6a}
+/* 첫 화면 */
+#title{position:fixed;inset:0;display:none;box-sizing:border-box;padding:14px var(--px) var(--py);flex-direction:column;justify-content:center;align-items:flex-start;gap:.08rem;color:#ece3cf;background:linear-gradient(90deg,rgba(8,8,14,.85),rgba(8,8,14,.4) 42%,transparent 62%),#0b0c16 url(bg/entrance.webp) 100% 80%/cover;image-rendering:pixelated}#title.open{display:flex}
+#title h1{margin:0 0 .16rem .04rem;font:400 .58rem/1 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:.02rem;color:#e6b450;text-shadow:0 .03rem 0 #000}
+#title button{display:flex;align-items:center;justify-content:space-between;gap:.1rem;width:2.6rem;min-height:0;height:.46rem;padding:0 .16rem;border:.01rem solid #34303d;border-radius:.12rem;background:rgba(13,12,17,.82);color:inherit;font-size:.17rem;font-weight:900}
+#title button.hot{background:#e6b450;border-color:#e6b450;color:#1a1408}#title button:disabled{opacity:.45;cursor:default}#title button:focus-visible{outline:2px solid #ece3cf;outline-offset:2px}#title small{display:flex;align-items:center;gap:.04rem;font-size:.12rem;font-weight:700}
+#title nav{position:absolute;top:14px;right:var(--px);display:flex;gap:.06rem}#title nav button{width:.42rem;height:.42rem;padding:0;justify-content:center;font-weight:400}
+#prep.over{background:none}.cred{display:grid;grid-template-columns:auto 1fr;gap:.08rem .2rem;font-size:.14rem}
 #rotate{display:none;position:fixed;z-index:1;inset:0;background:#000;color:#ddd;align-items:center;justify-content:center;font-size:18px;text-align:center;line-height:1.8}
 @media (orientation:portrait) and (max-width:820px){#rotate{display:flex}}
 </style>
@@ -161,6 +174,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
  <div id=talk><button class=hit aria-label="다음 대사"></button><i class=pt></i><i class="pt r"></i><div class=box><div class=nm></div><p aria-live=polite></p></div><button class=skip>건너뛰기</button></div>
  <div id=bar><button id=prepBtn>정비</button><button id=logBtn>기록</button><button id=go>전투 시작</button><button id=spd>속도 x1</button><button id=pause>일시정지</button><span id=info></span><button id=mute title="소리">🔊</button><button id=testBtn>테스트</button><button id=fs title="전체 화면">⛶</button></div>
 </div>
+<div id=title></div>
 <div id=prep></div>
 <div id=test class=drawer></div>
 <div id=rotate><div>📱 ↻<br>휴대폰을 가로로 돌려 주십시오</div></div>
@@ -422,6 +436,24 @@ const nbrs=(u,m)=>{const i=m.indexOf(u);return[m[i-1],m[i+1]].filter(Boolean)};
 const newName=()=>pick(NAMES.filter(n=>!(H||[]).some(h=>h.name==n)&&!offers.some(h=>h.name==n)));
 // 스킬은 사람마다 따로 복사(강화가 같은 직업 전체에 번지지 않게)
 // 성격: 영웅마다 하나, 무작위. 장점과 단점이 하나씩(docs/story.md 9장). 화면엔 이름만 보인다
+// ── 골라 가는 강화(docs/design/2026-12-30-boons.md): 정예와 보스에게서 얻은 재화로 단계를 올리고, 떠날 때 몇 가지를 골라 간다 ──
+// DROP: [나올 확률, 양]
+const COIN='수상한 조각',DROP={elite:[.7,8],boss:[.9,15]},coinOf=t=>DROP[t]&&Math.random()<DROP[t][0]?DROP[t][1]:0;
+// 재화 그림. 그림이 오기 전까지 쓰는 선 그림(docs/art/coin-icon-prompt.md)
+const coinIco=s=>`<svg viewBox="0 0 24 24" role=img aria-label="${COIN}" style="display:inline-block;vertical-align:middle;width:${s};height:${s};fill:#7d4bb0;stroke:#d9b8ff;stroke-width:1.5;stroke-linejoin:round"><path d="M13 1l5 7-3 14-7-2-3-6 3-5zM13 1l-2 10 4 11M8 9l3 2 7-3"/></svg>`;
+// m: 최대 단계, t: 무엇이, v: 그 단계의 효과. 순서는 sprites/boons.webp의 칸 순서와 같다
+const BOON={
+ melee:{n:'근접 피해',t:'근접 공격과 반격',m:4,v:l=>`+${5*l}%`},far:{n:'원거리 피해',t:'원거리 공격',m:4,v:l=>`+${5*l}%`},
+ crit:{n:'치명타 피해',t:'급소를 맞힌 피해',m:5,v:l=>`${(1.5+.15*l).toFixed(2)}배`},stun:{n:'기절',t:'기절 기술의 확률',m:5,v:l=>`+${5*l}%`},
+ front:{n:'앞줄 방어',t:'1·2번이 받는 피해',m:5,v:l=>`-${3*l}%`},rear:{n:'뒷줄 방어',t:'3·4번이 받는 피해',m:5,v:l=>`-${6*l}%`},
+ ev:{n:'회피',t:'공격을 피할 확률',m:5,v:l=>`+${l}%`},hp:{n:'체력',t:'최대 체력',m:5,v:l=>`+${l}`},
+ hold:{n:'버티기',t:'빈사에서 죽을 확률',m:3,v:l=>`${50-3*l}%`},heal:{n:'치유',t:'치유 기술의 회복량',m:5,v:l=>`+${5*l}%`},
+ spd:{n:'속도',t:'먼저 움직이는 순서',m:3,v:l=>`+${l}`},kit:{n:'채비',t:'가지고 떠나는 것',m:3,v:l=>['없음','회복약 1','회복약 2','회복약 2·장비'][l]},
+};
+let boon={};const bn=k=>boon[k]||0; // 이번 원정에 가져온 강화 {이름: 단계}
+const frac=x=>Math.floor(x+Math.random()); // 소수점은 그만큼의 확률로 올린다: 4.2면 다섯 번에 한 번 5
+const edge=(d,u,k)=>u.side=='h'&&bn(k)?frac(d*(1+.05*bn(k))):d; // 근접·원거리 피해, 치유
+const gift=u=>{const n=bn('hp');u.max+=n;u.hp+=n;u.ev+=.01*bn('ev');u.spd+=bn('spd');return u}; // 사람을 만들 때(고용, 불러오기)와 출발할 때 한 번
 // hp·dmg·ev·spd: 능력치 증감, crit: 치명타 확률+, heal: 전투 중 받는 치유+, stunRes: 기절 확률 배수, deathP: 빈사 중 피격 사망 확률
 const TRAITS={
  brave:{n:'용감한',dmg:1,ev:-.05},timid:{n:'겁 많은',ev:.1,dmg:-1},hasty:{n:'성급한',spd:2,hp:-4},careful:{n:'신중한',ev:.05,spd:-1},
@@ -431,7 +463,7 @@ const TRAITS={
 function applyTrait(u,k){const t=TRAITS[k];u.trait=k;u.max+=t.hp||0;u.hp=u.max;u.bonus+=t.dmg||0;u.ev=Math.max(0,u.ev+(t.ev||0));u.spd+=t.spd||0;
  for(const f of['crit','heal','stunRes','deathP'])if(t[f]!=null)u[f]=t[f];return u}
 const who=u=>(u.trait?TRAITS[u.trait].n+' ':'')+u.cls; // 「겁 많은 결투가」
-const hero=(k,name=newName(),tr=pick(Object.keys(TRAITS)))=>applyTrait(Object.assign(mk({...HEROES[k],skills:HEROES[k].skills.map(s=>({...s})),key:k,cls:HEROES[k].name,name},'h'),{lv:0,xp:0,perks:[],pend:0,opts:null}),tr);
+const hero=(k,name=newName(),tr=pick(Object.keys(TRAITS)))=>gift(applyTrait(Object.assign(mk({...HEROES[k],skills:HEROES[k].skills.map(s=>({...s})),key:k,cls:HEROES[k].name,name},'h'),{lv:0,xp:0,perks:[],pend:0,opts:null}),tr));
 // ── 성장: 전투에서 살아남으면 경험치(일반 1, 정예 2). 레벨업마다 직업 고유 강화 1개 vs 능력치 1개 중 선택 ──
 const MAXLV=9,need=u=>u.lv+1,skl=(u,n)=>u.skills.find(s=>s.n==n);
 // x: 레벨 업 카드 설명, v: [아이콘, 바뀌는 수치, 전, 후]
@@ -514,6 +546,11 @@ const locked=()=>showAll?[]:UNLOCKS.filter(u=>!u.f(meta));
 const POOL=()=>showAll?ALL:ALL.filter(k=>START.includes(k)||UNLOCKS.some(u=>u.k==k&&u.f(meta))); // 출전 파티로 고를 수 있는 직업
 // 원정과 무관하게 남는 기록. runs: 전멸·귀환·4스테이지 클리어로 끝난 원정 수, clears·clears2~4: 스테이지별 클리어 수
 const META='darkrpg-meta',meta=(()=>{try{return JSON.parse(localStorage.getItem(META))}catch(e){}})()||{runs:0,clears:0};
+for(const[k,v]of Object.entries({coin:0,slots:1,up:{},boons:[]}))meta[k]??=v; // 강화: 가진 재화, 칸 수, 강화마다 올린 단계, 골라 둔 강화
+const keepMeta=()=>localStorage.setItem(META,JSON.stringify(meta)),SLOT=[0,20,40]; // SLOT: 다음 칸의 값(지금 칸 수로 찾음). 강화 한 단계의 값은 3 + 지금 단계
+// 골라 둔 강화를 들고 떠난다
+function setOff(){boon=Object.fromEntries(meta.boons.map(k=>[k,meta.up[k]]));H.forEach(gift);inv.potion+=Math.min(2,bn('kit'));if(bn('kit')>2)bag.push(rollGear());
+ if(meta.boons.length)log(`가져온 강화: ${meta.boons.map(k=>`${BOON[k].n} ${BOON[k].v(bn(k))}`).join(' · ')}`,'#ffd36b')}
 function record(k){ // 기록 하나를 올려 저장하고, 새로 열린 직업을 돌려줌(결과 창에 표시)
  const was=UNLOCKS.filter(u=>!u.f(meta));meta[k]=(meta[k]||0)+1;localStorage.setItem(META,JSON.stringify(meta));
  const fresh=was.filter(u=>u.f(meta));fresh.forEach(u=>log(`🔓 새 동료 해금: ${HEROES[u.k].name} (${u.t})`,'#ffd36b'));return fresh;
@@ -528,10 +565,10 @@ function showResult({kind,title,col,note,rows,unl=[],btn,then,alt}){
  resEl.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{resEl.classList.remove('open');const f=i?alt[1]:then;f&&f()});if(imgOk(RES_IMG[kind]))resEl.firstChild.prepend(RES_IMG[kind]);resEl.classList.add('open'); // 미리 받아 둔 그림을 그대로 끼워 바로 보이게
 }
 function newRun(choose){ // choose: 고를 직업이 기본 넷뿐이어도 고르기 화면을 연다(테스트)
- campEl.classList.remove('open');resEl.classList.remove('open');cells=[];slot=-1;H=[];runWins=0;stage=1;oath=null;policy={...POL0};
+ campEl.classList.remove('open');resEl.classList.remove('open');cells=[];slot=-1;H=[];boon={};runWins=0;stage=1;oath=null;policy={...POL0};
  inv={potion:1,bandage:2};bag=['cloak'];corpses=[];logEl.innerHTML='';map=genMap();
  log('── 원정 시작 · 망자의 군주를 쓰러뜨려라 ──','#ffd36b');
- if(!meta.runs&&!showAll&&!choose){START.forEach(k=>H.push(hero(k)));sel=H[0];toMap();return talkStart()} // 처음엔 고를 게 없으니 바로 출발
+ if(!meta.runs&&!showAll&&!choose){START.forEach(k=>H.push(hero(k)));sel=H[0];setOff();toMap();return talkStart()} // 처음엔 고를 게 없으니 바로 출발
  phase='pick';E=[];go.style.display='none';info.textContent='출전할 넷을 고르십시오';openPrep('party');renderPrep();
 }
 // ── 대화(talk.js). 입장 대화: 1스테이지에 들어갈 때, 지도가 열리기 전에. 지도로 먼저 넘겨 저장해 두고 그 위에 띄우므로, 도중에 새로고침하면 지도에서 이어진다
@@ -921,10 +958,10 @@ function decide(u,mine,foes){
  }
  return null;
 }
-// 빈사: 아군은 0이 되면 바로 죽지 않고 빈사. 빈사 중에 맞으면 40% 확률로 사망
+// 빈사: 아군은 0이 되면 바로 죽지 않고 빈사. 빈사 중에 맞으면 50% 확률로 사망(강화 「버티기」로 낮춤)
 function hurt(t,d,parts,crit,odds=1){ // odds: 빈사일 때 죽을 확률에 곱함(가호)
  for(const c of cells)if(c.by===t){c.need-=d;c.hit=T()} // 가둔 적을 때리면 문이 흔들린다
- if(t.dying){if(Math.random()<(t.deathP??.4)*odds){t.dead=true;float(t,'사망','#ff4444');parts.push(`${t.name} 숨을 거둠!`)}else{float(t,'버텨냄','#ffb347');parts.push(`${t.name} 죽음을 버텨냄`)}return}
+ if(t.dying){if(Math.random()<(t.deathP??.5-.03*bn('hold'))*odds){t.dead=true;float(t,'사망','#ff4444');parts.push(`${t.name} 숨을 거둠!`)}else{float(t,'버텨냄','#ffb347');parts.push(`${t.name} 죽음을 버텨냄`)}return}
  t.hp-=d;float(t,'-'+d,crit?'#ffd36b':'#ff6b6b',crit||d>=10);parts.push(`${t.name} -${d}${crit?'(치명타)':''}`);
  if(t.hp>0)return;
  if(t.side=='h'){t.hp=0;t.dying=true;float(t,'빈사!','#ff4444');parts.push(`${t.name} 빈사 상태!`)}
@@ -1006,12 +1043,13 @@ async function act(u){
   if(s.dmg&&Math.random()<evNow(t)){setPose(t,'dodge',1100);float(t,'회피','#9cf');impactFx(k,u,t,'dodge');parts.push(`${t.name} 회피`);if(t.riposte&&!t.dying&&!t.stun&&foes.indexOf(t)<2&&!u.dead)await riposte(t,u,parts);continue}
   if(s.dmg){setPose(t,'hit',1100);t.flash=T();
    let d=R(...s.dmg)+u.bonus+gs(u,'dmg')+(u.buff?2:0);
-   d+=rageOf(u,s);const lit=s.lit&&u.ward;if(lit)d+=s.lit;if(u.plague)d=Math.max(1,d-Math.floor(u.plague/5));
+   d=edge(d+rageOf(u,s),u,isMelee(s)?'melee':'far');const lit=s.lit&&u.ward;if(lit)d+=s.lit;if(u.plague)d=Math.max(1,d-Math.floor(u.plague/5));
    if(s.coin)d*=s.coin;
-   const crit=Math.random()<.08+(s.crit||0)+(u.crit||0);if(crit)d=Math.ceil(d*1.5);
+   const crit=Math.random()<.08+(s.crit||0)+(u.crit||0);if(crit)d=Math.ceil(d*(1.5+(u.side=='h'?.15*bn('crit'):0)));
    if(t.mark)d+=t.markAmt;if(s.vs&&t.braced)d+=s.vs; // 배수 계산이 끝난 뒤 더함
    if(s.prune&&!t.prune)d=Math.ceil(d/4),u.stun=true,float(u,'가위가 물렸다!','#9fc4e8',true),parts.push(`${t.name}의 방패에 가위가 물림`); // 도발로 대신 맞으면 1/4만 맞고, 정원사는 다음 차례를 놓침
    if(s.all&&gs(t,'half'))d=Math.ceil(d/2),parts.push('깃털 망토가 절반을 막음');
+   const less=t.side=='h'?foes.indexOf(t)<2?.03*bn('front'):.06*bn('rear'):0;if(less)d=Math.max(1,frac(d*(1-less)));
    if(foes[0]===t&&gs(t,'guard'))d=Math.max(1,d-gs(t,'guard'));
    if(u.side=='h')u.dealt=(u.dealt||0)+Math.min(d,Math.max(0,t.hp)); // 가지치기가 겨눌 사람을 고르는 데 씀
    const w=t.ward,wasDying=t.dying;if(w){t.ward=null;if(!wasDying)d=Math.max(1,d-Math.ceil(d/w.n));parts.push('가호가 깨짐');sfx('block');fxAdd('pop',{n:'wardBreak',x:ux(t),y:uy(t)-24,dir:1,dur:500})}
@@ -1019,7 +1057,7 @@ async function act(u){
    if(w&&w.back&&!u.dead){u.flash=T();fxAdd('glow',{u,col:'255,226,150',dur:500});hurt(u,w.back,parts);felled(t,u,parts)}
    if(t.leech&&u.side=='h'&&u.hp<=u.max/2&&!u.noheal){heal(u,t.leechAmt,parts);impactFx('heal',u,u,'heal');for(let i=0;i<9;i++){const life=350+i*45;pts.push({x:ux(t)+R(-8,8),y:uy(t)+R(-8,8),vx:(ux(u)-ux(t))*16.7/life,vy:(uy(u)-uy(t))*16.7/life,col:'#c0282c',born:T(),life,sz:4,nograv:1})}} // 핏방울이 때린 사람에게 옮겨 간다
    if(s.leech&&!t.dead){t.leech=s.leech;t.leechAmt=s.amt;float(t,'거머리','#e06a5a');parts.push(`${t.name}에게 거머리가 붙음`)}
-   if(s.stun&&!t.dead&&!t.bud&&!t.tomb&&Math.random()<s.stun*(t.stunRes??1)){if(gs(t,'nostun')){float(t,'정신을 붙든다','#cfe');parts.push(`${t.name} 기절하지 않음`)}else{t.stun=true;t.wind=0;float(t,'기절','#fff');parts.push(`${t.name} 기절`)}}
+   if(s.stun&&!t.dead&&!t.bud&&!t.tomb&&Math.random()<(s.stun+(u.side=='h'?.05*bn('stun'):0))*(t.stunRes??1)){if(gs(t,'nostun')){float(t,'정신을 붙든다','#cfe');parts.push(`${t.name} 기절하지 않음`)}else{t.stun=true;t.wind=0;float(t,'기절','#fff');parts.push(`${t.name} 기절`)}}
    if(s.pull&&!t.dead){pull(t,s.pull,parts);if(!t.bud&&!t.tomb)t.braced=2} // 끌린 쪽은 적이든 아군이든 자기 차례가 두 번 올 때까지 다시 안 끌림
    if(s.mark&&!t.dead){t.mark=s.mark;t.markAmt=s.amt;float(t,'표식','#ffb347');parts.push(`${t.name} 표식`)}
    if(s.web&&!t.dead){t.web=s.web;float(t,'거미줄','#dfe6ee');parts.push(`${t.name} 거미줄에 걸림`)}
@@ -1029,7 +1067,7 @@ async function act(u){
    else if(s.noheal&&!t.dead){t.noheal=2;parts.push(`${t.name} 얼어붙음`)}
    if(s.exec&&t.dead){slain=true;t.cut=true;if(canBud({...t,cut:false}))parts.push('봉오리도 남기지 않음');float(u,'처형!','#ff4444',true);if(s.feast)heal(u,s.feast,parts)}
    felled(u,t,parts)}
-  if(s.heal){const thin=u.side=='h'&&foes.some(x=>x.leech);if(thin)parts.push('피가 묽어 절반만 들음');heal(t,Math.ceil((R(...s.heal)+gs(u,'heal'))/(thin?2:1)),parts);impactFx(k,u,t,'heal')}
+  if(s.heal){const thin=u.side=='h'&&foes.some(x=>x.leech);if(thin)parts.push('피가 묽어 절반만 들음');heal(t,Math.ceil(edge(R(...s.heal)+gs(u,'heal'),u,'heal')/(thin?2:1)),parts);impactFx(k,u,t,'heal')}
   if(s.cleanse){t.stun=false;float(t,'정화','#cfe');heal(t,3,parts);impactFx(k,u,t,'heal',s)}
   if(s.hurry){t.bud--;t.openT=T();float(t,'재촉','#cfe08a');impactFx(k,u,t,'heal');parts.push('봉오리가 부풀어 오른다');if(t.bud<=0)bloom(t)}
   if(s.jail){jail(u,t);parts.push(`${t.name}${josa(t.name,'을','를')} 병실에 가둠`)}
@@ -1128,7 +1166,7 @@ const freshen=()=>{for(const c of[...cells])unlock(c);slot=-1;lastJail=lastAct=l
 // 결투가: 회피 직후 때린 적에게 반격
 async function riposte(t,u,parts){
  await wait(350);setPose(t,'atk',900);setPose(u,'hit',900);u.flash=T();t.lunge=T();float(t,'반격!','#ffd36b');
- const d=R(...t.riposte)+t.bonus+gs(t,'dmg')+(t.buff?2:0),was=u.dying;if(t.side=='h')t.dealt=(t.dealt||0)+Math.min(d,Math.max(0,u.hp));hurt(u,d,parts);impactFx('pierce',t,u,{d,dead:u.dead,dying:u.dying&&!was});felled(t,u,parts);
+ const d=edge(R(...t.riposte)+t.bonus+gs(t,'dmg')+(t.buff?2:0),t,'melee'),was=u.dying;if(t.side=='h')t.dealt=(t.dealt||0)+Math.min(d,Math.max(0,u.hp));hurt(u,d,parts);impactFx('pierce',t,u,{d,dead:u.dead,dying:u.dying&&!was});felled(t,u,parts);
 }
 async function battle(){
  phase='battle';go.disabled=true;renderPrep();info.textContent='전투 중 · Space 일시정지';
@@ -1145,9 +1183,10 @@ async function battle(){
  lineUp(at);for(const h of H){h.stance=0;h.braced=0}freshen();oath=null;
  const hurtN=[];for(const h of H)if(h.dying){h.dying=false;h.inj=(h.inj||0)+1;h.max=Math.max(6,h.max-4);h.hp=1;hurtN.push(h.name);log(`${h.name}: 빈사에서 살아남았지만 부상 (최대 체력 -4)`,'#ffb347')}
  const xp=(nodeType=='elite'?2:1)*(stage==4?3:stage==3?2:1);for(const h of H)gainXp(h,xp);runWins++;
+ const coin=coinOf(nodeType);if(coin){meta.coin+=coin;keepMeta();log(`${COIN} +${coin}`,'#c79bff')} // 얻는 대로 바로 남는다: 뒤에 전멸해도 잃지 않는다
  const fell=before.filter(b=>!H.includes(b.h)).map(b=>b.h.name),ups=before.filter(b=>H.includes(b.h)&&b.h.lv>b.lv).map(b=>`⭐ ${b.h.name} Lv${b.h.lv}`);
- const resRows=loot=>[['라운드',`${round}라운드 만에 승리`],['전리품',loot.map(k=>`${itemIco(k,'28px')} ${itemName(k)}`).join(' · ')||'없음'],['경험치',`모두 +${xp}${ups.length?' · '+ups.join(', '):''}`],['부상',hurtN.length?hurtN.join(', ')+' (최대 체력 -4)':''],['쓰러짐',fell.join(', ')]];
- if(nodeType=='boss'){const rows=[resRows([])[0],...resRows([]).slice(2)];go.disabled=false;sfx('win');log(`🏆 ${stage}스테이지 클리어!`,'#7dff8a');
+ const resRows=loot=>[['라운드',`${round}라운드 만에 승리`],['전리품',loot.map(k=>`${itemIco(k,'28px')} ${itemName(k)}`).concat(coin?`${coinIco('28px')} ${COIN} +${coin}`:[]).join(' · ')||(nodeType=='boss'?'':'없음')],['경험치',`모두 +${xp}${ups.length?' · '+ups.join(', '):''}`],['부상',hurtN.length?hurtN.join(', ')+' (최대 체력 -4)':''],['쓰러짐',fell.join(', ')]];
+ if(nodeType=='boss'){const rows=resRows([]);go.disabled=false;sfx('win');log(`🏆 ${stage}스테이지 클리어!`,'#7dff8a');
   const unl=record(stage==1?'clears':'clears'+stage);if(NEXT[stage])return gate(rows,unl);unl.push(...record('runs'));
   phase='end';go.style.display='';go.textContent='새 원정';info.textContent='4스테이지 클리어! 더 아래에서 시계 소리가 들린다';
   showResult({kind:'win',title:'4스테이지 클리어!',col:'#7dff8a',note:'열쇠가 바닥에 쏟아졌다. 가장 작은 금빛 열쇠는 어느 문에도 맞지 않았다.',rows,unl,btn:'새 원정',then:()=>newRun()});
@@ -1173,16 +1212,16 @@ const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name,TRAITS[o.trait]?o.t
 function save(){
  if(phase=='end'||phase=='pick'){localStorage.removeItem(SAVE);return}
  if(phase=='battle')return;
- localStorage.setItem(SAVE,JSON.stringify({phase,stage,oath,msg:info.textContent,nodeType,inv,bag,restPick,runWins,policy,v:3,loot:loot&&!loot.took?{g:loot.g,i:loot.i}:null,
+ localStorage.setItem(SAVE,JSON.stringify({phase,stage,oath,msg:info.textContent,nodeType,inv,bag,restPick,runWins,policy,v:3,loot:loot&&!loot.took?{g:loot.g,i:loot.i}:null,boon,
   H:H.map(packU),E:E.map(packU),offers:offers.map(packU),sel:H.indexOf(sel),called:H.indexOf(called),greet:!!talk?.npc?.lord,
   map:{rows:map.rows,cur:map.cur&&map.cur.id,visited:map.visited}}));
 }
+const saved=()=>{try{return JSON.parse(localStorage.getItem(SAVE))}catch(e){}};
 function load(){
- let d;try{d=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
- if(!d)return false;
+ const d=saved();if(!d)return false;
  if((d.v||0)<3)for(const o of[...d.H,...d.offers||[]])if(JSON.stringify(o.rules)==JSON.stringify(HEROES[o.key].rules))o.rules=[]; // 방침이 생기기 전의 저장: 고치지 않은 규칙은 방침에 맡긴다
  policy=MOOD[d.policy?.m]&&d.policy.p in AIM?d.policy:{...POL0};
- H=d.H.map(o=>unpackU(o,'h'));E=d.E.map(o=>unpackU(o,'e'));inv=d.inv;bag=d.bag;nodeType=d.nodeType;stage=d.stage||1;oath=OATHS[d.oath]?d.oath:null;runWins=d.runWins||0;
+ boon=d.boon||{};H=d.H.map(o=>unpackU(o,'h'));E=d.E.map(o=>unpackU(o,'e'));inv=d.inv;bag=d.bag;nodeType=d.nodeType;stage=d.stage||1;oath=OATHS[d.oath]?d.oath:null;runWins=d.runWins||0;
  if(!d.v)for(const h of H)if(h.gear=='chain')h.max+=GEAR.chain.hp; // 장비를 늘리기 전의 저장: 허리띠에 새로 붙은 체력
  const byId={};d.map.rows.flat().forEach(n=>byId[n.id]=n);
  map={rows:d.map.rows,byId,cur:d.map.cur?byId[d.map.cur]:null,visited:d.map.visited};
@@ -1245,7 +1284,7 @@ function mainView(u){
     <button class=slot data-bag=1 aria-label="장비 · ${u.gear?GEAR[u.gear].n:'비어 있음'}">${u.gear?`${itemIco(u.gear,'.36rem')}<span>${GEAR[u.gear].n}<em>${GEAR[u.gear].d}</em></span>`:'<small>장비</small><span>비어 있음</span>'}</button>
     ${u.skills.map(s=>skillRow(s,i)).join('')}${u.perks.length?`<div class=dim style="font-size:.11rem">강화 · ${u.perks.map(k=>PERKS[k].n).join(', ')}</div>`:''}</div></div>
   <div class=foot><button class="btn cut" data-view=policy>파티 방침 · <span style="color:#e6b450">${polTxt()}</span></button><button class=btn data-view=rules>개별 규칙${u.rules.length?` ${u.rules.length}`:''}</button><button class=btn data-bag=1>가방</button>${offers.length?'<button class="btn hot" data-view=recruit>고용</button>':''}${ups?`<button class="btn hot" data-view=level>레벨 업 ${ups}</button>`:''}
-   <div class=sp></div><button class="btn ghost" data-restart=1>원정 포기</button><button class="btn main" data-go=1>${phase=='setup'?'전투 시작':restPick?'모닥불로':loot&&!loot.took?'보물로':'지도로'}</button></div></div>`;
+   <div class=sp></div><button class="btn ghost" data-title=1>처음 화면</button><button class="btn ghost" data-restart=1>원정 포기</button><button class="btn main" data-go=1>${phase=='setup'?'전투 시작':restPick?'모닥불로':loot&&!loot.took?'보물로':'지도로'}</button></div></div>`;
 }
 const polTxt=()=>`${MOOD[policy.m][0]} · ${AIM[policy.p]}`,FIRST='개별 규칙이 파티 방침보다 우선합니다';
 const actTxt=r=>r.s=='swap'?SWAP:r.s=='move'?MOVE:r.s,condTxt=k=>`<i class=dot style="background:${GRP[COND[k].g]}"></i><span class=cut>${COND[k].t}</span>`;
@@ -1285,9 +1324,9 @@ function partyView(){
   +locked().map(u=>`<div class="card lock"><div class=stand style="display:flex;align-items:center;justify-content:center;font-size:.4rem">?</div><b style="font-size:.125rem">???</b><span class=dim style="font-size:.1rem">${u.t}</span></div>`).join('');
  const rows=[0,1,2,3].map(i=>{const p=H[i];if(!p)return `<div class="card empty">${i+1}번 · 비어 있음</div>`;
   return `<button class=card data-unpick="${i}" aria-label="${p.name} 빼기">${face(p,44,108)}<div style="flex:1;min-width:0"><div class=cut style="font-size:.14rem;font-weight:900">${p.name} <span class=dim style="font-size:.11rem;font-weight:500">${who(p)}</span></div><div class=dim style="font-size:.1rem">누르면 명단에서 빠집니다</div></div><span style="width:.3rem;text-align:right;font-size:.12rem;font-weight:900;color:#e6b450">${i+1}번</span></button>`}).join('');
- return `<div class=ui><div class=top><h1>출전 준비</h1><span class="dim cut">같은 소문을 듣고 모인 이들 중 넷을 고르십시오 · 꾹 누르면 기술 설명이 나옵니다</span><button class=pill data-test=1 style="margin-left:auto;flex:none">테스트</button></div>
+ return `<div class=ui><div class=top><h1>출전 준비</h1><span class="dim cut">같은 소문을 듣고 모인 이들 중 넷을 고르십시오 · 꾹 누르면 기술 설명이 나옵니다</span><button class=pill data-title=1 style="margin-left:auto;flex:none">처음 화면</button><button class=pill data-test=1 style="flex:none">테스트</button></div>
   <div class=mid><div class="pool${few?' few':''}">${cards}</div><div class=party><div class=cap><span>출전 순서 · 1번이 맨 앞</span><span>${H.length} / 4</span></div>${rows}</div></div>
-  <div class=foot><div class="dim cut" style="flex:1">같은 직업은 한 명까지 데려갈 수 있습니다 · 자리는 출발 뒤 [정비]에서도 바꿀 수 있습니다</div><button class="btn main" data-depart=1 ${H.length==4?'':'disabled'}>출발</button></div></div>`;
+  <div class=foot><span class=dim style="flex:none">강화</span>${Array.from({length:meta.slots},(_,i)=>meta.boons[i]).map(k=>`<button class="chip bnc ${k?'act':''}" data-boons=1>${k?`${boonIco(k,.28)}<span class=cut>${BOON[k].n} ${BOON[k].v(meta.up[k])}</span>`:'<span class=dim>비어 있음</span>'}</button>`).join('')}<div class=sp></div><button class=pill data-boons=1>${coinIco('.2rem')} <b style="color:#e6b450">${meta.coin}</b></button><button class="btn main" data-depart=1 ${H.length==4?'':'disabled'}>출발</button></div></div>`;
 }
 function recruitView(){
  const full=H.length>=4,o=offers[pickOffer],out=full&&H[pickOut];
@@ -1315,12 +1354,24 @@ function levelView(){
    <div class=perks>${cards}</div>
    <div class=foot><button class="btn ghost" data-later=1>나중에 고르기</button>${left>3?`<button class="btn ghost" data-auto=1>${left}번 모두 알아서</button>`:''}<div class=sp></div><button class="btn main" style="width:2.2rem" data-learn="${H.indexOf(h)}:${h.opts[pickPerk]}">${PERKS[h.opts[pickPerk]].n} 배우기</button></div></div></div>`;
 }
+// 카드를 누르면 고르거나 빼고, 오른쪽 단추를 누르면 재화를 내고 한 단계 올린다
+const boonIco=(k,s)=>{const i=Object.keys(BOON).indexOf(k);return `<i class=bni style="width:${s}rem;height:${s}rem;background-position:${i%4*100/3}% ${(i/4|0)*50}%"></i>`};
+function boonCard(k){
+ const b=BOON[k],l=meta.up[k]||0,on=meta.boons.includes(k),c=3+l,max=l>=b.m;
+ return `<div class="boon ${on?'on':''}"><button class=pk data-bpick=${k} aria-pressed=${on} ${l&&(on||meta.boons.length<meta.slots)?'':'disabled'}>${boonIco(k,.36)}<span style="min-width:0;flex:1"><b class=cut>${b.n}</b><small class="dim cut">${b.t}</small><span class=now>${l?`<b>${b.v(l)}</b>`:/^[1-9]/.test(b.v(0))?b.v(0):''}${max?'':`<i>${ICO.to}</i>${b.v(l+1)}`}</span><span class=pos>${Array.from({length:b.m},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</span></span></button>
+  ${max?'':`<button class=up data-bup=${k} aria-label="${b.n} 올리기, ${COIN} ${c}" ${meta.coin<c?'disabled':''}>올리기<b>${c}</b></button>`}</div>`}
 function sheetView(u){
  let t,hint,body;const box=o=>`<div class=opts>${o}</div>`;
  if(sheet.f=='hero'){
   const h=sheet.u,add=sheet.k&&H.length<4;t=`${h.cls} <span style="font-size:.12rem;font-weight:500;color:#e6b450">${h.role}</span>`;hint='노란 칸이 그 기술을 쓸 수 있는 자리입니다 (오른쪽 끝이 1번)';
   body=`<div class=intro>${spr(h,120,150)}<div><div class=mini><span>체력 <b>${h.max||h.hp}</b></span><span>속도 <b>${h.spd}</b></span><span>회피 <b>${evOf(h)}</b></span></div>${h.skills.map(s=>skillRow(s)).join('')}</div></div>
    <div style="display:flex;justify-content:flex-end;gap:.1rem"><button class="btn ghost" data-shut=1>닫기</button>${add?`<button class="btn main" data-pc="${sheet.k}">명단에 넣기</button>`:''}</div>`;
+ }else if(sheet.f=='boon'){
+  t=`가져갈 강화 <span style="color:#e6b450">${meta.boons.length} / ${meta.slots}</span> <span class=dim style="font-size:.11rem;font-weight:400">${COIN}은 정예와 보스에게서 나옵니다${saved()?' · 고른 강화는 다음 원정부터 걸립니다':''}</span>`;const c=SLOT[meta.slots];
+  hint=`<span style="display:flex;align-items:center;gap:.1rem">${c?`<button class="btn hot" style="height:.32rem;font-size:.12rem" data-bslot=1 ${meta.coin<c?'disabled':''}>${['','둘째','셋째'][meta.slots]} 칸 열기 · ${c}</button>`:''}<span class=pill>${coinIco('.2rem')} ${COIN} <b style="color:#e6b450">${meta.coin}</b></span></span>`;
+  body=`<div class=boons>${Object.keys(BOON).map(boonCard).join('')}</div>`;
+ }else if(sheet.f=='credit'){
+  t='크레딧';hint='';body=`<div class=cred>${CREDIT.map(([k,v])=>`<span class=dim>${k}</span><b>${v}</b>`).join('')}</div>`;
  }else if(sheet.f=='bag'){
   t=`가방 · ${u.name} <span class=dim style="font-size:.12rem;font-weight:400">체력 ${u.hp}/${u.max}</span>`;hint=`누르면 ${u.name}에게 바로 사용하거나 장착합니다 · 장비를 꾹 누르면 설명이 나옵니다`;
   body=box(Object.keys(ITEMS).map(k=>`<button class=opt data-use="${k}" ${inv[k]&&u.hp<u.max?'':'disabled'}>${itemIco(k,'.36rem')}<span>${ITEMS[k].n} ×${inv[k]}<small>체력 +${ITEMS[k].heal}</small></span></button>`).join(''))
@@ -1341,7 +1392,26 @@ function sheetView(u){
  }
  return `<div class=sheet><button class=shade data-shut=1 aria-label="닫기"></button><div><section><header><b>${t}</b><span class=dim>${hint}</span></header>${body}</section></div></div>`;
 }
+// ── 첫 화면(view 'title'): 게임을 켜면 먼저 뜬다. 원정 도중에 열어도 뒤의 원정은 그대로 있다(docs/design/2026-12-30-title.md) ──
+const NAME='DarkRpg',CREDIT=[['만든 사람','ywf2661'],['이야기','「어둠의 회랑」의 앞이야기'],['음악','「어둠의 회랑」에서 가져옴'],['효과음','Kenney (kenney.nl, CC0) · 「어둠의 회랑」'],['글꼴','Black Han Sans · Noto Sans KR · 나눔명조 (SIL Open Font License)']];
+const titleEl=$('title');
+function drawTitle(){
+ const d=saved(),n=d?.map.rows.flat().find(n=>n.id==d.map.cur),at=d&&`${d.stage||1}스테이지${n?n.type=='boss'?' 보스':` ${n.r+1}구역`:''}`;
+ titleEl.innerHTML=`<h1>${NAME}</h1><button data-n=start class="${d?'':'hot'}">시작하기</button><button data-n=cont class="${d?'hot':''}" ${d?'':'disabled'}>이어하기${d?`<small>${at}</small>`:''}</button>
+  <button data-n=boon>강화<small>${coinIco('.2rem')}${meta.coin}</small></button><button data-n=credit>크레딧</button>
+  <nav><button data-n=mute aria-label="소리">${muted?'🔇':'🔊'}</button>${fsBtn.style.display?'':'<button data-n=fs aria-label="전체 화면">⛶</button>'}</nav>`;
+}
+titleEl.onclick=e=>{
+ const k=e.target.closest('button')?.dataset.n;if(!k)return;
+ if(k=='boon'||k=='credit')sheet={f:k};else if(k=='mute'||k=='fs')$(k).click();
+ else{if(k=='start'&&saved()&&!confirm('지금 원정을 버리고 새로 시작하겠습니까?'))return;
+  view='main';drawer(titleEl,false);prepEl.classList.remove('over');
+  if(k=='start'){localStorage.removeItem(SAVE);newRun()}else if(phase=='title')load();
+  return}
+ renderPrep();
+};
 function renderPrep(){
+ if(view=='title'){drawTitle();drawer(titleEl,true);prepEl.classList.add('over');prepEl.innerHTML=sheet?sheetView():'';drawer(prepEl,!!sheet);return music()}
  H.forEach(rollOpts);save();music();
  polBtn.style.display=phase=='setup'?'block':'none';polBtn.innerHTML=`파티 방침 · <b>${polTxt()}</b>`;
  if(phase=='battle'||phase=='end'||phase=='gate'){drawer(prepEl,false);prepBtn.style.display='none';return}
@@ -1368,7 +1438,12 @@ prepEl.onclick=e=>{
  if(d.sel)sel=H[+d.sel];
  else if(d.pc){sheet=null;if(canPick(d.pc))H.push(hero(d.pc))}
  else if(d.unpick)H.splice(+d.unpick,1);
- else if(d.depart){if(H.length<4)return;sel=H[0];view='main';toMap();return talkStart()}
+ else if(d.depart){if(H.length<4)return;sel=H[0];view='main';setOff();toMap();return talkStart()}
+ else if(d.boons)sheet={f:'boon'};
+ else if(d.bpick){const a=meta.boons,i=a.indexOf(d.bpick);i<0?a.push(d.bpick):a.splice(i,1);keepMeta()}
+ else if(d.bup){const k=d.bup,l=meta.up[k]||0;meta.coin-=3+l;meta.up[k]=l+1;if(!l&&meta.boons.length<meta.slots)meta.boons.push(k);sfx('learn');keepMeta()} // 처음 올린 강화는 빈칸이 있으면 바로 골라 둔다
+ else if(d.bslot){meta.coin-=SLOT[meta.slots++];sfx('learn');keepMeta()}
+ else if(d.title){view='title';sheet=null}
  else if(d.test)return openTest();
  else if(d.pol){const [k,v]=d.pol.split(':');policy[k]=v}
  else if(d.view){view=d.view;pickPerk=0;lvClose=false}
@@ -1415,7 +1490,7 @@ function drawTest(msg=''){const g=(k,t)=>[1,2,3,4].map(n=>`<button data-t="${k}$
  <h3>보스 만나기 (레벨 ${Object.values(BOSS_LV).join(' · ')})</h3><div class=g>${g('boss',n=>n+'스테이지<br>보스')}</div>
  <h3>고약한 편성 만나기 (레벨 ${Object.values(BOSS_LV).join(' · ')})</h3><div class=g>${g('trap',n=>['','갈고리 셋','방패 두 겹','깃털비 둘','앙코르'][n])}</div>
  <h3>영웅 고르기</h3><div class="g w"><button data-t=all aria-pressed=${showAll}>모든 영웅 보기 · ${showAll?'켜짐':'꺼짐'}</button><button data-t=pick>고르기 화면으로 (새 원정)</button></div>
- <h3>전투 · 물건</h3><div class="g w"><button data-t=items>모든 장비와 아이템 받기</button><button data-t=heal>파티 모두 회복 (부상도)</button><button data-t=weak>적 체력 1로 만들기</button></div>`}
+ <h3>전투 · 물건</h3><div class="g w"><button data-t=items>모든 장비와 아이템 받기</button><button data-t=coin>${COIN} 100 받기</button><button data-t=heal>파티 모두 회복 (부상도)</button><button data-t=weak>적 체력 1로 만들기</button></div>`}
 const cure=h=>{h.max+=4*(h.inj||0);h.inj=0;h.hp=h.max;h.dying=false};
 // 레벨을 L로: 모자라면 무작위 강화로 올리고, 넘치면 같은 사람(이름·성격·규칙·장비)을 처음부터 다시 키움
 function fitLevel(h,L){
@@ -1423,18 +1498,19 @@ function fitLevel(h,L){
  autoLevel(h,L-h.lv);h.xp=0;cure(h);return h;
 }
 function jump(st,boss,trap){
- const fighting=phase=='battle';for(const c of[...cells])unlock(c); // 갇힌 사람도 데려간다
+ const fighting=phase=='battle';if(phase=='pick')setOff();for(const c of[...cells])unlock(c); // 갇힌 사람도 데려간다
  if(H.length<4){for(const k of[...START,...START])if(H.length<4&&!H.some(h=>h.key==k))H.push(hero(k));H.sort((a,b)=>ALL.indexOf(a.key)-ALL.indexOf(b.key))} // 빈자리는 기본 직업으로
  stage=st;H=H.map(h=>fitLevel(h,(boss||trap?BOSS_LV:LV0)[st]));sel=H[0];oath=null;corpses=[];active=focus=null;map=genMap();
  resEl.classList.remove('open');view='main';sheet=null;log(`── 테스트: ${st}스테이지${boss?' 보스':trap?' 고약한 편성':''} ──`,'#ffd36b');toMap();if(boss)enterNode(map.byId.boss);else if(st==2&&!trap)talkStart(OLD);if(trap){const n=map.rows[5][0];n.type='combat';enterNode(n,true)}
- if(fighting)location.reload(); // 돌고 있던 전투를 끊는 가장 확실한 방법: 방금 저장된 곳에서 다시 시작
+ if(fighting){sessionStorage.setItem('boot','go');location.reload()} // 돌고 있던 전투를 끊는 가장 확실한 방법: 방금 저장된 곳에서 다시 시작
 }
 testEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.t,n=+k.slice(-1);let m='';
  if(k=='close')return drawer(testEl,false);
  if(n){drawer(testEl,false);return jump(n,k.startsWith('boss'),k.startsWith('trap'))}
- if(k=='pick'){drawer(testEl,false);if(phase=='battle'){localStorage.removeItem(SAVE);sessionStorage.setItem('pick','1');return location.reload()}return newRun(true)}
+ if(k=='pick'){drawer(testEl,false);if(phase=='battle'){localStorage.removeItem(SAVE);sessionStorage.setItem('boot','pick');return location.reload()}return newRun(true)}
  if(k=='all'){showAll=!showAll;localStorage.setItem('darkrpg-all',showAll?'1':'0');if(phase=='pick')H=H.filter(h=>POOL().includes(h.key));m=showAll?'잠긴 영웅까지 고르기 화면과 고용에 나옵니다':'해금한 영웅만 나옵니다'}
  if(k=='items'){for(const g in GEAR)if(!bag.includes(g)&&!H.some(h=>h.gear==g))bag.push(g);for(const i in ITEMS)inv[i]=Math.max(9,inv[i]||0);m='장비는 종류마다 하나, 회복 아이템은 9개씩 채웠습니다'}
+ if(k=='coin'){meta.coin+=100;keepMeta();m=`${COIN} ${meta.coin}`}
  if(k=='heal'){H.forEach(cure);m='모두 회복했습니다'}
  if(k=='weak'){const x=E.filter(u=>!u.bud);x.forEach(u=>u.hp=1);m=x.length?'한 대씩만 치면 쓰러집니다':'지금은 적이 없습니다'}
  if(phase!='battle')renderPrep();drawTest(m)};
@@ -1445,7 +1521,7 @@ const fsBtn=$('fs');if(!document.documentElement.requestFullscreen)fsBtn.style.d
 fsBtn.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();await screen.orientation?.lock?.('landscape')}}catch(e){}setTimeout(fit,300)};
 go.onclick=()=>phase=='setup'?battle():phase=='camp'?toMap():phase=='end'?newRun():0;
 const pb=$('pause'),togglePause=()=>{paused=!paused;pb.textContent=paused?'계속':'일시정지'};
-pb.onclick=togglePause;addEventListener('keydown',e=>{if(e.code=='Space'&&!talk&&!prepEl.classList.contains('open')){e.preventDefault();togglePause()}});
+pb.onclick=togglePause;addEventListener('keydown',e=>{if(e.code=='Space'&&!talk&&view!='title'&&!prepEl.classList.contains('open')){e.preventDefault();togglePause()}});
 $('spd').onclick=e=>{speed=speed>=4?1:speed*2;e.target.textContent=`속도 x${speed}`};
 cv.onclick=e=>{
  const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*960/r.width,my=(e.clientY-r.top)*440/r.height;
@@ -1640,16 +1716,18 @@ function drawBattle(now){
 function draw(){
  const now=T();
  g.setTransform(S,0,0,S,0,0);
- phase=='map'&&!talk&&!resEl.classList.contains('open')?drawMap(now):drawBattle(now); // 승리 창이나 입장 대화가 떠 있는 동안은 뒤에 전장을 그대로 둔다
+ if(phase!='title')phase=='map'&&!talk&&!resEl.classList.contains('open')?drawMap(now):drawBattle(now); // 승리 창이나 입장 대화가 떠 있는 동안은 뒤에 전장을 그대로 둔다
  if(paused){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,960,440);g.fillStyle='#fff';g.font='bold 28px "Malgun Gothic"';g.textAlign='center';g.fillText('일시정지',480,200)}
  requestAnimationFrame(draw);
 }
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
-if(!load())newRun(sessionStorage.getItem('pick')=='1');sessionStorage.removeItem('pick');requestAnimationFrame(draw);
+const boot=sessionStorage.getItem('boot');sessionStorage.removeItem('boot'); // 테스트가 전투를 끊고 다시 켠 것이면 첫 화면을 건너뛴다
+if(boot=='pick')newRun(true);else if(boot!='go'||!load()){phase=view='title';renderPrep()}
+requestAnimationFrame(draw);
 // 그림 받기: ① 지금 화면 ② 이번 스테이지와 결과 창 ③ 나머지. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다
 (async()=>{
- const heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),now=BG[stage].map(l=>l.i);
- for(const group of[phase=='map'?talk?[FACEIMG,...heroes,...now]:maps:phase=='pick'?[FACEIMG,...heroes]:[...(talk?[FACEIMG]:[]),FXIMG,MKIMG,ITEMIMG,...heroes,...now,...E.map(e=>IMG[e.spr])],[FXIMG,MKIMG,ITEMIMG,...heroes,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[stage].map(k=>IMG[FOES[k].spr]),...(stage==3?[IMG.garden_bud]:stage==1?[IMG.tombstone,FACEIMG,OLDIMG,BG.door[0].i]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i),OLDIMG]])
+ const heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),st=phase=='title'&&saved()?.stage||stage,now=BG[st].map(l=>l.i);
+ for(const group of[phase=='title'?[...maps,FACEIMG,...heroes,...now]:phase=='map'?talk?[FACEIMG,...heroes,...now]:maps:phase=='pick'?[FACEIMG,...heroes]:[...(talk?[FACEIMG]:[]),FXIMG,MKIMG,ITEMIMG,...heroes,...now,...E.map(e=>IMG[e.spr])],[FXIMG,MKIMG,ITEMIMG,...heroes,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[st].map(k=>IMG[FOES[k].spr]),...(st==3?[IMG.garden_bud]:st==1?[IMG.tombstone,FACEIMG,OLDIMG,BG.door[0].i]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i),OLDIMG]])
   await Promise.all(group.filter(i=>!i.src).map(i=>{i.src=i.want;return i.decode().catch(()=>{})}));
 })();
 </script>

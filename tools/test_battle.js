@@ -253,7 +253,7 @@ const tests={
  },
  async '가호: 빈사면 그 한 번만 죽을 확률이 절반'(){
   const die=async(r,ward,dp)=>{const{p,H,t}=pal(),k=H[0];if(ward)await S.turn(p);k.dying=true;k.hp=0;if(dp)k.deathP=dp;await fixed(r,()=>S.turn(t));assert.ok(!k.ward);assert.equal(k.deathP,dp);return!!k.dead};
-  assert.equal(await die(.3,false),true);assert.equal(await die(.3,true),false);assert.equal(await die(.19,true),true);
+  assert.equal(await die(.45,false),true);assert.equal(await die(.3,false),true);assert.equal(await die(.3,true),false);assert.equal(await die(.19,true),true);
   assert.equal(await die(.15,false,.2),true);assert.equal(await die(.15,true,.2),false);
  },
  async '가호: 겹치지 않고 더 많이 막는 쪽이 남는다'(){
@@ -566,6 +566,40 @@ const tests={
    for(const l of L){assert.ok(l.s&&!/[{}]|undefined/.test(l.s),l.s);if(l.p){assert.ok((l.p==old||H.includes(l.p))&&l.p!=l.q);assert.equal(/^\(.*\)$/.test(l.s),!l.q,l.s)}}}
   assert.equal(seen.size,12);
  },
+ // ── 골라 가는 강화 (docs/design/2026-12-30-boons.md) ──
+ async '강화: 근접·원거리 피해는 제 기술에만, 소수점은 확률로 올리고, 적에게는 걸리지 않는다'(){
+  const hit=async(k,n,b,r=.5)=>{S.setBoon(b);const u=full(h(k)),t=foe();skill(u,n).dmg=[10,10];u.rules=[{c:'always',s:n,p:'front'}];const m=k=='archer'?[full(h('knight')),full(h('spear')),u]:[u];S.setH(m);S.setE([t]);await fixed(r,()=>S.turn(u));return 99-t.hp};
+  assert.equal(await hit('knight','방패 강타',{}),10);assert.equal(await hit('knight','방패 강타',{melee:4}),12);assert.equal(await hit('knight','방패 강타',{far:4}),10);
+  assert.equal(await hit('archer','조준 사격',{far:4}),12);assert.equal(await hit('archer','조준 사격',{melee:4}),10);
+  assert.equal(await hit('knight','방패 강타',{melee:1},.4),10);assert.equal(await hit('knight','방패 강타',{melee:1},.6),11);
+  S.setBoon({melee:4,far:4,crit:5});const{H,t}=pal();await fixed(.5,()=>S.turn(t));assert.equal(H[0].hp,40);
+ },
+ async '강화: 치명타 피해와 기절'(){
+  const go=async(b,r,crit)=>{S.setBoon(b);const u=full(h('knight')),t=foe();u.crit=crit;Object.assign(skill(u,'방패 강타'),{dmg:[10,10]});u.rules=[{c:'always',s:'방패 강타'}];S.setH([u]);S.setE([t]);await fixed(r,()=>S.turn(u));return[99-t.hp,!!t.stun]};
+  assert.equal((await go({},.5,1))[0],15);assert.equal((await go({crit:5},.5,1))[0],23);
+  assert.equal((await go({},.45,-1))[1],false);assert.equal((await go({stun:5},.45,-1))[1],true);
+  S.setBoon({stun:5});const s=full(h('spear')),t=foe();S.setH([s]);S.setE([t]);await fixed(.01,()=>S.turn(s));assert.ok(!t.stun,'기절이 없는 기술에는 붙지 않는다');
+ },
+ async '강화: 앞줄·뒷줄 방어는 자리를 따르고, 피해는 1보다 작아지지 않는다'(){
+  const go=async(b,i,dmg)=>{S.setBoon(b);const{H,t}=pal();t.skills[0].to=[i];t.skills[0].dmg=[dmg,dmg];await fixed(.4,()=>S.turn(t));return 50-H[i].hp};
+  assert.equal(await go({front:5},1,20),17);assert.equal(await go({front:5},2,20),20);assert.equal(await go({rear:5},2,20),14);assert.equal(await go({rear:5},1,20),20);assert.equal(await go({rear:5},3,1),1);
+ },
+ async '강화: 빈사에서 죽을 확률은 50%, 버티기를 끝까지 올리면 41%, 고집 센 사람은 그대로'(){
+  const die=async(b,r,dp)=>{S.setBoon(b);const{H,t}=pal(),k=H[0];k.dying=true;k.hp=0;if(dp)k.deathP=dp;await fixed(r,()=>S.turn(t));return!!k.dead};
+  assert.equal(await die({},.49),true);assert.equal(await die({},.51),false);assert.equal(await die({hold:3},.42),false);assert.equal(await die({hold:3},.4),true);assert.equal(await die({hold:3},.3,.2),false);
+ },
+ async '강화: 치유, 반격, 체력·회피·속도. 원정 도중에 만든 사람(고용)에게도 걸린다'(){
+  const a=S.hero('duelist','a','calm');S.setBoon({hp:5,ev:5,spd:3});const b=S.hero('duelist','b','calm');assert.deepEqual([b.max-a.max,b.hp-a.hp,Math.round((b.ev-a.ev)*100),b.spd-a.spd],[5,5,5,3]);
+  const cure=async x=>{S.setBoon(x);const p=full(h('priest')),k=full(h('knight')),m=full(h('spear'));k.hp=5;skill(p,'치유').heal=[8,8];S.setH([k,m,p]);S.setE([foe()]);await fixed(.5,()=>S.turn(p));return k.hp-5};assert.equal(await cure({}),8);assert.equal(await cure({heal:5}),10);
+  const back=async x=>{S.setBoon(x);const d=full(h('duelist')),t=foe();d.riposte=[10,10];d.ev=1;S.setH([d]);S.setE([t]);await fixed(.5,()=>S.turn(t));return 99-t.hp};assert.equal(await back({}),10);assert.equal(await back({melee:4}),12);
+ },
+ async '수상한 조각: 정예와 보스에게서만, 정해 둔 확률로 나온다'(){
+  const at=async(r,t)=>{let n;await fixed(r,async()=>{n=S.coinOf(t)});return n};assert.deepEqual([await at(.69,'elite'),await at(.7,'elite'),await at(.89,'boss'),await at(.9,'boss'),await at(0,'combat')],[8,0,15,0,0]);
+ },
+ '강화: 강화 열두 가지는 세 번에서 다섯 번까지, 단계마다 효과가 다르게 적힌다'(){
+  const B=Object.values(S.BOON);assert.equal(B.length,12);for(const b of B){assert.ok(b.m>=3&&b.m<=5&&b.n&&b.t,b.n);assert.equal(new Set(Array.from({length:b.m+1},(_,l)=>b.v(l))).size,b.m+1,b.n)}
+  assert.equal(S.BOON.hold.v(3),'41%');assert.equal(S.BOON.crit.v(5),'2.25배');
+ },
 };
-(async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){S.setPolicy?.({m:'def',p:''});try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
+(async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){S.setPolicy?.({m:'def',p:''});S.setBoon({});try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
  console.log(bad?`${bad}개 실패`:'모두 통과');process.exit(bad?1:0)})();
