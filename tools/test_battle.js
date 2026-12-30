@@ -627,7 +627,7 @@ const tests={
   const k=full(h('knight')),t=foe({},{tr:['rev']});S.setH([k]);S.setE([t]);k.rules=[{c:'always',s:'방패 강타'}];await S.turn(k);await S.turn(k);assert.equal(t.rv,2);
  },
  async '방해하는 특성: 반사는 근접에만 3, 저주는 치유 1/3, 선동은 다른 적만 +3'(){
-  const k=full(h('knight')),a=full(h('archer')),p=full(h('priest')),x=full(h('spear')),t=foe({},{tr:['refl']});S.setH([k,x,a,p]);S.setE([t]);k.rules=[{c:'always',s:'방패 강타'}];a.rules=[{c:'always',s:'조준 사격'}];
+  const k=full(h('knight')),a=full(h('archer')),p=full(h('priest')),x=full(h('spear')),t=foe({},{tr:['refl']});S.setH([k,x,a,p]);S.setE([t]);skill(k,'방패 강타').stun=0; /* 기절하면 t가 차례를 넘겨 선동을 볼 수 없다 */ k.rules=[{c:'always',s:'방패 강타'}];a.rules=[{c:'always',s:'조준 사격'}];
   await S.turn(k);await S.turn(a);assert.deepEqual([k.hp,a.hp],[47,50]);
   t.tr=['curse'];p.rules=[{c:'always',s:'치유'}];skill(p,'치유').heal=[9,9];k.hp=10;await S.turn(p);assert.equal(k.hp,13);t.tr=undefined;await S.turn(p);assert.equal(k.hp,22);
   const o=foe();t.tr=['cap'];S.setE([t,o]);k.hp=50;await S.turn(t);assert.equal(k.hp,40);await S.turn(o);assert.equal(k.hp,27);
