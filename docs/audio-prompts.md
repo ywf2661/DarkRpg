@@ -9,7 +9,6 @@
 ### 만드는 법
 
 - **`elevenmusic.io`에서 만든다.** `elevenlabs.io`의 음악 메뉴는 다른 서비스이고, 거기서는 무료로 내려받을 수 없다. 계정과 요금제도 따로다.
-- 처음에는 **한 곡만 만들어 내려받아지는지부터** 확인한다.
 - 프롬프트 하나가 한 곡이다. 칸 하나를 통째로 붙이면 된다.
 - Instrumental 스위치가 보이면 켠다. 길이는 제목 옆에 적힌 대로 맞춘다.
 - 제외 스타일(Exclude styles) 칸이 보이면 아래 글을 넣는다.
@@ -19,7 +18,7 @@ repetitive structure, short loop, drone, vocals, choir, synth, electronic elemen
 ```
 
 - 곡에 시작과 끝이 있어도 된다. 이음새 없이 돌게 만드는 일은 넣을 때 한다.
-- **WAV로 받는다.** WAV가 없으면 FLAC, 그것도 없으면 가장 음질 좋은 MP3. 악기별로 나눈 파일(stems)은 필요 없다. 게임에 넣을 때 자르고 MP3로 줄인다.
+- **WAV로 받는다.** 2분이면 23MB쯤이다. 30MB가 넘어 대화창에 안 올라가면 M4A나 MP3(256kbps 이상)로 바꾼다. 악기별로 나눈 파일(stems)은 필요 없다. 게임에 넣을 때 자르고 MP3로 줄인다.
 - 고를 때는 **휴대폰 스피커로** 들어 본다. 선율이 안 들리면 다른 것을 고른다.
 - 무료는 하루에 25곡을 만들고 5곡을 내려받을 수 있다(https://elevenmusic.io/pricing). 여러 번 만들어 들어 보고, 고른 것만 내려받는다. 첫 번째 묶음이 꼭 5곡이다.
 
@@ -30,13 +29,9 @@ repetitive structure, short loop, drone, vocals, choir, synth, electronic elemen
 - **크레딧에 「Made with ElevenMusic」을 적어야 한다.** 곡을 넣을 때 `prototype/autobattle.html`의 `CREDIT`에서 「음악」 줄을 함께 고친다.
 - 막히면 Stable Audio(https://stableaudio.com)를 쓴다. 무료는 한 달에 12곡쯤이고, 게임의 배경 음악으로 써도 된다고 공식 안내에 적혀 있다: https://kb.stability.ai/knowledge-base/stable-audio-commerical-and-usage-licensing
 
-### 프롬프트를 고칠 때 지킬 것
+### 프롬프트를 새로 쓰거나 고칠 때
 
-- **효과음과 헷갈리는 소리를 넣지 않는다.** 쇠사슬, 가위, 문 두드리는 소리, 열쇠, 발소리는 게임의 효과음과 겹친다.
-- **선율은 바이올린, 류트, 피리처럼 중간 높이의 악기에 맡긴다.** 낮은 저음만 있으면 휴대폰에서 거의 안 들린다.
-- **곡의 흐름을 차례대로 적는다.** 무엇으로 시작하고, 여덟 마디 뒤에 무엇이 들어오고, 언제 둘째 주제가 나오는지 적는다.
-- **반복하라는 말을 쓰지 않는다.** 처음에는 「네 음을 연주한다」, 「한 덩어리로, 세기를 일정하게」라고 적었는데 `title`이 4초짜리 가락만 되풀이했다. 허디거디처럼 한 음이 길게 깔리는 악기에 선율을 맡기지도 않는다.
-- 다른 곡이나 음악가의 이름을 쓰지 않는다.
+쓰는 법과 피할 말은 `.claude/skills/audio-prompts/SKILL.md`에 모아 두었다. 이 저장소에서 여는 Claude 세션은 이 스킬을 불러 쓴다.
 
 ### 게임에 넣을 때
 
