@@ -67,7 +67,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #talk.right .box{text-align:right}#talk:not(.say) .box{height:22cqh;display:grid;place-items:center;text-align:center;color:#d5cfe0}#talk:not(.say) .nm{display:none}#talk.think p{color:#b9c4e0}
 #talk .box::after{content:'';position:absolute;right:1.6cqw;bottom:2cqh;border:solid transparent;border-width:.4em .35em 0;border-top-color:#e6b450;animation:more 1s steps(2) infinite}@keyframes more{50%{opacity:.15}}
 #talk .skip{position:absolute;right:max(2cqw,env(safe-area-inset-right));top:3cqh;min-height:44px;padding:0 16px;background:rgba(13,12,20,.75)}
-#talk.out{background:#000;transition:background .5s .9s}#talk.out>:not(.hit){display:none}
+#talk.out{background:#000;transition:background .5s var(--dark,.9s)}#talk.out>:not(.hit){display:none}
 /* 야영지: 무대 오른쪽(적 자리가 빈 곳)에 뜨는 선택지 */
 #campUi{position:absolute;right:3%;top:16%;width:34%;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:rgba(13,12,17,.88);font-size:13px}
 #result{position:absolute;inset:0 0 46px;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#result.open{display:flex}
@@ -180,7 +180,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 <div id=prep></div>
 <div id=test class=drawer></div>
 <div id=rotate><div>📱 ↻<br>휴대폰을 가로로 돌려 주십시오</div></div>
-<script src="talk.js?4"></script>
+<script src="talk.js?5"></script>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 let S=1;function fit(){S=Math.max(1,Math.min(3,Math.round((devicePixelRatio||1)*cv.getBoundingClientRect().width/960)));cv.width=960*S;cv.height=440*S;g.imageSmoothingEnabled=false}
@@ -407,7 +407,7 @@ const ITEMS={potion:{n:'회복약',heal:15},bandage:{n:'붕대',heal:6}};
 const rollGear=st=>{const all=Object.keys(GEAR).filter(k=>st?GEAR[k].set?.includes(st):!GEAR[k].set),c=all.filter(k=>!bag.includes(k)&&!H.some(h=>h.gear==k));return pick(c.length?c:all)};
 const NODE={combat:{i:'⚔️',t:'전투',w:50},elite:{i:'💀',t:'정예',w:12},rest:{i:'🔥',t:'야영',w:16},treasure:{i:'🎁',t:'보물',w:16},recruit:{i:'🤝',t:'충원',w:8},boss:{i:'👑',t:'보스',w:0}};
 
-// ── 정예의 특성(docs/design/2026-12-30-elite-traits.md): 정예 전투의 적 하나가 가진다. 지도를 만들 때 정해져 칸에 보인다 ──
+// ── 정예의 특성(docs/design/2026-12-30-elite-traits.md): 정예 전투의 적 하나가 가진다. 지도를 만들 때 정해지지만, 지도에는 보이지 않는다 ──
 // g: 묶음(0 버티는, 1 때리는, 2 방해하는). 한 묶음에서 하나까지만 붙는다. c: 기운의 색, no: 나오지 않는 스테이지(불사는 봉오리와 겹친다)
 const ELITE={
  iron:{g:0,n:'철갑',c:'#a9c4de',d:'세 라운드 동안 받는 피해 -70%'},
@@ -455,7 +455,9 @@ const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 // 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
 const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8,digger:9,warden:9,doll_jack:8,paladin:10},downY=u=>DOWN_Y[u.spr]??5;
 // 공중에 떠 있는 몬스터: 바닥에서 뜬 높이. 위아래로 천천히 흔들리고 쓰러지면 바닥에 떨어진다
-const DOOR_X=702; // 2스테이지 입장 대화의 배경(entrance)에서 회랑의 문이 있는 곳
+// 2스테이지 입장 대화의 배경(entrance)에서 회랑의 문. DOOR_X: 문 한가운데, DOOR_IN: 문턱을 넘어 어둠에 묻히기까지 걷는 길이, DOOR_V: 걷는 빠르기
+// DOOR: 배경 그림 안의 자리 [x,y,폭,높이]. 앞(문짝 자리만 뚫린 그림), 문짝 자리. 그림은 tools/slice_door.py가 만든다
+const DOOR_X=698,DOOR_IN=130,DOOR_V=4.6,DOOR={front:[1200,420,300,270],leaf:[1263,434,167,210]};
 const HOVER={watcher:20,feather_rain:26,frozen_cry:14},TALL={digger:128},BIG=1.14,high=u=>(TALL[u.spr]||IMG[u.spr].height)*(u.tr?BIG:1), // high: 서 있을 때 키. 굴착꾼은 치켜든 자세 때문에 그림이 더 높다
 lift=u=>inCell(u)?318-(cells.find(c=>c.u===u).y??318):HOVER[u.spr]&&!u.dead?HOVER[u.spr]+Math.sin(T()/700)*6:0,topY=u=>318-high(u)-lift(u);
 let clkOff=0,fz0=0,fz1=0;
@@ -611,8 +613,8 @@ function newRun(choose){ // choose: 고를 직업이 기본 넷뿐이어도 고�
 // ── 대화(talk.js). 입장 대화: 1스테이지에 들어갈 때, 지도가 열리기 전에. 지도로 먼저 넘겨 저장해 두고 그 위에 띄우므로, 도중에 새로고침하면 지도에서 이어진다
 // 보스 앞 대화: 1스테이지 보스전의 전투 준비 위에 띄운다. 도중에 새로고침하면 대화부터 다시 한다(docs/design/2026-12-29-boss-talk.md)
 // 문 앞의 노인: 2스테이지에 들어갈 때, 야영지보다 먼저. 야영지로 넘겨 저장해 두고 띄우므로, 도중에 새로고침하면 야영지에서 이어진다(docs/design/2026-12-30-gate-talk.md) ──
-const talkEl=$('talk'),FACEIMG=art('sprites/faces.webp'),OLD={name:'문 앞의 노인',old:true},OLDIMG=art('sprites/face_gatekeeper.webp'),TALK_X=242,[tkHit,tkL,tkR,tkBox,tkSkip]=talkEl.children; // TALK_X: 대화 중 카메라가 보는 곳(넷의 한가운데)
-let talk=null,tkTick=0; // talk: {L:줄들, k:지금 줄, npc:마주 선 사람(망자의 군주나 OLD), then:대화가 끝나면 할 일, out:걸어 나가는 중}
+const talkEl=$('talk'),FACEIMG=art('sprites/faces.webp'),OLD={name:'문 앞의 노인',old:true},OLDIMG=art('sprites/face_gatekeeper.webp'),DOORIMG=art('bg/entrance_door.webp'),TALK_X=242,[tkHit,tkL,tkR,tkBox,tkSkip]=talkEl.children; // TALK_X: 대화 중 카메라가 보는 곳(넷의 한가운데)
+let talk=null,tkTick=0; // talk: {L:줄들, k:지금 줄, npc:마주 선 사람(망자의 군주나 OLD), then:대화가 끝나면 할 일, out:걸어 나가는 중, open:회랑의 문이 열리기 시작한 때}
 function talkStart(npc,then){
  const lord=npc?.lord,key=npc?lord?'talkB':'talkG':'talk',r=TALK[npc?lord?'boss':'gate':'start'](H,meta[key],npc);meta[key]=r.i;if(lord)called=r.known;localStorage.setItem(META,JSON.stringify(meta));drawer(testEl,false);drawer(logEl,false);
  let l,rt,right; // 이미 화면에 있던 사람은 제자리에 두고, 새로 나온 사람이 맞은편에 선다. 군주와 노인은 늘 오른쪽
@@ -621,6 +623,7 @@ function talkStart(npc,then){
 }
 function talkShow(){
  const{p,q,s,right}=talk.L[talk.k],txt=tkBox.lastChild;talkEl.className='open'+(p?' say':'')+(p&&!q?' think':'')+(right?' right':'');
+ if(talk.npc==OLD&&!p&&(talk.k==talk.L.length-1||/^문은.*열/.test(s)))talk.open??=T()-(/이미/.test(s)?1e4:0); // 문이 열렸다는 지문이나 마지막 지문에서 회랑의 문이 열린다
  if(p)tkBox.firstChild.innerHTML=p==talk.npc?`<b style="margin:0">${p.name}</b>`:`<b>${p.name}</b>${who(p)}`;
  for(const[u,e]of[[p,right?tkR:tkL],[q,right?tkL:tkR]]){e.classList.toggle('on',!!u&&u==p);if(u){e.classList.toggle('old',u==OLD);const i=TALK.faces.indexOf(u.spr);e.style.cssText=`--c:${i%5};--r:${i/5|0}`}}
  let n=0;const put=()=>{txt.innerHTML=s.slice(0,n)+`<i>${s.slice(n)}</i>`;if(n++>=s.length){clearInterval(tkTick);tkTick=0}};clearInterval(tkTick);tkTick=setInterval(put,32);put(); // 한 글자씩. 아직 안 나온 글자도 자리는 차지한다
@@ -631,7 +634,8 @@ tkHit.onclick=()=>{
  if(tkTick){clearInterval(tkTick);tkTick=0;tkBox.lastChild.textContent=talk.L[talk.k].s}
  else if(++talk.k<talk.L.length)talkShow();
  else if(talk.npc?.lord)talkEnd();
- else{talkEl.className='open out';talk.out=setTimeout(talkEnd,1500)}}; // 오른쪽으로 걸어 나가고 지도가 열린다. 노인 앞에서는 문 안으로 들어가고 야영지가 열린다
+ else{const ms=talk.npc?(DOOR_X+DOOR_IN-tx(H[H.length-1]))/DOOR_V*16.7:1400; // 오른쪽으로 걸어 나가고 지도가 열린다. 노인 앞에서는 맨 뒷사람까지 문 안으로 들어가고 야영지가 열린다
+  talkEl.style.setProperty('--dark',ms-500+'ms');talkEl.className='open out';talk.out=setTimeout(talkEnd,ms+100)}};
 tkSkip.onclick=talkEnd;
 // ── 1~3스테이지 클리어 뒤: 더 들어갈지 고른다. 새로고침해도 이 창으로 돌아옴(phase 'gate'). 키는 방금 깬 스테이지 ──
 const NEXT={
@@ -1689,9 +1693,18 @@ function drawMap(now){
    for(let t=0;t<=1.05;t+=.05){const r=sz*.62+Math.sin(t*19+hash(n.id))*1.5,an=t*Math.PI*2-1;t?g.lineTo(n.x+Math.cos(an)*r,n.y+Math.sin(an)*r):g.moveTo(n.x+Math.cos(an)*r,n.y+Math.sin(an)*r)}g.stroke()}
   g.globalAlpha=a||v||boss||n===map.cur?1:.7;mapIcon(n.type,n.x,n.y,sz);
   if(v&&n!==map.cur){g.strokeStyle=RED_INK;g.lineWidth=2.5;g.beginPath();g.moveTo(n.x-9,n.y+sz*.3-9);g.lineTo(n.x+9,n.y+sz*.3+9);g.moveTo(n.x+9,n.y+sz*.3-9);g.lineTo(n.x-9,n.y+sz*.3+9);g.stroke()} // 지나온 칸: 붉은 X
-  g.font='bold 11px "Malgun Gothic"';g.fillStyle=INK;g.fillText(NODE[n.type].t,n.x,n.y+sz/2+14);g.globalAlpha=1;if(n.tr)trTags(n.tr,n.x,n.y+sz/2+30,10);
+  g.font='bold 11px "Malgun Gothic"';g.fillStyle=INK;g.fillText(NODE[n.type].t,n.x,n.y+sz/2+14);g.globalAlpha=1;
  }
  g.imageSmoothingEnabled=false;
+}
+// 열리는 회랑의 문. 안쪽 → 문짝(왼쪽 돌쩌귀로 젖혀진다) → 문 안에 든 사람 → 앞(기둥, 쇠창살, 문턱, 노인) 순서로 겹친다
+function drawDoor(now,front){
+ const im=BG.door[0].i;if(!imgOk(DOORIMG)||!imgOk(im)||!talk?.open)return;
+ const s=440/im.height,put=(sx,[x,y,w,h],k=1)=>g.drawImage(DOORIMG,sx,0,w,h,480+(x-im.width/2)*s,318-.83*440+y*s,w*s*k,h*s),[,,fw]=DOOR.front,[,,lw]=DOOR.leaf;
+ g.save();g.globalAlpha=1;g.imageSmoothingEnabled=true;
+ if(front)put(0,DOOR.front);
+ else{const t=Math.max(0,Math.min(1,(now-talk.open)/900)),k=1-.86*t*t*(3-2*t);put(fw,DOOR.leaf);g.filter=`brightness(${.45+.55*k})`;put(fw+lw,DOOR.leaf,k)}
+ g.restore();
 }
 // 분노 보너스가 붙으면 핏빛 기운이 돌고, 클수록 짙어진다. 보너스가 오르는 순간에는 한 번 확 번진다
 function rageFx(u,x,dt,dim){
@@ -1727,11 +1740,16 @@ function drawBattle(now){
  const night=phase=='camp'&&nodeType=='rest'&&!talk;if(night)drawCamp(now);
  if(phase=='camp'&&loot)drawLoot(now);
  g.textAlign='center';const named=phase=='battle'?tombOf()?.who:null; // 묘비에 이름이 새겨지는 사람
+ if(door)drawDoor(now);let front=door; // front: 문 앞쪽 그림을 아직 안 그렸다. 문 안에 든 사람(앞줄부터)을 다 그린 뒤에 덮는다
  for(const u of talk&&!talk.out&&talk.L[talk.k].p?[]:[...H,...E]){
-  u.x+=talk&&talk.out?9*dt:(tx(u)-u.x)*.15;
+  u.x+=talk&&talk.out?(door?DOOR_V:9)*dt:(tx(u)-u.x)*.15;
+  const deep=door?Math.max(0,Math.min(1,(u.x-DOOR_X)/DOOR_IN)):0;if(front&&!deep){drawDoor(now,true);front=false}
+  if(door){ // 문턱으로 비스듬히 올라서고, 안에서는 계단을 내려가며 어둠에 묻힌다
+   const n=Math.max(0,Math.min(1,(u.x-590)/(DOOR_X-590))),k=1-.14*n-.14*deep;
+   g.save();g.translate(Math.min(u.x,DOOR_X),318-29*n*n*(3-2*n)+30*deep-(talk.out?Math.abs(Math.sin(u.x/12))*2.5:0));g.scale(k,k);g.translate(-u.x,-318)}
   const inF=focus&&focus.includes(u);
   u.fx+=((inF?(tcx-u.x)*.3:0)-u.fx)*.1; // 관여한 유닛은 가운데로 조금 다가섬
-  g.globalAlpha=focus&&!inF?.3:door?Math.max(0,Math.min(1,(DOOR_X-u.x)/60)):1; // 문에 닿은 사람은 안으로 사라진다
+  g.globalAlpha=focus&&!inF?.3:1-deep;
   const dir=u.side=='h'?1:-1,lp=(now-u.lunge)/(300/speed),ox=lp>=0&&lp<1?Math.sin(lp*Math.PI)*45*dir:0;u.kb=(u.kb||0)*Math.pow(.82,dt);const x=u.x+u.fx+ox+u.kb;
   g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(u.x,317,lift(u)?44-lift(u)*.5:30,7,0,0,7);g.fill();
   const showSel=u===sel&&phase!='battle'&&!talk;
@@ -1740,7 +1758,7 @@ function drawBattle(now){
   if(u.wind){const z=1.5+.05*Math.sin(now/120);fxSpr('windup_',u.x,330,z,z)}
   if(u===named){const k=tombOf().k,gr=g.createRadialGradient(x,300,4,x,300,64);gr.addColorStop(0,`rgba(150,90,235,${.35+.2*Math.sin(now/260)+.12*k})`);gr.addColorStop(1,'rgba(150,90,235,0)');g.fillStyle=gr;g.fillRect(x-70,220,140,110)}
   if(u.tomb)drawTomb(u,x,now);else drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':u.wind?'dodge':'idle',now-u.flash<120,now); // 힘 모으는 굴착꾼: 4번 그림이 곡괭이를 치켜든 자세
-  if(talk)continue; // 대화 중에는 이름과 체력을 띄우지 않는다
+  if(door)g.restore();if(talk)continue; // 대화 중에는 이름과 체력을 띄우지 않는다
   const top=topY(u);
   // 상태 표식: 오른쪽 줄은 싸움의 흐름(막음·도발·표식 등), 왼쪽 줄은 몸에 걸린 것(버팀·고양·얼어붙음·역병)
   const bob=Math.sin(now/220)*2,col=(a,dx)=>a.filter(Boolean).forEach((n,i)=>{const y=top+8+i*29;fxSpr(n,x+dx,y+(n=='key'?bob:0));
@@ -1764,6 +1782,7 @@ function drawBattle(now){
   txt(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,368,'#a8a8a8','11px "Malgun Gothic"');if(u.cls)txt(`${u.cls} Lv${u.lv}`,381,'#b5a886','11px "Malgun Gothic"');if(u.tr)trTags(u.tr,u.x,387,12);
   g.globalAlpha=1;
  }
+ if(front)drawDoor(now,true);
  if(night)drawFire(now);
  drawFx(now,dt);
  floats=floats.filter(f=>now-f.born<1600/speed);
@@ -1791,7 +1810,7 @@ requestAnimationFrame(draw);
 // 그림 받기: ① 지금 화면 ② 이번 스테이지와 결과 창 ③ 나머지. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다
 (async()=>{
  const heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),st=phase=='title'&&saved()?.stage||stage,now=BG[st].map(l=>l.i);
- for(const group of[phase=='title'?[...maps,FACEIMG,...heroes,...now]:phase=='map'?talk?[FACEIMG,...heroes,...now]:maps:phase=='pick'?[FACEIMG,...heroes]:[...(talk?[FACEIMG]:[]),FXIMG,MKIMG,ITEMIMG,...heroes,...now,...E.map(e=>IMG[e.spr])],[FXIMG,MKIMG,ITEMIMG,...heroes,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[st].map(k=>IMG[FOES[k].spr]),...(st==3?[IMG.garden_bud]:st==1?[IMG.tombstone,FACEIMG,OLDIMG,BG.door[0].i]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i),OLDIMG]])
+ for(const group of[phase=='title'?[...maps,FACEIMG,...heroes,...now]:phase=='map'?talk?[FACEIMG,...heroes,...now]:maps:phase=='pick'?[FACEIMG,...heroes]:[...(talk?[FACEIMG]:[]),FXIMG,MKIMG,ITEMIMG,...heroes,...now,...E.map(e=>IMG[e.spr])],[FXIMG,MKIMG,ITEMIMG,...heroes,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[st].map(k=>IMG[FOES[k].spr]),...(st==3?[IMG.garden_bud]:st==1?[IMG.tombstone,FACEIMG,OLDIMG,BG.door[0].i,DOORIMG]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i),OLDIMG,DOORIMG]])
   await Promise.all(group.filter(i=>!i.src).map(i=>{i.src=i.want;return i.decode().catch(()=>{})}));
 })();
 </script>
