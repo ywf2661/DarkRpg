@@ -156,7 +156,9 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #prep .opt{min-height:.38rem;border-radius:.1rem;border:.02rem solid #0d0c11;background:#0d0c11;display:flex;align-items:center;gap:.08rem;padding:.04rem .1rem;font-weight:700}#prep .opt.on{border-color:#e6b450}
 .opt small{display:block;font-size:.11rem;font-weight:400;color:#7fcf6a}
 /* 첫 화면 */
-#title{position:fixed;inset:0;display:none;box-sizing:border-box;padding:14px var(--px) var(--py);flex-direction:column;justify-content:center;align-items:flex-start;gap:.08rem;color:#ece3cf;background:linear-gradient(90deg,rgba(8,8,14,.85),rgba(8,8,14,.45) 30%,transparent 46%),#0b0c16 url(bg/title.webp) 100% 80%/cover;image-rendering:pixelated}#title.open{display:flex}
+#title{position:fixed;inset:0;display:none;box-sizing:border-box;padding:14px var(--px) var(--py);flex-direction:column;justify-content:center;align-items:flex-start;gap:.08rem;color:#ece3cf;background:linear-gradient(90deg,rgba(8,8,14,.9),rgba(8,8,14,.45) 40%),#0b0c16 url(bg/entrance.webp) 55% 80%/cover;image-rendering:pixelated;overflow:hidden}#title.open{display:flex}#title>:not(i,u){z-index:1}
+/* 마지막에 함께한 넷: 상반신을 겹친다. 앞뒤 사이에 어둠(u)을 깔아 뒤의 둘은 아래가 묻힌다. --x: 오른쪽 끝에서 한가운데까지, --f: -1이면 왼쪽을 본다 */
+#title i{position:absolute;right:calc(var(--x) - var(--h)/2);bottom:var(--y);height:var(--h);width:var(--h);transform:scaleX(var(--f,1));background:0 0/100%}#title i.far{filter:brightness(.72)}#title u{position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(8,8,14,.96) 84%)}
 #title h1{margin:0 0 .16rem .04rem;font:400 .58rem/1 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:.02rem;color:#e6b450;text-shadow:0 .03rem 0 #000}
 #title button{display:flex;align-items:center;justify-content:space-between;gap:.1rem;width:2.4rem;min-height:0;height:.46rem;padding:0 .16rem;border:.01rem solid #34303d;border-radius:.12rem;background:rgba(13,12,17,.82);color:inherit;font-size:.17rem;font-weight:900}
 #title button.hot{background:#e6b450;border-color:#e6b450;color:#1a1408}#title button:disabled{opacity:.45;cursor:default}#title button:focus-visible{outline:2px solid #ece3cf;outline-offset:2px}#title small{display:flex;align-items:center;gap:.04rem;font-size:.12rem;font-weight:700}
@@ -1212,6 +1214,7 @@ const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name,TRAITS[o.trait]?o.t
 function save(){
  if(phase=='end'||phase=='pick'){localStorage.removeItem(SAVE);return}
  if(phase=='battle')return;
+ const four=H.map(h=>h.key);if(four.length==4&&four.join()!=meta.last?.join()){meta.last=four;keepMeta()} // 첫 화면에 나올 넷. 누가 죽어도 넷이 다 있던 마지막 모습으로 남는다
  localStorage.setItem(SAVE,JSON.stringify({phase,stage,oath,msg:info.textContent,nodeType,inv,bag,restPick,runWins,policy,v:3,loot:loot&&!loot.took?{g:loot.g,i:loot.i}:null,boon,
   H:H.map(packU),E:E.map(packU),offers:offers.map(packU),sel:H.indexOf(sel),called:H.indexOf(called),greet:!!talk?.npc?.lord,
   map:{rows:map.rows,cur:map.cur&&map.cur.id,visited:map.visited}}));
@@ -1394,10 +1397,11 @@ function sheetView(u){
 }
 // ── 첫 화면(view 'title'): 게임을 켜면 먼저 뜬다. 원정 도중에 열어도 뒤의 원정은 그대로 있다(docs/design/2026-12-30-title.md) ──
 const NAME='DarkRpg',CREDIT=[['만든 사람','ywf2661'],['이야기','「어둠의 회랑」의 앞이야기'],['음악','「어둠의 회랑」에서 가져옴'],['효과음','Kenney (kenney.nl, CC0) · 「어둠의 회랑」'],['글꼴','Black Han Sans · Noto Sans KR · 나눔명조 (SIL Open Font License)']];
-const titleEl=$('title');
+const titleEl=$('title'),TITLE_AT=['--x:2.5rem;--y:-.7rem;--h:3.6rem','--x:4.35rem;--y:-.75rem;--h:3.5rem;--f:-1','--x:1.6rem;--y:.4rem;--h:3.4rem','--x:3.5rem;--y:.5rem;--h:3.4rem;--f:-1']; // 1~4번 자리의 사람이 설 곳
+const titleParty=()=>[3,2,1,0].map(n=>`<i ${n>1?'class=far ':''}style="${TITLE_AT[n]};background-image:url(sprites/title/${HEROES[(meta.last||START)[n]].spr}.webp)"></i>${n==2?'<u></u>':''}`).join(''); // 뒤에서부터 그린다
 function drawTitle(){
  const d=saved(),n=d?.map.rows.flat().find(n=>n.id==d.map.cur),at=d&&`${d.stage||1}스테이지${n?n.type=='boss'?' 보스':` ${n.r+1}구역`:''}`;
- titleEl.innerHTML=`<h1>${NAME}</h1><button data-n=start class="${d?'':'hot'}">시작하기</button><button data-n=cont class="${d?'hot':''}" ${d?'':'disabled'}>이어하기${d?`<small>${at}</small>`:''}</button>
+ titleEl.innerHTML=`${titleParty()}<h1>${NAME}</h1><button data-n=start class="${d?'':'hot'}">시작하기</button><button data-n=cont class="${d?'hot':''}" ${d?'':'disabled'}>이어하기${d?`<small>${at}</small>`:''}</button>
   <button data-n=boon>강화<small>${coinIco('.2rem')}${meta.coin}</small></button><button data-n=credit>크레딧</button>
   <nav><button data-n=mute aria-label="소리">${muted?'🔇':'🔊'}</button>${fsBtn.style.display?'':'<button data-n=fs aria-label="전체 화면">⛶</button>'}</nav>`;
 }
