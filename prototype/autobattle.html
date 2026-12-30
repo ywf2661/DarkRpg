@@ -140,7 +140,6 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #prep .chip.auto{border-color:transparent;background:none;color:#8a8296;font-size:.12rem;font-weight:400}
 #prep .rl .mv{width:.3rem;height:.34rem}
 .else{height:.4rem;flex:none;display:flex;align-items:center;gap:.08rem;border-radius:.14rem;border:1px dashed #34303d;padding:0 .12rem;font-size:.12rem;color:#8a8296}
-#prep .btn.start{padding:0 .14rem;flex:none}#prep .btn.start.on{background:#e6b450;color:#1a1408}
 /* 아래에서 올라오는 선택창 */
 .sheet{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column}
 #prep .sheet .shade{flex:1;min-height:.3rem;border-radius:0;background:rgba(0,0,0,.6)}
@@ -165,7 +164,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 <div id=prep></div>
 <div id=test class=drawer></div>
 <div id=rotate><div>📱 ↻<br>휴대폰을 가로로 돌려 주십시오</div></div>
-<script src="talk.js?3"></script>
+<script src="talk.js?4"></script>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 let S=1;function fit(){S=Math.max(1,Math.min(3,Math.round((devicePixelRatio||1)*cv.getBoundingClientRect().width/960)));cv.width=960*S;cv.height=440*S;g.imageSmoothingEnabled=false}
@@ -519,9 +518,6 @@ function record(k){ // 기록 하나를 올려 저장하고, 새로 열린 직�
  const was=UNLOCKS.filter(u=>!u.f(meta));meta[k]=(meta[k]||0)+1;localStorage.setItem(META,JSON.stringify(meta));
  const fresh=was.filter(u=>u.f(meta));fresh.forEach(u=>log(`🔓 새 동료 해금: ${HEROES[u.k].name} (${u.t})`,'#ffd36b'));return fresh;
 }
-// 깬 스테이지의 다음 스테이지부터 시작할 수 있다. 마지막에 고른 곳을 기억한다(meta.start)
-const cleared=n=>(meta[n==1?'clears':'clears'+n]||0)>0,starts=()=>Object.keys(STAGE).map(Number).filter(n=>n==1||cleared(n-1));
-let startAt=1;
 // ── 결과 창: 승리·전멸·클리어. rows: [[항목, 내용]], unl: 새로 열린 직업, btn: 버튼 글자, then: 누르면 할 일, alt: 두 번째 버튼 [글자, 할 일] ──
 const resEl=$('result'),RES_IMG={win:art('result/victory.webp'),lose:art('result/defeat.webp')};
 function showResult({kind,title,col,note,rows,unl=[],btn,then,alt}){
@@ -536,7 +532,6 @@ function newRun(choose){ // choose: 고를 직업이 기본 넷뿐이어도 고�
  inv={potion:1,bandage:2};bag=['cloak'];corpses=[];logEl.innerHTML='';map=genMap();
  log('── 원정 시작 · 망자의 군주를 쓰러뜨려라 ──','#ffd36b');
  if(!meta.runs&&!showAll&&!choose){START.forEach(k=>H.push(hero(k)));sel=H[0];toMap();return talkStart()} // 처음엔 고를 게 없으니 바로 출발
- startAt=starts().includes(meta.start)?meta.start:1;
  phase='pick';E=[];go.style.display='none';info.textContent='출전할 넷을 고르십시오';openPrep('party');renderPrep();
 }
 // ── 대화(talk.js). 입장 대화: 1스테이지에 들어갈 때, 지도가 열리기 전에. 지도로 먼저 넘겨 저장해 두고 그 위에 띄우므로, 도중에 새로고침하면 지도에서 이어진다
@@ -1292,7 +1287,7 @@ function partyView(){
   return `<button class=card data-unpick="${i}" aria-label="${p.name} 빼기">${face(p,44,108)}<div style="flex:1;min-width:0"><div class=cut style="font-size:.14rem;font-weight:900">${p.name} <span class=dim style="font-size:.11rem;font-weight:500">${who(p)}</span></div><div class=dim style="font-size:.1rem">누르면 명단에서 빠집니다</div></div><span style="width:.3rem;text-align:right;font-size:.12rem;font-weight:900;color:#e6b450">${i+1}번</span></button>`}).join('');
  return `<div class=ui><div class=top><h1>출전 준비</h1><span class="dim cut">같은 소문을 듣고 모인 이들 중 넷을 고르십시오 · 꾹 누르면 기술 설명이 나옵니다</span><button class=pill data-test=1 style="margin-left:auto;flex:none">테스트</button></div>
   <div class=mid><div class="pool${few?' few':''}">${cards}</div><div class=party><div class=cap><span>출전 순서 · 1번이 맨 앞</span><span>${H.length} / 4</span></div>${rows}</div></div>
-  <div class=foot>${starts().length>1?`<div style="flex:1;display:flex;align-items:center;gap:.08rem"><span class=dim style="flex:none">시작</span>${starts().map(n=>`<button class="btn start ${n==startAt?'on':''}" data-start="${n}" aria-pressed=${n==startAt}>${n}스테이지</button>`).join('')}<span class="dim cut">${startAt>1?`${STAGE[startAt]} · 레벨 ${LV0[startAt]}로 시작, 강화는 직접 고름`:`${STAGE[1]} · 처음부터`}</span></div>`:'<div class="dim cut" style="flex:1">같은 직업은 한 명까지 데려갈 수 있습니다 · 자리는 출발 뒤 [정비]에서도 바꿀 수 있습니다</div>'}<button class="btn main" data-depart=1 ${H.length==4?'':'disabled'}>출발</button></div></div>`;
+  <div class=foot><div class="dim cut" style="flex:1">같은 직업은 한 명까지 데려갈 수 있습니다 · 자리는 출발 뒤 [정비]에서도 바꿀 수 있습니다</div><button class="btn main" data-depart=1 ${H.length==4?'':'disabled'}>출발</button></div></div>`;
 }
 function recruitView(){
  const full=H.length>=4,o=offers[pickOffer],out=full&&H[pickOut];
@@ -1373,10 +1368,7 @@ prepEl.onclick=e=>{
  if(d.sel)sel=H[+d.sel];
  else if(d.pc){sheet=null;if(canPick(d.pc))H.push(hero(d.pc))}
  else if(d.unpick)H.splice(+d.unpick,1);
- else if(d.start)startAt=+d.start;
- else if(d.depart){if(H.length<4)return;sel=H[0];view='main';meta.start=startAt;localStorage.setItem(META,JSON.stringify(meta));
-  if(startAt>1){stage=startAt;map=genMap();H.forEach(h=>{h.lv+=LV0[stage];h.pend+=LV0[stage]});log(`── ${stage}스테이지 · ${STAGE[stage]}부터 시작 ──`,'#ffd36b')}
-  toMap();const lv=()=>{info.textContent='레벨 업! [정비]에서 강화를 고르십시오';openPrep('level');renderPrep()};startAt==1?talkStart():startAt==2?talkStart(OLD,lv):lv();return}
+ else if(d.depart){if(H.length<4)return;sel=H[0];view='main';toMap();return talkStart()}
  else if(d.test)return openTest();
  else if(d.pol){const [k,v]=d.pol.split(':');policy[k]=v}
  else if(d.view){view=d.view;pickPerk=0;lvClose=false}
