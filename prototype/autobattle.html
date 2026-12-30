@@ -825,21 +825,23 @@ for(const[k,n]of Object.entries({swing:2,hit:3,crit:2,bash:2,pierce:2,bow:1,dodg
 const wavs=[...new Set(Object.values(WAV).join('|').split('|').map(x=>x.split('@')[0]))];let wavAt=-1e9;
 function loadWav(){if(performance.now()-wavAt<5000)return;wavAt=performance.now(); // 받다가 실패한 것은 다음에 누를 때 다시 받는다
  for(const f of wavs)if(!BUF[f])getSound(`sfx/${f}.wav`).then(decode).then(b=>BUF[f]=b).catch(()=>{});
- for(const k of['battle1','finalboss'])bgmFile(k).catch(()=>{})} // 전투가 시작될 때 음악이 비지 않게 미리 받는다
+ for(const k of['dungeon1','battle1','finalboss'])bgmFile(k).catch(()=>{})} // 화면이 바뀔 때 음악이 비지 않게 미리 받는다
 function playBuf(k,vol=.6){const a=speaker();if(!a||!WAV[k])return false;const[f,off]=pick(WAV[k].split('|')).split('@');if(!BUF[f])return false;
  const s=a.createBufferSource(),v=a.createGain();v.gain.value=vol;s.buffer=BUF[f];s.connect(v).connect(a.destination);s.start(0,+off||0);return true}
-// BGM. 받은 파일 셋은 압축된 채로 두고, 지금 트는 곡만 푼다(풀면 한 곡에 20MB쯤)
+// BGM. 받은 파일은 압축된 채로 두고, 지금 트는 곡만 푼다(풀면 1분에 20MB쯤)
+// LOOP: 파일 안쪽의 [시작, 한 바퀴] 초. 앞뒤에 여유가 붙은 곡만 적는다(tools/build_bgm.py가 알려 주는 값). 없으면 파일 전체를 돌린다
+const LOOP={title:[.2,151.6667]};
 const bgmRaw={},bgmFile=k=>bgmRaw[k]??=getSound(`bgm/${k}.mp3`).catch(e=>{delete bgmRaw[k];throw e});let bgmBuf=null,bgm=null,bgmWait='',bgmLast={}; // bgm: {k:곡, s:재생기, at:시작 시각, len:길이}, bgmLast: 끊긴 곡과 자리
 function bgmStop(){if(!bgm)return;bgmLast={k:bgm.k,t:(AC.currentTime-bgm.at)%bgm.len};bgm.s.stop();bgm.s.disconnect();bgm=null}
 async function music(){
- const k=phase=='end'?'':phase=='battle'?(nodeType=='boss'?'finalboss':'battle1'):'dungeon1';
+ const k=view=='title'?'title':phase=='end'?'':phase=='battle'?(nodeType=='boss'?'finalboss':'battle1'):'dungeon1';
  if(bgm&&bgm.k!=k)bgmStop();
  if(!speaker()||!k||bgm)return;
  if(bgmBuf?.k!=k){if(bgmWait==k)return;bgmWait=k;bgmBuf=null;
   try{const b=await decode((await bgmFile(k)).slice(0));if(bgmWait!=k)return;bgmBuf={k,b};bgmWait=''}catch(e){if(bgmWait==k)bgmWait='';return}
   return music()}
- const s=AC.createBufferSource(),v=AC.createGain(),t=bgmLast.k==k?bgmLast.t:0;s.buffer=bgmBuf.b;s.loop=true;v.gain.setValueAtTime(0,AC.currentTime);v.gain.linearRampToValueAtTime(.35,AC.currentTime+.15);
- s.connect(v).connect(AC.destination);s.start(0,t);bgm={k,s,at:AC.currentTime-t,len:bgmBuf.b.duration};
+ const s=AC.createBufferSource(),v=AC.createGain(),t=bgmLast.k==k?bgmLast.t:0;s.buffer=bgmBuf.b;s.loop=true;const[ls,ln]=LOOP[k]||[0,s.buffer.duration];s.loopStart=ls;s.loopEnd=ls+ln;v.gain.setValueAtTime(0,AC.currentTime);v.gain.linearRampToValueAtTime(.35,AC.currentTime+.15);
+ s.connect(v).connect(AC.destination);s.start(0,t);bgm={k,s,at:AC.currentTime-t,len:ln};
 }
 function noise(dur,f0,f1,vol,type='bandpass',delay=0){const a=speaker();if(!a)return;const t=a.currentTime+delay,n=a.createBufferSource(),b=a.createBuffer(1,Math.ceil(a.sampleRate*dur),a.sampleRate),d=b.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;n.buffer=b;const f=a.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
@@ -1440,7 +1442,7 @@ function sheetView(u){
  return `<div class=sheet><button class=shade data-shut=1 aria-label="닫기"></button><div><section><header><b>${t}</b><span class=dim>${hint}</span></header>${body}</section></div></div>`;
 }
 // ── 첫 화면(view 'title'): 게임을 켜면 먼저 뜬다. 원정 도중에 열어도 뒤의 원정은 그대로 있다(docs/design/2026-12-30-title.md) ──
-const NAME='DarkRpg',CREDIT=[['만든 사람','ywf2661'],['이야기','「어둠의 회랑」의 앞이야기'],['음악','「어둠의 회랑」에서 가져옴'],['효과음','Kenney (kenney.nl, CC0) · 「어둠의 회랑」'],['글꼴','Black Han Sans · Noto Sans KR · 나눔명조 (SIL Open Font License)']];
+const NAME='DarkRpg',CREDIT=[['만든 사람','ywf2661'],['이야기','「어둠의 회랑」의 앞이야기'],['음악','Made with ElevenMusic · 「어둠의 회랑」에서 가져옴'],['효과음','Kenney (kenney.nl, CC0) · 「어둠의 회랑」'],['글꼴','Black Han Sans · Noto Sans KR · 나눔명조 (SIL Open Font License)']];
 const titleEl=$('title'),TITLE_AT=['--x:2.5rem;--y:-.7rem;--h:3.6rem','--x:4.35rem;--y:-.75rem;--h:3.5rem;--f:-1','--x:1.6rem;--y:.4rem;--h:3.4rem','--x:3.5rem;--y:.5rem;--h:3.4rem;--f:-1']; // 1~4번 자리의 사람이 설 곳
 const titleParty=()=>[3,2,1,0].map(n=>`<i ${n>1?'class=far ':''}style="${TITLE_AT[n]};background-image:url(sprites/title/${HEROES[(meta.last||START)[n]].spr}.webp)"></i>${n==2?'<u></u>':''}`).join(''); // 뒤에서부터 그린다
 function drawTitle(){
@@ -1786,7 +1788,7 @@ function draw(){
 }
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
 const boot=sessionStorage.getItem('boot');sessionStorage.removeItem('boot'); // 테스트가 전투를 끊고 다시 켠 것이면 첫 화면을 건너뛴다
-if(boot=='pick')newRun(true);else if(boot!='go'||!load()){phase=view='title';renderPrep()}
+if(boot=='pick')newRun(true);else if(boot!='go'||!load()){phase=view='title';renderPrep();if(!muted)bgmFile('title').catch(()=>{})} // 첫 화면의 곡은 처음 누를 때 바로 나오게 먼저 받아 둔다
 requestAnimationFrame(draw);
 // 그림 받기: ① 지금 화면 ② 이번 스테이지와 결과 창 ③ 나머지. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다
 (async()=>{

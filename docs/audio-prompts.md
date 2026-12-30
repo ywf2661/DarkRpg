@@ -18,7 +18,7 @@
 repetitive structure, short loop, drone, vocals, choir, synth, electronic elements, electric guitar, modern drum kit, sound effects
 ```
 
-- 곡에 시작과 끝이 있어도 된다. 이어지는 구간을 60~90초 잘라 이음새 없이 돌게 만드는 일은 넣을 때 한다.
+- 곡에 시작과 끝이 있어도 된다. 이음새 없이 돌게 만드는 일은 넣을 때 한다.
 - **WAV로 받는다.** WAV가 없으면 FLAC, 그것도 없으면 가장 음질 좋은 MP3. 악기별로 나눈 파일(stems)은 필요 없다. 게임에 넣을 때 자르고 MP3로 줄인다.
 - 고를 때는 **휴대폰 스피커로** 들어 본다. 선율이 안 들리면 다른 것을 고른다.
 - 무료는 하루에 25곡을 만들고 5곡을 내려받을 수 있다(https://elevenmusic.io/pricing). 여러 번 만들어 들어 보고, 고른 것만 내려받는다. 첫 번째 묶음이 꼭 5곡이다.
@@ -40,13 +40,16 @@ repetitive structure, short loop, drone, vocals, choir, synth, electronic elemen
 
 ### 게임에 넣을 때
 
-지금 게임은 파일이 셋뿐이다: `dungeon1`(전투가 아닌 모든 화면), `battle1`(보스가 아닌 모든 전투), `finalboss`(모든 보스). 결과 화면에서는 전멸하거나 원정이 끝나면 음악이 멈춘다. 새 곡을 넣을 때 `music()`이 화면과 스테이지, 정예, 대화를 보고 곡을 고르게 바꾼다.
+1. 돌아갈 자리를 정해 `tools/build_bgm.py`의 표에 적고 `python -I tools/build_bgm.py <이름> <받은 WAV>`를 돌린다. 크기를 맞추고, 끝의 여운을 처음에 겹쳐 MP3로 만든다. 받은 원본은 커서 저장소에 넣지 않는다.
+2. 도구가 알려 준 값을 `prototype/autobattle.html`의 `LOOP`에 적고, `music()`이 그 곡을 고르게 한다.
+
+지금 게임이 쓰는 파일은 넷이다: `title`(첫 화면, 새 곡), `dungeon1`(전투가 아닌 나머지 화면), `battle1`(보스가 아닌 모든 전투), `finalboss`(모든 보스). 결과 화면에서는 전멸하거나 원정이 끝나면 음악이 멈춘다. 새 곡을 넣을 때 `music()`이 화면과 스테이지, 정예, 대화를 보고 곡을 고르게 바꾼다.
 
 ### 첫 번째로 만들 곡
 
 지금 있는 세 곡을 바꾸고, 첫 화면과 야영지를 따로 떼어 낸다.
 
-#### `title` 첫 화면 · 2분
+#### `title` 첫 화면 · 2분 · 넣음 (2026-12-30)
 
 달밤의 묘지, 닫힌 문 앞에 등을 맞댄 네 사람
 
