@@ -509,7 +509,7 @@ const tests={
   for(const k of[...keys,'오스릭','이사','카일','엘라'])assert.ok(seen.has(k),k);
  },
  '대화: 말투. 신중한·우직한·독실한·냉정한 사람과 망자의 군주는 욕하지 않고, 요즘 욕과 말더듬은 없다'(){
-  for(const s of[...TALK.scenes,...TALK.bossScenes])for(const x of s.lines){if(typeof x=='string')continue;[x[2]].flat().forEach((l,i,a)=>{const t=x[0]=='B'?'B':a.length>1?TALK.traits[i]:s.lead;
+  for(const s of[...TALK.scenes,...TALK.bossScenes,...TALK.gateScenes])for(const x of s.lines){if(typeof x=='string')continue;[x[2]].flat().forEach((l,i,a)=>{const t=x[0]=='B'?'B':a.length>1?TALK.traits[i]:s.lead;
    assert.ok(!/씨발|시발|미친|개새|병신|좆|존나|대박|[ㄱ-ㅎㅏ-ㅣ]/.test(l),l);assert.ok(!/(^|[ (])([가-힣]), \2/.test(l),'말더듬: '+l);
    if(['careful','stolid','devout','calm','B'].includes(t))assert.ok(!/새끼|염병|제기랄|빌어먹|지랄|뒈지|뒈질/.test(l),t+': '+l)})}
  },
@@ -544,6 +544,27 @@ const tests={
   assert.equal(seen.size,3);
   for(let i=0;i<20;i++){const{H,l,t:T}=tomb();await S.turn(l);const t=T();S.setCalled(H[2]);H[2].dying=true;await S.roundEnd();assert.notEqual(t.who,H[2],'빈사면 다른 사람')}
   const{l,t:T}=tomb();await S.turn(l);const t=T();S.setCalled(S.hero('knight','떠난 사람'));await S.roundEnd();assert.ok(S.getH().includes(t.who));
+ },
+ // ── 2스테이지 입장 대화: 문 앞의 노인 (docs/design/2026-12-30-gate-talk.md) ──
+ '문 앞의 노인: 성격마다 장면이 하나씩, 혼자일 때가 하나. 갈라지는 말은 성격마다 한 줄이고 겹치지 않는다'(){
+  assert.deepEqual(TALK.gateScenes.map(s=>s.lead).sort(),[...Object.keys(S.TRAITS),null].sort());const all=[];
+  for(const s of TALK.gateScenes){assert.ok(s.name&&s.pre&&s.end);assert.ok(s.lines.some(x=>x[0]=='B'));assert.equal(s.lines.filter(x=>Array.isArray(x[2])).length,2,s.name);for(const x of s.lines){if(typeof x=='string'){assert.ok(x);continue}
+   const[p,q,t]=x;assert.ok(['B',0,1,2].includes(p)&&(q==null||['B',0,1].includes(q)&&q!=p),s.name);if(p==2)assert.equal(q,null,s.name+': 세 번째 사람은 속마음만');
+   if(Array.isArray(t)){assert.equal(t.length,11,s.name+' '+t[0]);t.forEach(l=>assert.ok(l&&l==l.trim(),s.name));all.push(...t)}else assert.ok(t&&(p==='B'||p===0&&s.lead),s.name)}}
+  assert.equal(all.length,264);assert.equal(new Set(all).size,264);
+ },
+ '문 앞의 노인: 정체를 말하지 않고, 노인은 짧은 반말, 해요체는 우직한 사람만, 사람 수와 별명은 말하지 않는다'(){
+  for(const s of TALK.gateScenes)for(const[t,l]of[[null,s.pre],[null,s.end],...s.lines.flatMap(x=>typeof x=='string'?[[null,x]]:Array.isArray(x[2])?x[2].map((l,i)=>[TALK.traits[i],l]):[[x[0]=='B'?'B':s.lead,x[2]]])]){
+   assert.ok(!/역병|아이온|마녀|시계|왕자|문지기|눈을|눈이|눈빛/.test(l),l);if(t!='stolid')assert.ok(!/요([.!?…]|$)/.test(l),l);if(t=='B')assert.ok(/(다|라|군|구나|는가|그대는|적어서|없으니)\.$/.test(l),l);
+   assert.ok(!/\{n/.test(l),l);if(s.lead)assert.ok(!/[셋넷]|[세네] (사람|명)/.test(l),l)}
+ },
+ '문 앞의 노인: 넷이든 둘이든 이어지고, 혼자면 혼자일 때의 장면이 나온다. 묘비에 새길 이름은 넘기지 않는다'(){
+  const names=['오스릭','엘라','렌','아그네스'],party=(...tr)=>tr.map((t,i)=>S.hero(['knight','spear','archer','priest'][i],names[i],t)),old={name:'문 앞의 노인'},seen=new Set;
+  for(let n=0;n<6000;n++){const c=1+n%4,H=party(...Array(c).fill().map(()=>S.pick(TALK.traits))),r=TALK.gate(H,n%12,old),s=TALK.gateScenes[r.i],L=r.lines;seen.add(r.i);
+   if(c==1)assert.equal(s.lead,null);else assert.ok(H.some(h=>h.trait==s.lead));assert.equal(r.known,undefined);
+   assert.equal(L.length,s.lines.length+2-(c==2?s.lines.filter(x=>x[0]===2).length:0));
+   for(const l of L){assert.ok(l.s&&!/[{}]|undefined/.test(l.s),l.s);if(l.p){assert.ok((l.p==old||H.includes(l.p))&&l.p!=l.q);assert.equal(/^\(.*\)$/.test(l.s),!l.q,l.s)}}}
+  assert.equal(seen.size,12);
  },
 };
 (async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){S.setPolicy?.({m:'def',p:''});try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
