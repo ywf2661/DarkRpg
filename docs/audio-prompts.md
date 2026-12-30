@@ -38,11 +38,11 @@ repetitive structure, short loop, drone, vocals, choir, synth, electronic elemen
 1. 돌아갈 자리를 정해 `tools/build_bgm.py`의 표에 적고 `python -I tools/build_bgm.py <이름> <받은 WAV>`를 돌린다. 크기를 맞추고, 끝의 여운을 처음에 겹쳐 MP3로 만든다. 받은 원본은 커서 저장소에 넣지 않는다.
 2. 도구가 알려 준 값을 `prototype/autobattle.html`의 `LOOP`에 적고, `music()`이 그 곡을 고르게 한다.
 
-지금 게임이 쓰는 파일은 넷이다: `title`(첫 화면, 새 곡), `dungeon1`(전투가 아닌 나머지 화면), `battle1`(보스가 아닌 모든 전투), `finalboss`(모든 보스). 결과 화면에서는 전멸하거나 원정이 끝나면 음악이 멈춘다. 새 곡을 넣을 때 `music()`이 화면과 스테이지, 정예, 대화를 보고 곡을 고르게 바꾼다.
+지금 게임이 쓰는 파일은 일곱이다. 새 곡: `title`(첫 화면), `map`(지도, 전투 준비, 대화, 보물, 충원), `camp`(모닥불이 보이는 동안), `battle1`과 `boss1`(1스테이지). 예전 곡: `battle`(2~4스테이지의 보스가 아닌 전투), `finalboss`(2~4스테이지 보스). 예전 지도 곡 `dungeon1`은 이제 쓰지 않는다. 결과 화면에서는 전멸하거나 원정이 끝나면 음악이 멈춘다. 2~4스테이지의 곡을 넣을 때는 `fightBgm()`을, 정예와 대화의 곡을 넣을 때는 `music()`을 고친다. 다음 곡을 푸는 동안에는 앞 곡이 이어서 나온다.
 
 ### 첫 번째로 만들 곡
 
-지금 있는 세 곡을 바꾸고, 첫 화면과 야영지를 따로 떼어 낸다.
+다섯 곡을 모두 넣었다(2026-12-31).
 
 #### `title` 첫 화면 · 2분 · 넣음 (2026-12-30)
 
@@ -52,7 +52,7 @@ repetitive structure, short loop, drone, vocals, choir, synth, electronic elemen
 Instrumental only. Dark medieval fantasy title theme for a video game, 72 BPM, in D minor, for lute, viola, wooden flute, cellos and deep frame drums. Start with a solo lute playing a long, winding, mournful melody. After eight bars, a viola takes over with a new answering phrase while the cellos move through changing chords. Then deep drums enter and the full ensemble swells into a second, higher, prouder theme led by viola and flute. Near the end the drums drop away, and lute and flute return to the first melody with a fresh variation. The melody keeps developing and the harmony keeps moving. Mournful, proud, ominous, like a moonlit graveyard before a sealed stone gate. No vocals, no synths.
 ```
 
-#### `map` 출전 준비 · 지도 · 2분
+#### `map` 출전 준비 · 지도 · 2분 · 넣음 (2026-12-31)
 
 가장 오래 듣는 곡. 튀지 않게 비워 둔다
 
@@ -60,7 +60,7 @@ Instrumental only. Dark medieval fantasy title theme for a video game, 72 BPM, i
 Instrumental only. Quiet dark medieval fantasy exploration music for a video game, 66 BPM, in D minor, for lute, wooden flute, viola and soft cellos. Start with a fingerpicked lute playing a gentle, wandering melody. After eight bars, a wooden flute joins with a new phrase while soft cellos move through changing chords. Then the viola takes a warmer second theme and the lute falls back to a flowing accompaniment. Near the end the viola drops away, and lute and flute return to the first melody with a fresh variation. The melody keeps developing and the harmony keeps moving. Calm, sparse, weary, watchful, like travellers studying a map by candlelight. No vocals, no drums, no synths.
 ```
 
-#### `camp` 야영지 · 2분
+#### `camp` 야영지 · 2분 · 넣음 (2026-12-31)
 
 유일하게 숨 돌리는 곳
 
@@ -68,7 +68,7 @@ Instrumental only. Quiet dark medieval fantasy exploration music for a video gam
 Instrumental only. Warm medieval campfire music for a video game, 70 BPM, in F major with minor turns, for lute, wooden recorder, viola and cello. Start with a solo lute playing a simple, tender, lullaby-like melody. After eight bars, a low recorder takes over with a new answering phrase while the lute moves through changing chords. Then viola and cello join softly for a second theme that is fuller and a little hopeful. Near the end the strings fade back, and lute and recorder share the first melody with a fresh variation. The melody keeps developing and the harmony keeps moving. Small, human, tired but alive, like survivors resting by a fire. No vocals, no drums, no synths.
 ```
 
-#### `battle1` 1스테이지 전투 · 회랑으로 가는 길 · 2분
+#### `battle1` 1스테이지 전투 · 회랑으로 가는 길 · 2분 · 넣음 (2026-12-31)
 
 묘지에서 일어난 해골들
 
@@ -76,7 +76,7 @@ Instrumental only. Warm medieval campfire music for a video game, 70 BPM, in F m
 Instrumental only. Grim medieval battle music for a video game, 112 BPM, in D minor, for fiddle, viola, cellos, shawm and frame drums. Start at once with fast dry frame drums and driving cellos, then a fiddle enters with a wild, macabre folk dance melody. After eight bars, the viola answers with a new phrase over changing chords. Then heavier drums lead into a second, higher, more desperate theme with fiddle and shawm in harmony. In the middle the cellos take the melody low for a few bars while the drums keep running, and the fiddle storms back with a fresh variation. The energy stays high throughout, the melody keeps developing and the harmony keeps moving. Tense, cold, desperate, like skeletons rising in a moonlit graveyard. No vocals, no synths.
 ```
 
-#### `boss1` 1스테이지 보스 · 망자의 군주 · 2분
+#### `boss1` 1스테이지 보스 · 망자의 군주 · 2분 · 넣음 (2026-12-31)
 
 정중한 장례가 전투로 바뀐다. `lord`와 같은 오르간
 
