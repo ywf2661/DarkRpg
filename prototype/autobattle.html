@@ -60,14 +60,14 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #talk.say{background:rgba(7,7,12,.5)}#talk.think{background:rgba(7,7,12,.7)}
 #talk .hit{position:absolute;inset:0;width:100%;height:100%;padding:0;background:none;border-radius:0;outline:0}
 #talk .pt,#talk .box{pointer-events:none}
-#talk .pt{display:none;position:absolute;left:3cqw;bottom:22cqh;height:76cqh;aspect-ratio:300/328;background:url(sprites/faces.webp) calc(var(--c)*25%) calc(var(--r)*50%)/500% 300%;filter:brightness(.35)}#talk .pt.r{left:auto;right:3cqw;scale:-1 1}#talk .pt.on{filter:none}#talk .pt.old{background:url(sprites/face_gatekeeper.webp) 0 0/100% 100%}
+#talk .pt{display:none;position:absolute;left:3cqw;bottom:22cqh;height:76cqh;aspect-ratio:300/328;filter:brightness(.35)}#talk .pt img{display:block;width:100%;height:100%}#talk .pt.r{left:auto;right:3cqw;scale:-1 1}#talk .pt.on{filter:none}
 #talk.say .pt{display:block}#talk.think .pt:not(.on){display:none}
 #talk .box{position:absolute;inset:auto 3cqw 4cqh;height:31cqh;box-sizing:border-box;padding:3cqh 3cqw;background:rgba(13,12,20,.93);border:2px solid #57506b;border-radius:4px;color:#ece3cf;font-size:clamp(14px,4.4cqh,40px);line-height:1.5;word-break:keep-all}
 #talk p{margin:0;white-space:pre-line}#talk p i{visibility:hidden;font-style:normal}#talk .nm{color:#aaa3ba;font-size:.8em}#talk .nm b{margin-right:.5em;color:#e6b450;font-size:1.3em}
 #talk.right .box{text-align:right}#talk:not(.say) .box{height:22cqh;display:grid;place-items:center;text-align:center;color:#d5cfe0}#talk:not(.say) .nm{display:none}#talk.think p{color:#b9c4e0}
 #talk .box::after{content:'';position:absolute;right:1.6cqw;bottom:2cqh;border:solid transparent;border-width:.4em .35em 0;border-top-color:#e6b450;animation:more 1s steps(2) infinite}@keyframes more{50%{opacity:.15}}
 #talk .skip{position:absolute;right:max(2cqw,env(safe-area-inset-right));top:3cqh;min-height:44px;padding:0 16px;background:rgba(13,12,20,.75)}
-#talk.out{background:#000;transition:background .5s .9s}#talk.out>:not(.hit){display:none}
+#talk.out{background:#000;transition:background .5s var(--dark,.9s)}#talk.out>:not(.hit){display:none}
 /* 야영지: 무대 오른쪽(적 자리가 빈 곳)에 뜨는 선택지 */
 #campUi{position:absolute;right:3%;top:16%;width:34%;display:none;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:rgba(13,12,17,.88);font-size:13px}
 #result{position:absolute;inset:0 0 46px;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#result.open{display:flex}
@@ -156,9 +156,9 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #prep .opt{min-height:.38rem;border-radius:.1rem;border:.02rem solid #0d0c11;background:#0d0c11;display:flex;align-items:center;gap:.08rem;padding:.04rem .1rem;font-weight:700}#prep .opt.on{border-color:#e6b450}
 .opt small{display:block;font-size:.11rem;font-weight:400;color:#7fcf6a}
 /* 첫 화면 */
-#title{position:fixed;inset:0;display:none;box-sizing:border-box;padding:14px var(--px) var(--py);flex-direction:column;justify-content:center;align-items:flex-start;gap:.08rem;color:#ece3cf;background:linear-gradient(90deg,rgba(8,8,14,.9),rgba(8,8,14,.45) 40%),#0b0c16 url(bg/entrance.webp) 55% 80%/cover;image-rendering:pixelated;overflow:hidden}#title.open{display:flex}#title>:not(i,u){z-index:1}
+#title{position:fixed;inset:0;display:none;box-sizing:border-box;padding:14px var(--px) var(--py);flex-direction:column;justify-content:center;align-items:flex-start;gap:.08rem;color:#ece3cf;background:linear-gradient(90deg,rgba(8,8,14,.9),rgba(8,8,14,.45) 40%),#0b0c16 url(bg/entrance.webp) 55% 80%/cover;image-rendering:pixelated;overflow:hidden}#title.open{display:flex}#title>:not(img,u){z-index:1}
 /* 마지막에 함께한 넷: 상반신을 겹친다. 앞뒤 사이에 어둠(u)을 깔아 뒤의 둘은 아래가 묻힌다. --x: 오른쪽 끝에서 한가운데까지, --f: -1이면 왼쪽을 본다 */
-#title i{position:absolute;right:calc(var(--x) - var(--h)/2);bottom:var(--y);height:var(--h);width:var(--h);transform:scaleX(var(--f,1));background:0 0/100%}#title i.far{filter:brightness(.72)}#title u{position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(8,8,14,.96) 84%)}
+#title>img{pointer-events:none;position:absolute;right:calc(var(--x) - var(--h)/2);bottom:var(--y);height:var(--h);width:var(--h);transform:scaleX(var(--f,1))}#title>img.far{filter:brightness(.72)}#title u{position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(8,8,14,.96) 84%)}
 #title h1{margin:0 0 .16rem .04rem;font:400 .58rem/1 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:.02rem;color:#e6b450;text-shadow:0 .03rem 0 #000}
 #title button{display:flex;align-items:center;justify-content:space-between;gap:.1rem;width:2.4rem;min-height:0;height:.46rem;padding:0 .16rem;border:.01rem solid #34303d;border-radius:.12rem;background:rgba(13,12,17,.82);color:inherit;font-size:.17rem;font-weight:900}
 #title button.hot{background:#e6b450;border-color:#e6b450;color:#1a1408}#title button:disabled{opacity:.45;cursor:default}#title button:focus-visible{outline:2px solid #ece3cf;outline-offset:2px}#title small{display:flex;align-items:center;gap:.04rem;font-size:.12rem;font-weight:700}
@@ -180,7 +180,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 <div id=prep></div>
 <div id=test class=drawer></div>
 <div id=rotate><div>📱 ↻<br>휴대폰을 가로로 돌려 주십시오</div></div>
-<script src="talk.js?4"></script>
+<script src="talk.js?5"></script>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 let S=1;function fit(){S=Math.max(1,Math.min(3,Math.round((devicePixelRatio||1)*cv.getBoundingClientRect().width/960)));cv.width=960*S;cv.height=440*S;g.imageSmoothingEnabled=false}
@@ -407,7 +407,7 @@ const ITEMS={potion:{n:'회복약',heal:15},bandage:{n:'붕대',heal:6}};
 const rollGear=st=>{const all=Object.keys(GEAR).filter(k=>st?GEAR[k].set?.includes(st):!GEAR[k].set),c=all.filter(k=>!bag.includes(k)&&!H.some(h=>h.gear==k));return pick(c.length?c:all)};
 const NODE={combat:{i:'⚔️',t:'전투',w:50},elite:{i:'💀',t:'정예',w:12},rest:{i:'🔥',t:'야영',w:16},treasure:{i:'🎁',t:'보물',w:16},recruit:{i:'🤝',t:'충원',w:8},boss:{i:'👑',t:'보스',w:0}};
 
-// ── 정예의 특성(docs/design/2026-12-30-elite-traits.md): 정예 전투의 적 하나가 가진다. 지도를 만들 때 정해져 칸에 보인다 ──
+// ── 정예의 특성(docs/design/2026-12-30-elite-traits.md): 정예 전투의 적 하나가 가진다. 지도를 만들 때 정해지지만, 지도에는 보이지 않는다 ──
 // g: 묶음(0 버티는, 1 때리는, 2 방해하는). 한 묶음에서 하나까지만 붙는다. c: 기운의 색, no: 나오지 않는 스테이지(불사는 봉오리와 겹친다)
 const ELITE={
  iron:{g:0,n:'철갑',c:'#a9c4de',d:'세 라운드 동안 받는 피해 -70%'},
@@ -448,6 +448,7 @@ const itemName=k=>(GEAR[k]||ITEMS[k]).n,itemAt=k=>[...Object.keys(GEAR),...Objec
 const itemIco=(k,s)=>`<i class=it style="width:${s};height:${s};background-position:${itemAt(k)%6*20}% ${(itemAt(k)/6|0)*50}%"></i>`;
 // 그림은 만들 때 주소만 적어 두고, 실제로 받는 순서는 맨 아래 loadArt가 정한다(지금 화면에 필요한 것부터)
 const art=src=>Object.assign(new Image(),{want:src});
+const get=(a,now)=>Promise.all(a.filter(i=>!i.src).map(i=>{i.fetchPriority=now?'high':'low';i.src=i.want;return i.decode().catch(()=>{})})); // 아직 안 받은 그림을 받는다. now: 지금 보여야 하는 그림
 // 스테이지별 배경 겹: [파일, 원근 계수(1=땅과 같이 움직임, 0=고정)]
 const BG=Object.fromEntries(Object.entries({1:[['bg_sky',.05],['bg_far',.25],['bg_near',.6],['bg_ground',1]],2:[['gate_far',.25],['gate_ground',1]],3:[['garden_far',.25],['garden_near',.6],['garden_ground',1]],4:[['ward_far',.25],['ward_near',.6],['ward_ground',1]],door:[['entrance',1]]}).map(([k,a])=>[k,a.map(([f,p])=>({i:art(`bg/${f}.webp`),p}))]));
 const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){IMG[d.spr]??=art(`sprites/${d.spr}.png`)} IMG.garden_bud=art('sprites/garden_bud.png');IMG.tombstone=art('sprites/tombstone.png');
@@ -455,7 +456,9 @@ const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 // 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
 const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8,digger:9,warden:9,doll_jack:8,paladin:10},downY=u=>DOWN_Y[u.spr]??5;
 // 공중에 떠 있는 몬스터: 바닥에서 뜬 높이. 위아래로 천천히 흔들리고 쓰러지면 바닥에 떨어진다
-const DOOR_X=702; // 2스테이지 입장 대화의 배경(entrance)에서 회랑의 문이 있는 곳
+// 2스테이지 입장 대화의 배경(entrance)에서 회랑의 문. DOOR_X: 문 한가운데, DOOR_IN: 문턱을 넘어 어둠에 묻히기까지 걷는 길이, DOOR_V: 걷는 빠르기
+// DOOR: 배경 그림 안의 자리 [x,y,폭,높이]. 앞(문짝 자리만 뚫린 그림), 문짝 자리. 그림은 tools/slice_door.py가 만든다
+const DOOR_X=698,DOOR_IN=130,DOOR_V=4.6,DOOR={front:[1200,420,300,270],leaf:[1263,434,167,210]};
 const HOVER={watcher:20,feather_rain:26,frozen_cry:14},TALL={digger:128},BIG=1.14,high=u=>(TALL[u.spr]||IMG[u.spr].height)*(u.tr?BIG:1), // high: 서 있을 때 키. 굴착꾼은 치켜든 자세 때문에 그림이 더 높다
 lift=u=>inCell(u)?318-(cells.find(c=>c.u===u).y??318):HOVER[u.spr]&&!u.dead?HOVER[u.spr]+Math.sin(T()/700)*6:0,topY=u=>318-high(u)-lift(u);
 let clkOff=0,fz0=0,fz1=0;
@@ -611,18 +614,20 @@ function newRun(choose){ // choose: 고를 직업이 기본 넷뿐이어도 고�
 // ── 대화(talk.js). 입장 대화: 1스테이지에 들어갈 때, 지도가 열리기 전에. 지도로 먼저 넘겨 저장해 두고 그 위에 띄우므로, 도중에 새로고침하면 지도에서 이어진다
 // 보스 앞 대화: 1스테이지 보스전의 전투 준비 위에 띄운다. 도중에 새로고침하면 대화부터 다시 한다(docs/design/2026-12-29-boss-talk.md)
 // 문 앞의 노인: 2스테이지에 들어갈 때, 야영지보다 먼저. 야영지로 넘겨 저장해 두고 띄우므로, 도중에 새로고침하면 야영지에서 이어진다(docs/design/2026-12-30-gate-talk.md) ──
-const talkEl=$('talk'),FACEIMG=art('sprites/faces.webp'),OLD={name:'문 앞의 노인',old:true},OLDIMG=art('sprites/face_gatekeeper.webp'),TALK_X=242,[tkHit,tkL,tkR,tkBox,tkSkip]=talkEl.children; // TALK_X: 대화 중 카메라가 보는 곳(넷의 한가운데)
-let talk=null,tkTick=0; // talk: {L:줄들, k:지금 줄, npc:마주 선 사람(망자의 군주나 OLD), then:대화가 끝나면 할 일, out:걸어 나가는 중}
+const talkEl=$('talk'),OLD={name:'문 앞의 노인',spr:'gatekeeper'},FACE=Object.fromEntries([...TALK.faces,'gatekeeper'].map(f=>[f,Object.assign(art(`sprites/face_${f}.webp`),{decoding:'sync',alt:''})])),DOORIMG=art('bg/entrance_door.webp'),TALK_X=242,[tkHit,tkL,tkR,tkBox,tkSkip]=talkEl.children; // TALK_X: 대화 중 카메라가 보는 곳(넷의 한가운데)
+let talk=null,tkTick=0; // talk: {L:줄들, k:지금 줄, npc:마주 선 사람(망자의 군주나 OLD), then:대화가 끝나면 할 일, out:걸어 나가는 중, open:회랑의 문이 열리기 시작한 때}
 function talkStart(npc,then){
  const lord=npc?.lord,key=npc?lord?'talkB':'talkG':'talk',r=TALK[npc?lord?'boss':'gate':'start'](H,meta[key],npc);meta[key]=r.i;if(lord)called=r.known;localStorage.setItem(META,JSON.stringify(meta));drawer(testEl,false);drawer(logEl,false);
  let l,rt,right; // 이미 화면에 있던 사람은 제자리에 두고, 새로 나온 사람이 맞은편에 선다. 군주와 노인은 늘 오른쪽
  for(const x of r.lines)if(x.p){const{p,q}=x;if(npc&&(p==npc||q==npc)){rt=npc;l=p==npc?q:p}else if(!q){if(p!=l&&p!=rt)right?l=p:rt=p}else if(p==l||q==rt){l=p;rt=q}else if(p==rt||q==l){rt=p;l=q}else{l=p;rt=q}x.right=right=p==rt}
+ get(r.lines.flatMap(x=>x.p?[FACE[x.p.spr]]:[]),true); // 첫 지문을 읽는 동안 이 장면에 나오는 얼굴부터 받는다
  talk={L:r.lines,k:0,npc,then};if(lord)save();else cam.x=npc?480:TALK_X;talkEl.classList.add('open');talkShow();tkHit.focus();
 }
 function talkShow(){
  const{p,q,s,right}=talk.L[talk.k],txt=tkBox.lastChild;talkEl.className='open'+(p?' say':'')+(p&&!q?' think':'')+(right?' right':'');
+ if(talk.npc==OLD&&!p&&(talk.k==talk.L.length-1||/^문은.*열/.test(s)))talk.open??=T()-(/이미/.test(s)?1e4:0); // 문이 열렸다는 지문이나 마지막 지문에서 회랑의 문이 열린다
  if(p)tkBox.firstChild.innerHTML=p==talk.npc?`<b style="margin:0">${p.name}</b>`:`<b>${p.name}</b>${who(p)}`;
- for(const[u,e]of[[p,right?tkR:tkL],[q,right?tkL:tkR]]){e.classList.toggle('on',!!u&&u==p);if(u){e.classList.toggle('old',u==OLD);const i=TALK.faces.indexOf(u.spr);e.style.cssText=`--c:${i%5};--r:${i/5|0}`}}
+ for(const[u,e]of[[p,right?tkR:tkL],[q,right?tkL:tkR]]){e.classList.toggle('on',!!u&&u==p);if(u)e.replaceChildren(FACE[u.spr])}
  let n=0;const put=()=>{txt.innerHTML=s.slice(0,n)+`<i>${s.slice(n)}</i>`;if(n++>=s.length){clearInterval(tkTick);tkTick=0}};clearInterval(tkTick);tkTick=setInterval(put,32);put(); // 한 글자씩. 아직 안 나온 글자도 자리는 차지한다
 }
 function talkEnd(){const{npc,then,out}=talk;clearInterval(tkTick);clearTimeout(out);tkTick=0;talk=null;talkEl.className='';if(npc?.lord){banner={t:'빈 묘비들이 이름을 기다리고 있었다',born:T()};return save()}cam.x=480;H.forEach(h=>h.x=-100);then?.()}
@@ -631,7 +636,8 @@ tkHit.onclick=()=>{
  if(tkTick){clearInterval(tkTick);tkTick=0;tkBox.lastChild.textContent=talk.L[talk.k].s}
  else if(++talk.k<talk.L.length)talkShow();
  else if(talk.npc?.lord)talkEnd();
- else{talkEl.className='open out';talk.out=setTimeout(talkEnd,1500)}}; // 오른쪽으로 걸어 나가고 지도가 열린다. 노인 앞에서는 문 안으로 들어가고 야영지가 열린다
+ else{const ms=talk.npc?(DOOR_X+DOOR_IN-tx(H[H.length-1]))/DOOR_V*16.7:1400; // 오른쪽으로 걸어 나가고 지도가 열린다. 노인 앞에서는 맨 뒷사람까지 문 안으로 들어가고 야영지가 열린다
+  talkEl.style.setProperty('--dark',ms-500+'ms');talkEl.className='open out';talk.out=setTimeout(talkEnd,ms+100)}};
 tkSkip.onclick=talkEnd;
 // ── 1~3스테이지 클리어 뒤: 더 들어갈지 고른다. 새로고침해도 이 창으로 돌아옴(phase 'gate'). 키는 방금 깬 스테이지 ──
 const NEXT={
@@ -817,15 +823,16 @@ for(const k of['touchend','click','keydown'])addEventListener(k,wake,true);
 document.addEventListener('visibilitychange',()=>document.hidden?hush():muted||AC?.resume().catch(()=>{})); // 돌아오면 우선 이어서 켜 보고, 안 되면 다음에 손을 뗄 때 wake가 새로 만든다
 // 파일은 장치와 따로 푼다. 장치가 끊겨도 풀어 둔 소리는 그대로 쓴다
 let decoder;const decode=b=>new Promise((ok,no)=>(decoder??=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(2,1,44100)).decodeAudioData(b,ok,no));
-const getSound=f=>fetch(`audio/${f}`).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status));
+let firstPics;const picsIn=new Promise(ok=>{firstPics=ok;setTimeout(ok,8000)}); // 첫 화면과 첫 대화의 그림이 다 온 때. 소리(9MB)는 그 뒤에 받는다
+const getSound=f=>picsIn.then(()=>fetch(`audio/${f}`,{priority:'low'})).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status));
 // 소리 파일. k/로 시작하는 것은 Kenney 소리(CC0)를 겹쳐 만든 것(tools/build_sfx.py), 나머지는 dungeon-crawler 저장소에서 가져옴
 // 로딩 전이거나 파일이 없으면 아래 합성음이 대신 남. 값: '파일@시작초'(앞쪽 무음 건너뜀), '|'로 여럿이면 그때그때 아무거나
 const WAV={heal:'magicheal@.27',curse:'cursebrand',win:'coin',lose:'gameover'},BUF={};
 for(const[k,n]of Object.entries({swing:2,hit:3,crit:2,bash:2,pierce:2,bow:1,dodge:3,block:1,death:2,dying:1,spore:1,ice:1,taunt:1,chain:1,needle:1,web:1,bloom:1,trample:1,shears:1,windup:1,slam:1,jail:1,unlock:1,oath:1,coin:1,heads:1,tails:1,chest:1,bag:1,learn:1,page:2,click:1,talk:2,step:1}))WAV[k]=Array.from({length:n},(_,i)=>`k/${k}${i+1}`).join('|');
-const wavs=[...new Set(Object.values(WAV).join('|').split('|').map(x=>x.split('@')[0]))];let wavAt=-1e9;
+const wavs=[...new Set(Object.values(WAV).join('|').split('|').map(x=>x.split('@')[0]))];let wavAt=-1e9;const wavBusy=new Set;
 function loadWav(){if(performance.now()-wavAt<5000)return;wavAt=performance.now(); // 받다가 실패한 것은 다음에 누를 때 다시 받는다
- for(const f of wavs)if(!BUF[f])getSound(`sfx/${f}.wav`).then(decode).then(b=>BUF[f]=b).catch(()=>{});
- for(const k of['dungeon1','battle1','finalboss'])bgmFile(k).catch(()=>{})} // 화면이 바뀔 때 음악이 비지 않게 미리 받는다
+ for(const f of wavs)if(!BUF[f]&&!wavBusy.has(f)){wavBusy.add(f);getSound(`sfx/${f}.wav`).then(decode).then(b=>BUF[f]=b).catch(()=>{}).finally(()=>wavBusy.delete(f))}
+ (view=='title'?bgmFile('title').catch(()=>{}):Promise.resolve()).then(()=>{for(const k of['dungeon1','battle1','finalboss'])bgmFile(k).catch(()=>{})})} // 화면이 바뀔 때 음악이 비지 않게 미리 받는다. 첫 화면에서는 지금 틀 곡부터
 function playBuf(k,vol=.6){const a=speaker();if(!a||!WAV[k])return false;const[f,off]=pick(WAV[k].split('|')).split('@');if(!BUF[f])return false;
  const s=a.createBufferSource(),v=a.createGain();v.gain.value=vol;s.buffer=BUF[f];s.connect(v).connect(a.destination);s.start(0,+off||0);return true}
 // BGM. 받은 파일은 압축된 채로 두고, 지금 트는 곡만 푼다(풀면 1분에 20MB쯤)
@@ -1260,7 +1267,7 @@ const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name,TRAITS[o.trait]?o.t
 function save(){
  if(phase=='end'||phase=='pick'){localStorage.removeItem(SAVE);return}
  if(phase=='battle')return;
- const four=H.map(h=>h.key);if(four.length==4&&four.join()!=meta.last?.join()){meta.last=four;keepMeta()} // 첫 화면에 나올 넷. 누가 죽어도 넷이 다 있던 마지막 모습으로 남는다
+ const four=H.map(h=>h.key);if(four.length==4&&four.join()!=meta.last?.join()){meta.last=four;keepMeta();get(four.map(k=>TITLEIMG[k]))} // 첫 화면에 나올 넷. 누가 죽어도 넷이 다 있던 마지막 모습으로 남는다
  localStorage.setItem(SAVE,JSON.stringify({phase,stage,oath,msg:info.textContent,nodeType,inv,bag,restPick,runWins,policy,v:3,loot:loot&&!loot.took?{g:loot.g,i:loot.i}:null,boon,
   H:H.map(packU),E:E.map(packU),offers:offers.map(packU),sel:H.indexOf(sel),called:H.indexOf(called),greet:!!talk?.npc?.lord,
   map:{rows:map.rows,cur:map.cur&&map.cur.id,visited:map.visited}}));
@@ -1443,8 +1450,8 @@ function sheetView(u){
 }
 // ── 첫 화면(view 'title'): 게임을 켜면 먼저 뜬다. 원정 도중에 열어도 뒤의 원정은 그대로 있다(docs/design/2026-12-30-title.md) ──
 const NAME='DarkRpg',CREDIT=[['만든 사람','ywf2661'],['이야기','「어둠의 회랑」의 앞이야기'],['음악','Made with ElevenMusic · 「어둠의 회랑」에서 가져옴'],['효과음','Kenney (kenney.nl, CC0) · 「어둠의 회랑」'],['글꼴','Black Han Sans · Noto Sans KR · 나눔명조 (SIL Open Font License)']];
-const titleEl=$('title'),TITLE_AT=['--x:2.5rem;--y:-.7rem;--h:3.6rem','--x:4.35rem;--y:-.75rem;--h:3.5rem;--f:-1','--x:1.6rem;--y:.4rem;--h:3.4rem','--x:3.5rem;--y:.5rem;--h:3.4rem;--f:-1']; // 1~4번 자리의 사람이 설 곳
-const titleParty=()=>[3,2,1,0].map(n=>`<i ${n>1?'class=far ':''}style="${TITLE_AT[n]};background-image:url(sprites/title/${HEROES[(meta.last||START)[n]].spr}.webp)"></i>${n==2?'<u></u>':''}`).join(''); // 뒤에서부터 그린다
+const titleEl=$('title'),TITLEIMG=Object.fromEntries(ALL.map(k=>[k,art(`sprites/title/${HEROES[k].spr}.webp`)])),TITLE_AT=['--x:2.5rem;--y:-.7rem;--h:3.6rem','--x:4.35rem;--y:-.75rem;--h:3.5rem;--f:-1','--x:1.6rem;--y:.4rem;--h:3.4rem','--x:3.5rem;--y:.5rem;--h:3.4rem;--f:-1']; // 1~4번 자리의 사람이 설 곳
+const titleParty=()=>[3,2,1,0].map(n=>`<img alt="" decoding=sync ${n>1?'class=far ':''}style="${TITLE_AT[n]}" src="${TITLEIMG[(meta.last||START)[n]].want}">${n==2?'<u></u>':''}`).join(''); // 뒤에서부터 그린다
 function drawTitle(){
  const d=saved(),n=d?.map.rows.flat().find(n=>n.id==d.map.cur),at=d&&`${d.stage||1}스테이지${n?n.type=='boss'?' 보스':` ${n.r+1}구역`:''}`;
  titleEl.innerHTML=`${titleParty()}<h1>${NAME}</h1><button data-n=start class="${d?'':'hot'}">시작하기</button><button data-n=cont class="${d?'hot':''}" ${d?'':'disabled'}>이어하기${d?`<small>${at}</small>`:''}</button>
@@ -1691,9 +1698,18 @@ function drawMap(now){
    for(let t=0;t<=1.05;t+=.05){const r=sz*.62+Math.sin(t*19+hash(n.id))*1.5,an=t*Math.PI*2-1;t?g.lineTo(n.x+Math.cos(an)*r,n.y+Math.sin(an)*r):g.moveTo(n.x+Math.cos(an)*r,n.y+Math.sin(an)*r)}g.stroke()}
   g.globalAlpha=a||v||boss||n===map.cur?1:.7;mapIcon(n.type,n.x,n.y,sz);
   if(v&&n!==map.cur){g.strokeStyle=RED_INK;g.lineWidth=2.5;g.beginPath();g.moveTo(n.x-9,n.y+sz*.3-9);g.lineTo(n.x+9,n.y+sz*.3+9);g.moveTo(n.x+9,n.y+sz*.3-9);g.lineTo(n.x-9,n.y+sz*.3+9);g.stroke()} // 지나온 칸: 붉은 X
-  g.font='bold 11px "Malgun Gothic"';g.fillStyle=INK;g.fillText(NODE[n.type].t,n.x,n.y+sz/2+14);g.globalAlpha=1;if(n.tr)trTags(n.tr,n.x,n.y+sz/2+30,10);
+  g.font='bold 11px "Malgun Gothic"';g.fillStyle=INK;g.fillText(NODE[n.type].t,n.x,n.y+sz/2+14);g.globalAlpha=1;
  }
  g.imageSmoothingEnabled=false;
+}
+// 열리는 회랑의 문. 안쪽 → 문짝(왼쪽 돌쩌귀로 젖혀진다) → 문 안에 든 사람 → 앞(기둥, 쇠창살, 문턱, 노인) 순서로 겹친다
+function drawDoor(now,front){
+ const im=BG.door[0].i;if(!imgOk(DOORIMG)||!imgOk(im)||!talk?.open)return;
+ const s=440/im.height,put=(sx,[x,y,w,h],k=1)=>g.drawImage(DOORIMG,sx,0,w,h,480+(x-im.width/2)*s,318-.83*440+y*s,w*s*k,h*s),[,,fw]=DOOR.front,[,,lw]=DOOR.leaf;
+ g.save();g.globalAlpha=1;g.imageSmoothingEnabled=true;
+ if(front)put(0,DOOR.front);
+ else{const t=Math.max(0,Math.min(1,(now-talk.open)/900)),k=1-.86*t*t*(3-2*t);put(fw,DOOR.leaf);g.filter=`brightness(${.45+.55*k})`;put(fw+lw,DOOR.leaf,k)}
+ g.restore();
 }
 // 분노 보너스가 붙으면 핏빛 기운이 돌고, 클수록 짙어진다. 보너스가 오르는 순간에는 한 번 확 번진다
 function rageFx(u,x,dt,dim){
@@ -1729,11 +1745,16 @@ function drawBattle(now){
  const night=phase=='camp'&&nodeType=='rest'&&!talk;if(night)drawCamp(now);
  if(phase=='camp'&&loot)drawLoot(now);
  g.textAlign='center';const named=phase=='battle'?tombOf()?.who:null; // 묘비에 이름이 새겨지는 사람
+ if(door)drawDoor(now);let front=door; // front: 문 앞쪽 그림을 아직 안 그렸다. 문 안에 든 사람(앞줄부터)을 다 그린 뒤에 덮는다
  for(const u of talk&&!talk.out&&talk.L[talk.k].p?[]:[...H,...E]){
-  u.x+=talk&&talk.out?9*dt:(tx(u)-u.x)*.15;
+  u.x+=talk&&talk.out?(door?DOOR_V:9)*dt:(tx(u)-u.x)*.15;
+  const deep=door?Math.max(0,Math.min(1,(u.x-DOOR_X)/DOOR_IN)):0;if(front&&!deep){drawDoor(now,true);front=false}
+  if(door){ // 문턱으로 비스듬히 올라서고, 안에서는 계단을 내려가며 어둠에 묻힌다
+   const n=Math.max(0,Math.min(1,(u.x-590)/(DOOR_X-590))),k=1-.14*n-.14*deep;
+   g.save();g.translate(Math.min(u.x,DOOR_X),318-29*n*n*(3-2*n)+30*deep-(talk.out?Math.abs(Math.sin(u.x/12))*2.5:0));g.scale(k,k);g.translate(-u.x,-318)}
   const inF=focus&&focus.includes(u);
   u.fx+=((inF?(tcx-u.x)*.3:0)-u.fx)*.1; // 관여한 유닛은 가운데로 조금 다가섬
-  g.globalAlpha=focus&&!inF?.3:door?Math.max(0,Math.min(1,(DOOR_X-u.x)/60)):1; // 문에 닿은 사람은 안으로 사라진다
+  g.globalAlpha=focus&&!inF?.3:1-deep;
   const dir=u.side=='h'?1:-1,lp=(now-u.lunge)/(300/speed),ox=lp>=0&&lp<1?Math.sin(lp*Math.PI)*45*dir:0;u.kb=(u.kb||0)*Math.pow(.82,dt);const x=u.x+u.fx+ox+u.kb;
   g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(u.x,317,lift(u)?44-lift(u)*.5:30,7,0,0,7);g.fill();
   const showSel=u===sel&&phase!='battle'&&!talk;
@@ -1742,7 +1763,7 @@ function drawBattle(now){
   if(u.wind){const z=1.5+.05*Math.sin(now/120);fxSpr('windup_',u.x,330,z,z)}
   if(u===named){const k=tombOf().k,gr=g.createRadialGradient(x,300,4,x,300,64);gr.addColorStop(0,`rgba(150,90,235,${.35+.2*Math.sin(now/260)+.12*k})`);gr.addColorStop(1,'rgba(150,90,235,0)');g.fillStyle=gr;g.fillRect(x-70,220,140,110)}
   if(u.tomb)drawTomb(u,x,now);else drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':u.wind?'dodge':'idle',now-u.flash<120,now); // 힘 모으는 굴착꾼: 4번 그림이 곡괭이를 치켜든 자세
-  if(talk)continue; // 대화 중에는 이름과 체력을 띄우지 않는다
+  if(door)g.restore();if(talk)continue; // 대화 중에는 이름과 체력을 띄우지 않는다
   const top=topY(u);
   // 상태 표식: 오른쪽 줄은 싸움의 흐름(막음·도발·표식 등), 왼쪽 줄은 몸에 걸린 것(버팀·고양·얼어붙음·역병)
   const bob=Math.sin(now/220)*2,col=(a,dx)=>a.filter(Boolean).forEach((n,i)=>{const y=top+8+i*29;fxSpr(n,x+dx,y+(n=='key'?bob:0));
@@ -1766,6 +1787,7 @@ function drawBattle(now){
   txt(`${u.dying?'빈사':Math.max(0,u.hp)+'/'+u.max} · ${(u.side=='h'?H:E).indexOf(u)+1}번`,368,'#a8a8a8','11px "Malgun Gothic"');if(u.cls)txt(`${u.cls} Lv${u.lv}`,381,'#b5a886','11px "Malgun Gothic"');if(u.tr)trTags(u.tr,u.x,387,12);
   g.globalAlpha=1;
  }
+ if(front)drawDoor(now,true);
  if(night)drawFire(now);
  drawFx(now,dt);
  floats=floats.filter(f=>now-f.born<1600/speed);
@@ -1790,11 +1812,13 @@ if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWo
 const boot=sessionStorage.getItem('boot');sessionStorage.removeItem('boot'); // 테스트가 전투를 끊고 다시 켠 것이면 첫 화면을 건너뛴다
 if(boot=='pick')newRun(true);else if(boot!='go'||!load()){phase=view='title';renderPrep();if(!muted)bgmFile('title').catch(()=>{})} // 첫 화면의 곡은 처음 누를 때 바로 나오게 먼저 받아 둔다
 requestAnimationFrame(draw);
-// 그림 받기: ① 지금 화면 ② 이번 스테이지와 결과 창 ③ 나머지. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다
+// 그림 받기. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다: 첫 화면의 배경과 넷 → 그 넷의 얼굴과 몸 → 무대와 지도 → 나머지 영웅 → 이번 스테이지와 결과 창 → 나머지
+// 순서가 오기 전에 필요해진 얼굴은 talkStart가, 첫 화면에 새로 나올 넷은 save가 먼저 부른다
 (async()=>{
- const heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),st=phase=='title'&&saved()?.stage||stage,now=BG[st].map(l=>l.i);
- for(const group of[phase=='title'?[...maps,FACEIMG,...heroes,...now]:phase=='map'?talk?[FACEIMG,...heroes,...now]:maps:phase=='pick'?[FACEIMG,...heroes]:[...(talk?[FACEIMG]:[]),FXIMG,MKIMG,ITEMIMG,...heroes,...now,...E.map(e=>IMG[e.spr])],[FXIMG,MKIMG,ITEMIMG,...heroes,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[st].map(k=>IMG[FOES[k].spr]),...(st==3?[IMG.garden_bud]:st==1?[IMG.tombstone,FACEIMG,OLDIMG,BG.door[0].i]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i),OLDIMG]])
-  await Promise.all(group.filter(i=>!i.src).map(i=>{i.src=i.want;return i.decode().catch(()=>{})}));
+ const four=H?.length?H.map(h=>h.key):meta.last||START,heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),faces=Object.values(FACE),st=phase=='title'&&saved()?.stage||stage,now=BG[st].map(l=>l.i),fx=[FXIMG,MKIMG,ITEMIMG],title=phase=='title';
+ if(title)await get([BG.door[0].i,...four.map(k=>TITLEIMG[k])],true);
+ await get([...four.map(k=>FACE[HEROES[k].spr]),...four.map(k=>IMG[HEROES[k].spr]),...(title?[]:now)],true);firstPics();
+ for(const group of[title||phase=='map'?[...now,...maps]:[...fx,...E.map(e=>IMG[e.spr])],[...heroes,...faces],[...fx,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[st].map(k=>IMG[FOES[k].spr]),...(st==3?[IMG.garden_bud]:st==1?[IMG.tombstone,BG.door[0].i,DOORIMG]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i),DOORIMG]])await get(group);
 })();
 </script>
 </html>

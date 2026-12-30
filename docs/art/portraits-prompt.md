@@ -1,6 +1,6 @@
 # 대화창 초상화 프롬프트
 
-15칸짜리 그림 **한 장**으로 영웅 열네 명과 사령술사(망자의 군주)의 초상화를 모두 만든다. 쓰임새: `docs/design/2026-12-29-party-talk.md`의 대화창. **그림 받음 (2026-12-29)**: `art/sheets/portraits.png`. `tools/slice_portraits.py`로 잘라 `prototype/sprites/faces.webp`로 게임에 넣었다.
+15칸짜리 그림 **한 장**으로 영웅 열네 명과 사령술사(망자의 군주)의 초상화를 모두 만든다. 쓰임새: `docs/design/2026-12-29-party-talk.md`의 대화창. **그림 받음 (2026-12-29)**: `art/sheets/portraits.png`. `tools/slice_portraits.py`로 한 사람씩 잘라 `prototype/sprites/face_<이름>.webp` 열다섯 장으로 게임에 넣었다.
 
 1. 지피티 새 대화에 `art/sheets/portrait-ref.png` **한 장만** 첨부한다. 지금 쓰는 캐릭터 열다섯 명을 초상화와 똑같은 순서로 늘어놓은 그림이다.
 2. 아래 프롬프트를 붙여 넣는다.
