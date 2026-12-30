@@ -8,6 +8,10 @@ SR, PRE, POST = 44100, .2, .3
 # 이름: (시작 초, 한 바퀴 초, 되돌아간 뒤에도 남길 여운 초)
 T = {
  'title': (1.6, 182 * 60 / 72, 1.8),  # 72 BPM, 182박. 마지막 화음이 한 마디 울린 자리에서 첫 류트로 돌아간다
+ 'map': (.93, 181 * 60 / 65, 2.5),  # 65 BPM, 181박. title과 같은 방식
+ 'camp': (.43, 196 * 60 / 70, 2),  # 70 BPM, 49마디. title과 같은 방식
+ 'battle1': (.5, 292 * 60 / 112, 1.5),  # 112 BPM, 73마디. 마무리 직전의 타격이 첫 타격과 겹친다. 1.77초 뒤에 마지막 가락이 나오므로 여운은 그 앞까지
+ 'boss1': (2.38, 272 * 60 / 100, 2.2),  # 100 BPM, 68마디. 휘몰아치던 곡의 마지막 타격이 장례의 첫 북과 겹친다
 }
 LUFS, PEAK, EVEN, MAX = -14, -1.5, .4, 4  # 크기 목표, 최고점(dB), 작은 곳과 큰 곳의 차이를 좁히는 정도, 그 한도(dB)
 
@@ -47,4 +51,4 @@ with tempfile.TemporaryDirectory() as d:
        '-c:a', 'pcm_f32le', f, data=body[at].astype('<f4').tobytes())
     out = os.path.join(ROOT, 'prototype/audio/bgm', name + '.mp3')
     ff('-ss', '1', '-t', f'{PRE + n / SR + POST:.6f}', '-i', f, '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '128k', out)
-print(f"{name}: LOOP에 적을 값 [{PRE},{n / SR:.4f}], {os.path.getsize(out) / 1e6:.1f}MB")
+print(f"{name}: LOOP에 적을 값 [{PRE},{n / SR:.6f}], {os.path.getsize(out) / 1e6:.1f}MB")
