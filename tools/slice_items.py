@@ -1,12 +1,13 @@
 # 아이콘 시트를 게임용 한 장으로. 순서와 뜻은 docs/art/item-prompt.md(아이템 6×3칸), docs/art/boon-icons-prompt.md(강화 4×3칸)
 # 사용: python -I tools/slice_items.py art/sheets/items.png prototype/sprites/items.webp
 #       python -I tools/slice_items.py art/sheets/boons.png prototype/sprites/boons.webp 4
+#       python -I tools/slice_items.py art/sheets/coin.png prototype/sprites/coin.webp 1   (그림 하나짜리)
 # 배경이 투명하지 않고 체크무늬가 그려진 시트면 무늬를 지운다. 아이템은 모두 검은 테두리로 둘러싸여 있어서 안쪽은 다치지 않는다.
 import sys
 from collections import deque
 import numpy as np
 from PIL import Image
-COLS = int(sys.argv[3]) if len(sys.argv) > 3 else 6   # 한 줄의 칸 수
+COLS = int(sys.argv[3]) if len(sys.argv) > 3 else 6; ROWS = 3 if COLS > 1 else 1   # 한 줄의 칸 수, 줄 수
 CELL, FIT = 160, 152                      # 칸 크기, 그 안에서 아이템의 긴 쪽 길이
 im = Image.open(sys.argv[1]).convert('RGBA'); px = np.array(im); h, w = px.shape[:2]
 
@@ -33,8 +34,8 @@ def runs(line, least=12):
     """그림이 있는 구간들. 짧은 부스러기는 버린다"""
     e = np.flatnonzero(np.diff(np.r_[0, line.astype(int), 0]))
     return [(a, b) for a, b in zip(e[::2], e[1::2]) if b - a >= least]
-rows = runs(A.sum(1) > 2); assert len(rows) == 3, rows
-sheet = Image.new('RGBA', (CELL * COLS, CELL * 3))
+rows = runs(A.sum(1) > 2); assert len(rows) == ROWS, rows
+sheet = Image.new('RGBA', (CELL * COLS, CELL * ROWS))
 for r, (y0, y1) in enumerate(rows):
     cols = runs(A[y0:y1].sum(0) > 1); assert len(cols) == COLS, (r, cols)
     for c, (x0, x1) in enumerate(cols):

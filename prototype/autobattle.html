@@ -442,7 +442,7 @@ const newName=()=>pick(NAMES.filter(n=>!(H||[]).some(h=>h.name==n)&&!offers.some
 // DROP: [나올 확률, 양]
 const COIN='수상한 조각',DROP={elite:[.7,8],boss:[.9,15]},coinOf=t=>DROP[t]&&Math.random()<DROP[t][0]?DROP[t][1]:0;
 // 재화 그림. 그림이 오기 전까지 쓰는 선 그림(docs/art/coin-icon-prompt.md)
-const coinIco=s=>`<svg viewBox="0 0 24 24" role=img aria-label="${COIN}" style="display:inline-block;vertical-align:middle;width:${s};height:${s};fill:#7d4bb0;stroke:#d9b8ff;stroke-width:1.5;stroke-linejoin:round"><path d="M13 1l5 7-3 14-7-2-3-6 3-5zM13 1l-2 10 4 11M8 9l3 2 7-3"/></svg>`;
+const coinIco=s=>`<img src="sprites/coin.webp" alt="${COIN}" style="vertical-align:middle;flex:none;width:${s};height:${s};image-rendering:auto">`;
 // m: 최대 단계, t: 무엇이, v: 그 단계의 효과. 순서는 sprites/boons.webp의 칸 순서와 같다
 const BOON={
  melee:{n:'근접 피해',t:'근접 공격과 반격',m:4,v:l=>`+${5*l}%`},far:{n:'원거리 피해',t:'원거리 공격',m:4,v:l=>`+${5*l}%`},
