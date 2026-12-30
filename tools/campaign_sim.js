@@ -37,7 +37,9 @@ const WORTH={
 const LIKE={knight:0,paladin:0,archer:2,gambler:2,hunter:2,plague:2,priest:3,leech:3,lantern:3,bugler:3},worth=(h,k,i,st)=>k=='rosary'&&!h.skills.some(s=>s.heal)||k=='shard'&&i?0:WORTH[k][st-1][LIKE[h.key]??1];
 // 방침을 잘 고르는 사람: 스테이지마다 [평소, 보스]. 기본 파티로 잰 것 가운데 가장 나은 조합이고, 3·4스테이지는 무엇을 골라도 거의 같다(docs/design/2026-12-29-party-policy.md). 1스테이지 보스는 묘비를 넣은 뒤 다시 쟀다(docs/design/2026-12-29-tombstone.md)
 const PLAN={1:['def:front','atk:low'],2:['def:front','atk:front'],3:['def:','atk:'],4:['def:low','atk:']};
-const policy=(st,boss)=>{const[m,p]=(POL!='auto'?POL.split('/'):smart?PLAN[st]:['def:','def:'])[boss?1:0].split(':');S.setPolicy({m,p})};
+// 정예의 특성을 보고 바꾸는 방침(docs/design/2026-12-30-elite-traits.md의 표): 철갑·불사는 나중에(4스테이지는 약한 적부터), 방해하는 특성은 1·4스테이지에서 먼저
+const traitPlan=(st,tr)=>{const late=tr.some(k=>k=='iron'||k=='undy'),foul=tr.some(k=>S.ELITE[k].g==2);return(st<3?'atk':'def')+':'+(late?st==4?'low':'late':foul&&(st==1||st==4)?'elite':st==4?'low':'front')};
+const policy=(st,boss,tr)=>{const[m,p]=smart&&tr&&POL=='auto'?traitPlan(st,tr).split(':'):(POL!='auto'?POL.split('/'):smart?PLAN[st]:['def:','def:'])[boss?1:0].split(':');S.setPolicy({m,p})};
 const K=4;let W=1,coin=0;const st={},add=(k,v=1,w=W)=>{const s=st[k]??=[0,0,0];s[0]+=v*w;s[1]+=w;s[2]+=w*w}; // [합, 무게 합, 무게 제곱 합]
 const copy=h=>({...h,skills:h.skills.map(s=>({...s})),rules:h.rules.map(r=>({...r})),perks:[...h.perks]});
 async function run(){W=1;
@@ -69,13 +71,13 @@ async function run(){W=1;
    else if(t=='treasure'){found([roll(stage),roll()]);inv[pick(Object.keys(ITEMS))]++}
    else if(t=='recruit')hire(LV0[stage]+Math.floor(n.r/2));
    else{
-    policy(stage,t=='boss');gear();items(t=='boss');H=arrange(H);S.setH(H);S.setE(S.genEnemies(t,n.r));const oa=stage==2&&t=='boss'?S.pickOath():null;S.setOath(oa);
+    policy(stage,t=='boss',n.tr);gear();items(t=='boss');H=arrange(H);S.setH(H);S.setE(S.genEnemies(t,n.r,undefined,n.tr));const oa=stage==2&&t=='boss'?S.pickOath():null;S.setOath(oa);
     const b4=H.length,key=`s${stage}.${t}`,hp0=H.reduce((s,h)=>s+h.hp,0),mx=H.reduce((s,h)=>s+h.max,0);if(t=='boss'){add(key+'.hp0',hp0/mx);add(key+'.lv',H.reduce((s,h)=>s+h.lv,0)/H.length);add(key+'.n',H.length)}
     const note=(win,h,w)=>{add(key,win?1:0,w);if(oa)add('oath.'+oa,win?1:0,w);add(key+'.rounds',S.rounds(),w);add(key+'.dead',b4-h.length,w);if(win)add(key+'.loss',(hp0-h.reduce((s,x)=>s+x.hp,0))/mx,w);else if(h.length)add(key+'.timeout',1,w)};
-    let ok,p=1;if(t!='boss'){ok=await S.fight();H=S.getH();note(ok,H,W);if(t=='combat')add(`s${stage}.row${n.r}`,ok?1:0)}
+    let ok,p=1;if(t!='boss'){ok=await S.fight();H=S.getH();note(ok,H,W);if(n.tr)add(`${key}${n.tr.length}`,ok?1:0);if(t=='combat')add(`s${stage}.row${n.r}`,ok?1:0)}
     else{const H0=H,win=[];for(let i=0;i<K;i++){S.setH(H0.map(copy));S.setE(S.genEnemies(t,n.r));const w=await S.fight();note(w,S.getH(),W/K);if(w)win.push(S.getH())}
      p=win.length/K;ok=p>0;H=ok?pick(win):[];S.setH(H)}
-    if(ok&&S.DROP[t])coin+=W*p*S.DROP[t][0]*S.DROP[t][1];
+    if(ok&&S.DROP[t])coin+=W*p*S.DROP[t][0]*(S.DROP[t][1]+4*((n.tr?.length||1)-1));
     if(t=='boss')add(`s${stage}.clear`,p),W*=p;if(!ok)return void(t!='boss'&&add(`s${stage}.clear`,0)); // 통과율은 무게를 줄이기 전에 센다
     for(const h of H){S.gainXp(h,(t=='elite'?2:1)*(stage==4?3:stage==3?2:1));lvUp(h)}
     if(t=='boss')break;
@@ -85,6 +87,6 @@ async function run(){W=1;
 (async()=>{for(const k in boon)if(!S.BOON[k])throw Error('없는 강화: '+k);S.setBoon(boon);for(let i=0;i<N;i++)await run();
  const v=(k,p)=>st[k]?(p?(100*st[k][0]/st[k][1]).toFixed(0)+'%':(st[k][0]/st[k][1]).toFixed(1)):'-';console.log(`== ${MODE} ${P} 해금${UN} ${N}판, 시작 ${ST0}, 방침 ${POL}${BN&&', 강화 '+BN} | 판당 수상한 조각 ${(coin/N).toFixed(1)}`);
  for(const s of[1,2,3,4])if(st[`s${s}.clear`]){const q=`s${s}.`;console.log(`${s}스테이지 도달 ${(100*st[q+'clear'][1]/N).toFixed(0)}% 클리어(들어온 판 중) ${v(q+'clear',1)} | 입장 레벨 ${v(q+'enterLv')} 인원 ${v(q+'enterN')}`);
-  for(const t of['combat','elite','boss'])if(st[q+t])console.log(`   ${t.padEnd(6)} 승 ${v(q+t,1)} (표본 ${Math.round(st[q+t][1]**2/st[q+t][2])}) 라운드 ${v(q+t+'.rounds')} 판당 사망 ${st[q+t+'.dead']?(st[q+t+'.dead'][0]/st[q+t+'.dead'][1]).toFixed(2):'-'} 체력 소모 ${v(q+t+'.loss',1)}${t=='boss'?` | 보스 앞 체력 ${v(q+t+'.hp0',1)} 레벨 ${v(q+t+'.lv')} 인원 ${v(q+t+'.n')}`:''} ${st[q+t+'.timeout']?'60라운드 초과 '+st[q+t+'.timeout'][1].toFixed(1):''}`);
+  for(const t of['combat','elite','boss'])if(st[q+t])console.log(`   ${t.padEnd(6)} 승 ${v(q+t,1)} (표본 ${Math.round(st[q+t][1]**2/st[q+t][2])}) 라운드 ${v(q+t+'.rounds')} 판당 사망 ${st[q+t+'.dead']?(st[q+t+'.dead'][0]/st[q+t+'.dead'][1]).toFixed(2):'-'} 체력 소모 ${v(q+t+'.loss',1)}${t=='elite'?' | 특성 하나·둘·셋 '+[1,2,3].map(k=>v(q+'elite'+k,1)).join(' '):''}${t=='boss'?` | 보스 앞 체력 ${v(q+t+'.hp0',1)} 레벨 ${v(q+t+'.lv')} 인원 ${v(q+t+'.n')}`:''} ${st[q+t+'.timeout']?'60라운드 초과 '+st[q+t+'.timeout'][1].toFixed(1):''}`);
   console.log('   구역별 일반전 승률 '+[0,1,2,3,4,5,6].map(r=>v(q+'row'+r,1)).join(' '))}})();
 process.on('unhandledRejection',e=>{console.log('FAIL',e.stack||e);process.exit(1)});

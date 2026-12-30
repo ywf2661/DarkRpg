@@ -47,6 +47,8 @@ R = {
  'learn': (.13, [[('bookFlip2', 0, .7, 1), ('impactBell_heavy_000', 200, .7, 2)]]),
  'page': (.07, [[('bookFlip3', 0, 1, .9)], [('bookFlip2', 0, 1, 1)]]),
  'click': (.05, [[('impactWood_light_000', 0, 1, 1.25)]]),
+ 'talk': (.045, [[('handleSmallLeather2', 0, 1, 1.1), ('cloth2', 0, .5, 1.5)], [('handleSmallLeather2', 0, 1, 1.25), ('cloth4', 0, .5, 1.5)]]),
+ 'step': (.09, [[('footstep_snow_002', 0, 1, 1), ('footstep_grass_001', 0, .6, 1), ('footstep_snow_003', 240, .8, .95), ('footstep_grass_002', 240, .5, .95)]]),
 }
 
 def resize(x, m):

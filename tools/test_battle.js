@@ -389,7 +389,7 @@ const tests={
  '장비마다 이름·짧은 설명·긴 설명이 있다'(){assert.equal(Object.keys(S.GEAR).length,16);for(const[k,g]of Object.entries(S.GEAR))assert.ok(g.n&&g.d&&g.x,k)},
  // ── 파티 방침과 개별 규칙 (docs/design/2026-12-29-party-policy.md) ──
  '처음에는 개별 규칙이 없고, 처음 방침은 직업의 기본 규칙 그대로다'(){for(const k in S.HEROES){const u=h(k);assert.deepEqual(u.rules,[],k);assert.deepEqual(S.polRules(u),S.HEROES[k].rules,k)}},
- '방침의 규칙은 그 직업이 가진 기술과 있는 조건만 쓴다'(){for(const m of['def','atk'])for(const p of['','low','front','strong']){S.setPolicy({m,p});for(const k in S.HEROES){const u=h(k),r=S.polRules(u);assert.ok(r.length);for(const x of r)assert.ok(S.COND[x.c]&&(x.s=='move'||skill(u,x.s)),k)}}},
+ '방침의 규칙은 그 직업이 가진 기술과 있는 조건만 쓴다'(){for(const m of['def','atk'])for(const p of['','low','front','strong','elite','late']){S.setPolicy({m,p});for(const k in S.HEROES){const u=h(k),r=S.polRules(u);assert.ok(r.length);for(const x of r)assert.ok(S.COND[x.c]&&(x.s=='move'||skill(u,x.s)),k)}}},
  '공격적: 기사는 도발하지 않고, 사제는 30% 이하에서만 치유한다'(){
   const H=['knight','spear','archer','priest'].map(h),E=[e('sk'),e('hk')];H[2].hp=H[2].max*.45;const act=i=>S.decide(H[i],H,E).s.n;
   assert.equal(act(0),'도발');assert.equal(act(3),'치유');S.setPolicy({m:'atk',p:''});assert.equal(act(0),'방패 강타');assert.equal(act(3),'성광');
@@ -595,10 +595,52 @@ const tests={
  },
  async '수상한 조각: 정예와 보스에게서만, 정해 둔 확률로 나온다'(){
   const at=async(r,t)=>{let n;await fixed(r,async()=>{n=S.coinOf(t)});return n};assert.deepEqual([await at(.69,'elite'),await at(.7,'elite'),await at(.89,'boss'),await at(.9,'boss'),await at(0,'combat')],[8,0,15,0,0]);
+  await fixed(0,async()=>assert.deepEqual([1,2,3].map(n=>S.coinOf('elite',n)),[8,12,16]));
  },
  '강화: 강화 열두 가지는 세 번에서 다섯 번까지, 단계마다 효과가 다르게 적힌다'(){
   const B=Object.values(S.BOON);assert.equal(B.length,12);for(const b of B){assert.ok(b.m>=3&&b.m<=5&&b.n&&b.t,b.n);assert.equal(new Set(Array.from({length:b.m+1},(_,l)=>b.v(l))).size,b.m+1,b.n)}
   assert.equal(S.BOON.hold.v(3),'41%');assert.equal(S.BOON.crit.v(5),'2.25배');
+ },
+ // ── 정예의 특성 (docs/design/2026-12-30-elite-traits.md) ──
+ '특성: 한 묶음에서 하나까지, 스테이지마다 정해 둔 개수만큼. 3스테이지에는 불사가 없다'(){
+  for(const st of[1,2,3,4]){S.setStage(st);const n=[0,0,0,0];for(let i=0;i<4000;i++){const t=S.rollTr();n[t.length]++;assert.equal(new Set(t.map(k=>S.ELITE[k].g)).size,t.length);assert.ok(st!=3||!t.includes('undy'))}
+   [1,2,3].forEach(k=>assert.ok(Math.abs(n[k]/4000-(S.ELITE_N[st][k-1]||0))<.04,`${st} ${n}`))}S.setStage(1);
+ },
+ '특성: 지도의 정예 칸마다 정해져 있고, 정예 전투의 적 하나만 갖는다'(){
+  for(const st of[1,2,3,4]){S.setStage(st);for(let i=0;i<60;i++){for(const n of S.genMap().rows.flat())assert.equal(!!n.tr,n.type=='elite');
+   for(const row of[0,2,5]){const t=S.rollTr(),E=S.genEnemies('elite',row,undefined,t),x=E.filter(u=>u.tr);assert.equal(x.length,1);assert.equal(x[0].tr,t);if(t.includes('hunt'))assert.ok(!x[0].skills.some(s=>s.all&&s.dmg));if(t.includes('undy'))assert.ok(!x[0].wall)}
+   assert.equal(S.genEnemies('elite',5,undefined,['iron'])[0].tr[0],'iron');assert.ok(S.genEnemies('elite',5,undefined,['curse'])[1].tr)}}S.setStage(1);
+ },
+ async '버티는 특성: 철갑은 세 라운드, 불사는 다른 적이 있을 때 세 번, 흡혈은 준 만큼, 재생은 15%'(){
+  const k=full(h('knight')),o=foe({dmg:[1,1]}),hit=async t=>{k.rules=[{c:'always',s:'방패 강타',p:'elite'}];skill(k,'방패 강타').dmg=[10,10];skill(k,'방패 강타').stun=0;const b=t.hp;await S.turn(k);return b-t.hp};
+  let t=foe({},{tr:['iron']});S.setH([k]);S.setE([t,o]);for(let i=0;i<3;i++){assert.equal(await hit(t),3);await S.roundEnd()}assert.equal(await hit(t),10);
+  t=foe({},{tr:['undy'],hp:5,max:40});const E=[t,o];S.setE(E);for(let i=0;i<3;i++){t.hp=5;await hit(t);assert.ok(!t.dead&&t.hp==10&&t.stun,i)}t.hp=5;await hit(t);assert.ok(t.dead);
+  t=foe({},{tr:['undy'],hp:5,max:40});S.setE([t]);await hit(t);assert.ok(t.dead);
+  t=foe({},{tr:['undy'],hp:1,max:40,plague:4});S.setE([t,o]);await S.turn(t);assert.ok(!t.dead&&t.hp==10); // 역병으로 쓰러져도 일어난다
+  t=foe({},{tr:['life'],hp:50});S.setE([t]);k.ev=0;await S.turn(t);assert.equal(t.hp,60);
+  t=foe({},{tr:['regen'],hp:50,max:100});S.setE([t]);await S.roundEnd();assert.equal(t.hp,65);
+ },
+ async '때리는 특성: 광폭은 절반 아래에서 +5, 복수는 맞을 때마다 +1, 사냥꾼은 약해진 사람을 노리고 +4'(){
+  const go=async(o,hp=50)=>{const a=full(h('knight')),b=full(h('spear'));b.hp=hp;const t=foe({to:[0,1]},o);S.setH([a,b]);S.setE([t]);await S.turn(t);return[50-a.hp,hp-b.hp]},sum=a=>a[0]+a[1];
+  assert.equal(sum(await go({tr:['bers']})),10);assert.equal(sum(await go({tr:['bers'],hp:49})),15);assert.equal(sum(await go({tr:['rev'],rv:3})),13);
+  for(let i=0;i<10;i++){assert.deepEqual(await go({tr:['hunt']},25),[0,14]);assert.deepEqual(await go({tr:['hunt']},40),[0,10])}
+  const k=full(h('knight')),t=foe({},{tr:['rev']});S.setH([k]);S.setE([t]);k.rules=[{c:'always',s:'방패 강타'}];await S.turn(k);await S.turn(k);assert.equal(t.rv,2);
+ },
+ async '방해하는 특성: 반사는 근접에만 3, 저주는 치유 1/3, 선동은 다른 적만 +3'(){
+  const k=full(h('knight')),a=full(h('archer')),p=full(h('priest')),x=full(h('spear')),t=foe({},{tr:['refl']});S.setH([k,x,a,p]);S.setE([t]);k.rules=[{c:'always',s:'방패 강타'}];a.rules=[{c:'always',s:'조준 사격'}];
+  await S.turn(k);await S.turn(a);assert.deepEqual([k.hp,a.hp],[47,50]);
+  t.tr=['curse'];p.rules=[{c:'always',s:'치유'}];skill(p,'치유').heal=[9,9];k.hp=10;await S.turn(p);assert.equal(k.hp,13);t.tr=undefined;await S.turn(p);assert.equal(k.hp,22);
+  const o=foe();t.tr=['cap'];S.setE([t,o]);k.hp=50;await S.turn(t);assert.equal(k.hp,40);await S.turn(o);assert.equal(k.hp,27);
+ },
+ async '반사로 숨을 거둔 사형집행인은 한 번 더 움직이지 않는다'(){
+  const x=full(h('headsman')),b=full(h('spear')),t=foe({},{tr:['refl'],hp:1}),o=foe();x.hp=0;x.dying=true;x.deathP=1;x.rules=[{c:'always',s:'처형'}];S.setH([x,b]);S.setE([t,o]);await S.turn(x);
+  assert.deepEqual(S.getH(),[b]);assert.deepEqual(S.getE(),[o]);assert.equal(o.hp,99);
+ },
+ '노릴 적: 정예부터와 정예는 나중에. 정예가 없으면 각자 알아서와 같다'(){
+  const a=h('archer'),k=h('knight'),H=[k,h('spear'),a],E=[e('sk'),e('sp'),e('ar')];S.setStage(1);S.setH(H);S.setE(E);E[1].tr=['cap'];E[0].hp=9;E[1].hp=5;E[2].hp=7;
+  const to=(u,m,p)=>{S.setPolicy({m,p});return E.indexOf(S.decide(u,H,E).targets[0])};
+  assert.equal(to(a,'atk','elite'),1);assert.equal(to(k,'atk','elite'),1);assert.equal(to(a,'atk','late'),2);assert.equal(to(k,'atk','late'),0);
+  E[1].tr=undefined;S.setPolicy({m:'def',p:''});const def=S.polRules(k);for(const p of['elite','late']){S.setPolicy({m:'def',p});assert.deepEqual(S.polRules(k),def)}
  },
 };
 (async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){S.setPolicy?.({m:'def',p:''});S.setBoon({});try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
