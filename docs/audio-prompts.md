@@ -1,6 +1,6 @@
 # 배경 음악과 효과음 프롬프트
 
-배경 음악은 ElevenMusic(ElevenLabs의 음악 서비스), 효과음은 ElevenLabs의 효과음 만들기로 뽑는다. 넣을 때 파일 이름은 아래 이름을 그대로 쓴다.
+배경 음악은 ElevenMusic(https://elevenmusic.io), 효과음은 ElevenLabs의 효과음 만들기로 뽑는다. 넣을 때 파일 이름은 아래 이름을 그대로 쓴다.
 
 ## 배경 음악 (`prototype/audio/bgm/<이름>.mp3`)
 
@@ -8,6 +8,8 @@
 
 ### 만드는 법
 
+- **`elevenmusic.io`에서 만든다.** `elevenlabs.io`의 음악 메뉴는 다른 서비스이고, 거기서는 무료로 내려받을 수 없다. 계정과 요금제도 따로다.
+- 처음에는 **한 곡만 만들어 내려받아지는지부터** 확인한다.
 - 프롬프트 하나가 한 곡이다. 칸 하나를 통째로 붙이면 된다. 뺄 소리까지 안에 들어 있다.
 - Instrumental 스위치가 보이면 켠다. 길이는 제목 옆에 적힌 초로 맞춘다.
 - 원하지 않는 소리가 계속 섞이면 제외 스타일(Exclude styles)에 아래 글을 넣는다.
@@ -18,13 +20,14 @@ vocals, choir, humming, synth, electronic elements, electric guitar, modern drum
 
 - 음량이 고른 구간이 60초쯤만 있으면 된다. 넣을 때 그 구간을 잘라 이음새 없이 돌게 만든다.
 - 고를 때는 **휴대폰 스피커로** 들어 본다. 선율이 안 들리면 다른 것을 고른다.
-- 무료는 하루 5곡이다. 첫 번째 묶음이 꼭 5곡이다.
+- 무료는 하루에 25곡을 만들고 5곡을 내려받을 수 있다(https://elevenmusic.io/pricing). 여러 번 만들어 들어 보고, 고른 것만 내려받는다. 첫 번째 묶음이 꼭 5곡이다.
 
 ### 이용 조건 (2026-12-30에 검색으로 확인. 약관 원문은 직접 열어 보지 못했다)
 
-- 무료 요금제로 만든 곡도 게임에 쓸 수 있다. 게임 누적 매출 50만 달러 미만, 개발자 연 매출 100만 달러 미만일 때다: https://elevenlabs.io/music-terms
-- **크레딧에 ElevenMusic을 적어야 한다.** 곡을 넣을 때 `prototype/autobattle.html`의 `CREDIT`에서 「음악」 줄을 함께 고친다.
-- 무료 요금제에는 상업적 이용 권한이 없다고 적힌 도움말도 있다. 만들기 전에 위 약관의 Free 칸을 확인하고 화면을 저장해 둔다.
+- 무료로 만든 곡도 「Made with ElevenMusic」을 적으면 상업적으로 쓸 수 있다. 스포티파이 같은 음원 사이트에는 올릴 수 없다: https://elevenmusic.io/faq
+- 게임을 콕 집어 말한 안내는 찾지 못했다. 만들기 전에 약관을 확인하고 화면을 저장해 둔다.
+- **크레딧에 「Made with ElevenMusic」을 적어야 한다.** 곡을 넣을 때 `prototype/autobattle.html`의 `CREDIT`에서 「음악」 줄을 함께 고친다.
+- 막히면 Stable Audio(https://stableaudio.com)를 쓴다. 무료는 한 달에 12곡쯤이고, 게임의 배경 음악으로 써도 된다고 공식 안내에 적혀 있다: https://kb.stability.ai/knowledge-base/stable-audio-commerical-and-usage-licensing
 
 ### 프롬프트를 고칠 때 지킬 것
 
