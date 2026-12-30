@@ -1820,6 +1820,8 @@ function drawBattle(now){
  g.restore();
  if(oath&&(phase=='setup'||phase=='battle'&&E.some(e=>e.oath))){ // 석판의 서약: 전투 내내 화면 위에
   g.textAlign='center';g.fillStyle='rgba(20,6,4,.75)';g.fillRect(250,74,460,44);g.fillStyle='#ff9a6a';g.font='bold 17px "Malgun Gothic"';g.fillText(`서약 「${OATHS[oath].t}」`,480,93);g.fillStyle='#cdb9ae';g.font='12px "Malgun Gothic"';g.fillText(`${OATHS[oath].d} 석판의 시선에 ${OATHS[oath].dmg} 피해`,480,110)}
+ const el=E.find(e=>e.tr);if(el&&(phase=='setup'||phase=='battle')){ // 정예의 특성: 서 있는 동안 화면 위에 한 줄씩
+  g.fillStyle='rgba(14,10,18,.75)';g.fillRect(250,74,460,8+20*el.tr.length);g.textAlign='left';el.tr.forEach((k,i)=>{const y=93+20*i;g.fillStyle=ELITE[k].c;g.font='bold 14px "Malgun Gothic"';g.fillText(ELITE[k].n,264,y);g.fillStyle='#d8ccbe';g.font='13px "Malgun Gothic"';g.fillText(ELITE[k].d,322,y,380)});g.textAlign='center'}
  if(banner&&now-banner.born<1800/speed){const k=(now-banner.born)/(1800/speed);g.globalAlpha=Math.min(1,(1-k)*3,k*8);
   g.fillStyle='rgba(0,0,0,.7)';g.fillRect(0,24,960,44);g.fillStyle='#e8dcc0';g.font='bold 22px "Malgun Gothic"';g.textAlign='center';g.fillText(banner.t,480,54);g.globalAlpha=1}
 }
