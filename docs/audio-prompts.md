@@ -1,98 +1,186 @@
 # 배경 음악과 효과음 프롬프트
 
-배경 음악은 Suno, 효과음은 ElevenLabs의 효과음 만들기로 뽑는다. 넣을 때 파일 이름은 아래 이름을 그대로 쓴다.
+배경 음악은 ElevenMusic(ElevenLabs의 음악 서비스), 효과음은 ElevenLabs의 효과음 만들기로 뽑는다. 넣을 때 파일 이름은 아래 이름을 그대로 쓴다.
 
 ## 배경 음악 (`prototype/audio/bgm/<이름>.mp3`)
 
-- 직접 만들기(Custom)에서 **Instrumental**을 켜고, 아래 글을 스타일 칸에 붙인다.
-- 제외 칸(Exclude Styles)에는 모든 곡에 같은 글을 넣는다.
-- 마음에 드는 구간이 60~90초만 있으면 된다. 넣을 때 그 구간을 잘라 이음새 없이 돌게 만든다.
-- 지금 게임은 곡이 셋(지도, 전투, 보스)이다. 스테이지별 곡을 넣을 때 `music()`이 스테이지를 보고 고르게 바꾼다.
+고침: 2026-12-30. Suno는 무료로 만든 곡을 공개하는 게임에 쓰기 어려워 ElevenMusic으로 바꾸고, 10곡을 17곡으로 늘려 모두 다시 썼다.
 
-제외 칸:
+### 만드는 법
 
-```text
-vocals, choir, singing, spoken word, electronic, synth, EDM, dubstep, trap, electric guitar, drum kit, pop, epic trailer, uplifting, fade out
-```
-
-### `map` 출전 준비 · 지도 (먼저)
-
-가장 오래 듣는 곡. 싸우기 전의 무거운 정적
+- 프롬프트 하나가 한 곡이다. 칸 하나를 통째로 붙이면 된다. 뺄 소리까지 안에 들어 있다.
+- Instrumental 스위치가 보이면 켠다. 길이는 제목 옆에 적힌 초로 맞춘다.
+- 원하지 않는 소리가 계속 섞이면 제외 스타일(Exclude styles)에 아래 글을 넣는다.
 
 ```text
-Instrumental, dark medieval fantasy game music. Slow and sparse, 60 bpm, D minor. A lonely plucked lute repeats a short falling motif over a low bowed cello drone and faint wind. Distant church bell every few bars. Quiet dread, tired travellers, long silences between phrases. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
+vocals, choir, humming, synth, electronic elements, electric guitar, modern drum kit, heroic brass, sound effects, abrupt ending
 ```
 
-### `battle1` 1스테이지 전투 · 회랑으로 가는 길 (먼저)
+- 음량이 고른 구간이 60초쯤만 있으면 된다. 넣을 때 그 구간을 잘라 이음새 없이 돌게 만든다.
+- 고를 때는 **휴대폰 스피커로** 들어 본다. 선율이 안 들리면 다른 것을 고른다.
+- 무료는 하루 5곡이다. 첫 번째 묶음이 꼭 5곡이다.
 
-묘지에서 깨어난 해골들
+### 이용 조건 (2026-12-30에 검색으로 확인. 약관 원문은 직접 열어 보지 못했다)
+
+- 무료 요금제로 만든 곡도 게임에 쓸 수 있다. 게임 누적 매출 50만 달러 미만, 개발자 연 매출 100만 달러 미만일 때다: https://elevenlabs.io/music-terms
+- **크레딧에 ElevenMusic을 적어야 한다.** 곡을 넣을 때 `prototype/autobattle.html`의 `CREDIT`에서 「음악」 줄을 함께 고친다.
+- 무료 요금제에는 상업적 이용 권한이 없다고 적힌 도움말도 있다. 만들기 전에 위 약관의 Free 칸을 확인하고 화면을 저장해 둔다.
+
+### 프롬프트를 고칠 때 지킬 것
+
+- **효과음과 헷갈리는 소리를 넣지 않는다.** 쇠사슬, 가위, 문 두드리는 소리, 열쇠, 발소리는 게임의 효과음과 겹친다.
+- **선율은 바이올린, 류트, 피리처럼 중간 높이의 악기에 맡긴다.** 낮은 저음만 있으면 휴대폰에서 거의 안 들린다.
+- 「내려가는 네 음」은 `title` `map` `boss1` `defeat` `ending`을 묶는 선율이다. 글만으로는 곡마다 똑같은 선율이 나오지 않는다.
+- 다른 곡이나 음악가의 이름을 쓰지 않는다.
+
+### 게임에 넣을 때
+
+지금 게임은 파일이 셋뿐이다: `dungeon1`(전투가 아닌 모든 화면), `battle1`(보스가 아닌 모든 전투), `finalboss`(모든 보스). 결과 화면에서는 전멸하거나 원정이 끝나면 음악이 멈춘다. 새 곡을 넣을 때 `music()`이 화면과 스테이지, 정예, 대화를 보고 곡을 고르게 바꾼다.
+
+### 첫 번째로 만들 곡
+
+지금 있는 세 곡을 바꾸고, 첫 화면과 야영지를 따로 떼어 낸다.
+
+#### `title` 첫 화면 · 90초
+
+달밤의 묘지, 닫힌 문 앞에 등을 맞댄 네 사람
 
 ```text
-Instrumental, dark medieval fantasy game music. Driving but grim, 104 bpm, D minor. Dry frame drums and bone-like wooden clicks, short aggressive cello strokes, low hurdy-gurdy drone, a scraping fiddle melody. Cold graveyard at night, skeletons rising. Tense and rhythmic, never heroic. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
+Instrumental only. Dark medieval fantasy title theme, 63 BPM, in D minor. A solo hurdy-gurdy plays a slow falling four-note motif, answered by plucked lute and a lone viola, over a soft frame drum like a distant heartbeat. A moonlit graveyard before a sealed stone gate, four strangers standing back to back. Mournful, proud, ominous. Acoustic instruments, dry close recording. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
 ```
 
-### `boss1` 1스테이지 보스 · 망자의 군주 (먼저)
+#### `map` 출전 준비 · 지도 · 90초
 
-의식을 치르는 사령술사
+가장 오래 듣는 곡. 튀지 않게 비워 둔다
 
 ```text
-Instrumental, dark medieval fantasy game music. Heavy ritual boss battle, 92 bpm, C minor. Huge slow war drums, deep pipe organ chords, tremolo cellos, a tolling funeral bell on the first beat. A cruel, stately four-note theme that keeps returning. Necromancer conducting the dead. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
+Instrumental only. Dark medieval fantasy exploration music, 60 BPM, in D minor. Fingerpicked lute repeats a short falling four-note motif over soft bowed viola, with a quiet wooden flute phrase now and then. Weary travellers studying a map by candlelight. Sparse, patient, unobtrusive. Acoustic instruments, dry close recording. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
 ```
 
-### `battle2` 2스테이지 전투 · 가라앉은 성문
-
-방패와 쇠사슬, 물 밑의 돌문
-
-```text
-Instrumental, dark medieval fantasy game music. Slow marching battle, 88 bpm, E minor. Iron anvil hits and dragging chains as percussion, low brass swells, stubborn cello ostinato, deep echo of a flooded stone gate. Heavy shields blocking the way, pressure that does not give in. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
-```
-
-### `boss2` 2스테이지 보스 · 감시자의 석판
-
-깜빡이지 않는 시선과 서약
-
-```text
-Instrumental, dark medieval fantasy game music. Cold, watchful boss battle, 84 bpm, F sharp minor. One relentless ticking low string note, stone-like deep drum hits, glassy bowed metal, sudden gaps of silence, dissonant organ clusters. An ancient judge that never blinks. Strict, mechanical, unforgiving. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
-```
-
-### `battle3` 3스테이지 전투 · 시든 왕궁 정원
-
-다시 피는 꽃, 예쁘고 불길하게
-
-```text
-Instrumental, dark medieval fantasy game music. Unsettling waltz battle in 3/4, 112 bpm, G minor. A detuned music box and harpsichord play a pretty garden melody over nervous pizzicato strings, soft frame drum and creaking wood. Once a royal garden, now wrong and rotting. Beautiful on top, sick below. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
-```
-
-### `boss3` 3스테이지 보스 · 넝쿨진 칼날꽃
-
-정원을 놓지 못한 정원사
-
-```text
-Instrumental, dark medieval fantasy game music. Sorrowful boss battle in 3/4, 96 bpm, B minor. A mourning solo violin over surging low strings, metallic shear-like snips as percussion, harpsichord runs, slow heavy drums. A gardener who cannot stop pruning. Tragic, elegant and dangerous. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
-```
-
-### `battle4` 4스테이지 전투 · 봉쇄된 격리 병동
-
-갇힌 복도, 두드리는 소리
-
-```text
-Instrumental, dark medieval fantasy game music. Claustrophobic battle, 100 bpm, C sharp minor. Muffled knocking on wooden doors as the main rhythm, breathing-like bowed bass, thin high violin harmonics, prepared piano notes, slow metal scrapes. A sealed hospital ward where someone is locked in. Paranoid, airless. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
-```
-
-### `boss4` 4스테이지 보스 · 열쇠 두른 간수
-
-서두르지 않는 발소리와 열쇠 소리
-
-```text
-Instrumental, dark medieval fantasy game music. Slow, inevitable boss battle, 80 bpm, D minor. Jingling keys and heavy footsteps as percussion, deep bowed double basses, muted low brass, a small lonely music box phrase that appears and is cut off. A dutiful jailer guarding empty rooms. Crushing and sad. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
-```
-
-### `camp` 야영지
+#### `camp` 야영지 · 90초
 
 유일하게 숨 돌리는 곳
 
 ```text
-Instrumental, dark medieval fantasy game music. Warm, small and tired, 66 bpm, F major with minor turns. A single soft lute and a low wooden flute by a campfire, very light bowed strings. Survivors resting, not safe but alive. Gentle and human, a little hopeful. Raw, close, dusty recording. Steady loop with no intro and no big ending, even volume from start to finish.
+Instrumental only. Quiet medieval campfire music, 66 BPM, in F major with minor turns. Warm lute and low wooden recorder trade a simple lullaby-like tune with gentle viola underneath. Tired survivors resting, wary but still alive. Tender, small, human, a little hopeful. Acoustic instruments, dry close recording. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `battle1` 1스테이지 전투 · 회랑으로 가는 길 · 90초
+
+묘지에서 일어난 해골들
+
+```text
+Instrumental only. Grim medieval battle music, 108 BPM, in D minor. Fast dry frame drums and wooden percussion, short aggressive cello strokes, a scraping fiddle playing a macabre folk dance melody over a hurdy-gurdy drone. Skeletons rising in a cold moonlit graveyard. Tense, rhythmic, desperate. Acoustic instruments, dry close recording. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `boss1` 1스테이지 보스 · 망자의 군주 · 90초
+
+정중한 장례가 전투로 바뀐다. `lord`와 같은 오르간
+
+```text
+Instrumental only. Dark ritual boss battle music, 96 BPM, in C minor. A pipe organ plays a stately, cruel funeral theme built on a falling four-note motif, driven by huge war drums and tremolo cellos, with a biting solo violin on top. A courteous necromancer conducting an army of the dead. Solemn, merciless, grand. Acoustic instruments. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+### 두 번째 · 2~4스테이지
+
+#### `battle2` 2스테이지 전투 · 가라앉은 성문 · 90초
+
+뚫리지 않는 방패
+
+```text
+Instrumental only. Heavy medieval marching battle music, 92 BPM, in E minor. Deep field drums in a relentless march, low trombones and a stubborn cello ostinato, a harsh shawm crying the melody above. A wall of shields blocking a sunken stone gatehouse. Pressure that never gives way. Acoustic instruments, stone hall echo. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `boss2` 2스테이지 보스 · 감시자의 석판 · 90초
+
+깜빡이지 않는 시선과 서약
+
+```text
+Instrumental only. Cold, mechanical boss battle music, 84 BPM, in F sharp minor. One relentless repeated string note, stone-heavy drums, dissonant organ clusters, a glassy bowed psaltery playing a strict, unchanging melody. An ancient stone judge that never blinks, punishing every broken oath. Severe, precise, unforgiving. Acoustic instruments. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `battle3` 3스테이지 전투 · 시든 왕궁 정원 · 90초
+
+다시 피는 꽃, 예쁘고 불길한 왈츠
+
+```text
+Instrumental only. Unsettling dark waltz battle music in 3/4 time, 116 BPM, in G minor. A detuned music box and harpsichord play a pretty courtly melody over nervous pizzicato strings and a soft frame drum. A royal garden where dead flowers keep blooming again. Beautiful on the surface, rotten underneath. Acoustic instruments, dry close recording. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `boss3` 3스테이지 보스 · 넝쿨진 칼날꽃 · 90초
+
+정원을 놓지 못한 정원사
+
+```text
+Instrumental only. Tragic boss battle waltz in 3/4 time, 100 BPM, in B minor. A mourning solo violin soars over surging low strings, rapid harpsichord runs and slow heavy drums. A devoted gardener who cannot stop pruning a garden long dead. Elegant, sorrowful, dangerous. Acoustic instruments. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `battle4` 4스테이지 전투 · 봉쇄된 격리 병동 · 90초
+
+숨 막히는 복도
+
+```text
+Instrumental only. Claustrophobic dark battle music, 100 BPM, in C sharp minor. Prepared piano and col legno strings form a nervous, muffled rhythm under thin high violin harmonics, while a bass clarinet creeps through a narrow melody. A sealed plague ward with someone still locked inside. Paranoid, airless, feverish. Acoustic instruments, dry close recording. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `boss4` 4스테이지 보스 · 열쇠 두른 간수 · 90초
+
+서두르지 않는 추격
+
+```text
+Instrumental only. Slow, inevitable boss battle music, 76 BPM, in D minor. Heavy plodding drums, deep double basses and muted trombones, while a small lonely music box phrase keeps returning above them. A dutiful jailer still guarding empty rooms. Crushing, patient, deeply sad. Acoustic instruments. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `elite` 정예 전투 (모든 스테이지) · 90초
+
+특성을 가진 하나가 무리에 섞여 있다
+
+```text
+Instrumental only. Urgent medieval duel music, 126 BPM, in D minor. Pounding frame drums, fiddle and viola in fierce rapid unison, nasal shawm stabs, galloping cello. One marked enemy far stronger than the rest. Dangerous, breathless, savage. Acoustic instruments, dry close recording. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+### 세 번째 · 대화와 결말
+
+대화 곡은 글을 읽는 동안 깔리므로 전투 곡보다 조용해야 한다.
+
+#### `talk` 1스테이지 입장 대화 · 60초
+
+서로 못 믿는 네 사람
+
+```text
+Instrumental only. Tense medieval dialogue underscore, 70 BPM, in A minor. Plucked psaltery and pizzicato viola in short uneasy phrases, a low wooden recorder murmuring between them. Strangers who do not trust each other entering a graveyard at night. Suspicious, dry, with faint gallows humor. Quiet background music, acoustic instruments. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `lord` 1스테이지 보스 앞 대화 · 망자의 군주 · 60초
+
+장의사처럼 정중하게 이름을 묻는다. `boss1`과 같은 오르간
+
+```text
+Instrumental only. Courteous, sinister dialogue underscore, 54 BPM, in C minor. A small chamber organ plays a slow, polite funeral minuet, a single cello answering slightly out of tune. An undertaker beside blank gravestones, gently asking for your name. Calm, formal, chilling. Quiet background music, acoustic instruments. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `gate` 2스테이지 입장 대화 · 문 앞의 노인 · 60초
+
+참말만 하는 노인. **시계 소리를 넣지 않는다**(정체를 숨기는 규칙, `docs/design/2026-12-30-gate-talk.md` 3장)
+
+```text
+Instrumental only. Still, mysterious medieval underscore, 50 BPM, in D Dorian. A bowed psaltery holds long notes while a soft harp repeats the same five notes, never resolving. An old beggar beside a stone gate who speaks only the truth, and nobody understands. Timeless, kind, infinitely sad. Quiet background music, acoustic instruments. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `defeat` 전멸 · 60초
+
+모두 쓰러진 뒤의 묘지
+
+```text
+Instrumental only. Bare medieval lament, 48 BPM, in D minor. A solo viola slowly plays a falling four-note motif, a single lute answering with long held notes. An empty graveyard after everyone has fallen, unmarked graves in the cold. Desolate, quiet, resigned. Acoustic instruments, dry close recording. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
+```
+
+#### `ending` 4스테이지 클리어 · 귀환 · 90초
+
+「더 아래에서 시계 소리가 들린다」. 시계처럼 뜯는 박자는 여기에만 쓴다
+
+```text
+Instrumental only. Bittersweet medieval ending theme, 58 BPM, in D minor drifting to F major. Lute and wooden recorder carry a falling four-note motif over warm strings, while a quiet clock-like plucked pulse never stops underneath. Survivors at the edge of something deeper. Relieved, weary, uneasy. Acoustic instruments. One continuous section at a steady tempo and constant intensity, starting immediately, with no intro, no outro and no fade. No vocals, no choir, no synths, no electric guitar, no modern drum kit, no sound effects.
 ```
 
 ## 효과음 (`prototype/audio/sfx/<이름>`)
