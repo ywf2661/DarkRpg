@@ -37,14 +37,41 @@ def clear(a):
         near = bg.copy(); near[1:] |= bg[:-1]; near[:-1] |= bg[1:]; near[:, 1:] |= bg[:, :-1]; near[:, :-1] |= bg[:, 1:]
         bg |= near & (v > 70) & gray
     a[bg] = 0; return a
+def grow(m):
+    q = np.pad(m, 1); return m | q[:-2, 1:-1] | q[2:, 1:-1] | q[1:-1, :-2] | q[1:-1, 2:]
+def specks(c):
+    """체크무늬를 지우고 남은 부스러기를 지운다. 인물은 검은 테두리 안에 있으므로, 테두리 바깥에 붙은 밝은 회색과
+    머리카락 틈처럼 새까만 테두리에만 둘러싸인 흰 점이 흔적이다. 칼날이나 붕대는 테두리 안쪽에 있어서 다치지 않는다"""
+    n = 0; ys = np.nonzero(c[..., 3].any(1))[0]; foot = ys.max() - 6   # 맨 아래는 테두리 없이 잘린 옷이라 건드리지 않는다
+    while True:
+        rgb = c[..., :3].astype(int); v = rgb.mean(2); out = c[..., 3] == 0
+        rim = grow(out)   # 바깥에 바로 닿은 밝은 점은 색이 조금 섞였어도 흔적이다
+        lab = label(~out & ((v > 80) & (rgb.max(2) - rgb.min(2) <= 26) | rim & (v > 110))); edge = grow(rim); deep = edge
+        for _ in range(8): deep = grow(deep)
+        bad = np.zeros(out.shape, bool)
+        for i in np.unique(lab[deep & (lab > 0)]):
+            m = lab == i
+            if m.sum() > 400 or np.nonzero(m)[0].max() >= foot: continue
+            ring = grow(grow(m)) & ~grow(m) & ~out
+            if (m & edge).any() or v[m].max() > 170 and v[ring].mean() < 8: bad |= m
+        if not bad.any(): break
+        n += int(bad.sum()); c[bad] = 0
+    # 맨 바깥 한 겹은 검은 테두리와 체크무늬가 섞인 회색이라, 어두운 화면에서 가는 점선으로 보인다. 둘레에서 가장 어두운 색으로 덮는다
+    out = c[..., 3] == 0; v = c[..., :3].astype(int).mean(2); v[out] = 999; src = c.copy()
+    for y, x in zip(*np.nonzero(grow(out) & ~out)):
+        if y >= foot: continue
+        y0, x0 = max(0, y - 1), max(0, x - 1); w = v[y0:y + 2, x0:x + 2]; i, j = np.unravel_index(w.argmin(), w.shape); c[y, x] = src[y0 + i, x0 + j]
+    return n
 os.makedirs('prototype/sprites/title', exist_ok=True)
 for n, (k, people) in SHEETS.items():
     a = np.array(Image.open(f'art/sheets/title_{n}.png').convert('RGBA'))
-    if a[..., 3].min() == 255: a = clear(a)
+    drawn = a[..., 3].min() == 255   # 투명하지 않고 체크무늬가 그려진 장
+    if drawn: a = clear(a)
     a[a[..., 3] < 60] = 0; h, w = a.shape[:2]; rows = len(people) // 2; lab = label(a[..., 3] > 0)
     for i, (name, head) in enumerate(people):
         y0, x0 = i // 2 * h // rows, i % 2 * w // 2; cell = lab[y0:y0 + h // rows, x0:x0 + w // 2]   # 칸에서 가장 큰 덩어리가 그 사람이다. 옆 칸으로 나간 화살까지 함께 온다
         keep = lab == np.bincount(cell[cell > 0]).argmax(); c = a.copy(); c[~keep] = 0
+        if drawn: print(name, '부스러기', specks(c)); keep = c[..., 3] > 0
         ys, xs = np.nonzero(keep); y1 = ys.max() + 1; p = Image.fromarray(c).crop((xs.min(), ys.min(), xs.max() + 1, y1))
         p = p.resize((round(p.width * k), round(p.height * k)), Image.LANCZOS) if k != 1 else p
         out = Image.new('RGBA', (S, S)); x = round(S / 2 - (head - xs.min()) * k); out.paste(p, (x, S - p.height))
