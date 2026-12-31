@@ -14,7 +14,8 @@ const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice
 const fit=(h,i)=>S.mainSkill(h).from.includes(i);
 const arrange=H=>{const cur=H.filter(fit).length;if(cur==H.length)return H;return perms(H).map(p=>[p.filter(fit).length,p]).reduce((a,b)=>b[0]>a[0]?b:a)[1]};
 const party=()=>{let k=P=='base'?START:P=='rand'?null:P.split(',');if(!k)do{k=[...POOL].sort(()=>Math.random()-.5).slice(0,4);k=perms(k).find(p=>p.every((x,i)=>HEROES[x].skills[HEROES[x].main].from.includes(i)))}while(!k);return k.map(x=>S.hero(x,x))};
-const PR=['starve','cling','ward','bash','pierce','aim','mercy','jackpot','cheat','guillo','rage','riposte','wick','dmg','hp','eagle','chain','blast','aura','feast','taunt','after','ever','judge','back','barb','sweep','ev','spd'];
+const TAKE=process.env.SWORD!='0'; // 칼리버 X: 성기사가 있으면 쥔다. SWORD=0이면 두고 간다(보통 보물)
+const PR=['starve','cling','ward','thirst','vow','bash','pierce','aim','mercy','jackpot','cheat','guillo','rage','riposte','wick','dmg','hp','eagle','chain','blast','aura','feast','taunt','after','ever','judge','back','barb','sweep','ev','spd'];
 const lvUp=h=>{while(h.pend){S.rollOpts(h);S.takePerk(h,smart?h.opts.slice().sort((a,b)=>PR.indexOf(a)-PR.indexOf(b))[0]:pick(h.opts))}};
 // 장비를 한 사람만 찼을 때 오르는 보스 승률(%p, 기본 4명 700판씩, ±4). [스테이지][기사·창병·궁수·사제]. 다른 직업은 하는 일이 가까운 쪽으로 본다
 const WORTH={
@@ -63,11 +64,12 @@ async function run(){W=1;
   S.setStage(stage);if(stage>+ST0){camp();if(H.length<4)hire(LV0[stage])}
   if(smart&&stage>2)for(const h of H){if(h.key=='knight')h.rules=[{c:stage==3?'allyPrune':'foeWind',s:'도발'}];if(h.key=='archer'&&stage==4)h.rules=[{c:'always',s:'조준 사격',p:'key'}]}
   add(`s${stage}.enterLv`,H.reduce((s,h)=>s+h.lv,0)/H.length);add(`s${stage}.enterN`,H.length);
-  const map=S.genMap();let opts=map.rows[0];
+  S.setH(H);const map=S.genMap();let opts=map.rows[0];
   for(;;){
    let n;if(!smart)n=pick(opts);else{const f=frac(),sc=n=>n.type=='rest'?(f<.8?3:1):n.type=='treasure'?2:n.type=='recruit'?(H.length<4?5:.3):n.type=='elite'?(f>.85&&H.length==4?1.6:-2):n.type=='combat'?1:0,val=n=>sc(n)+.8*(n.conn.length?Math.max(...n.conn.map(i=>val(map.byId[i]))):0);n=opts.reduce((a,b)=>val(b)>val(a)?b:a)}
    opts=n.conn.map(i=>map.byId[i]);const t=n.type;
    if(t=='rest'){inv.bandage++;camp()}
+   else if(n.sword&&TAKE&&H.some(h=>h.key=='paladin')){S.wield(H.find(h=>h.key=='paladin'));add('sword',1)}
    else if(t=='treasure'){found([roll(stage),roll()]);inv[pick(Object.keys(ITEMS))]++}
    else if(t=='recruit')hire(LV0[stage]+Math.floor(n.r/2));
    else{

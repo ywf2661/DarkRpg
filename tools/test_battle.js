@@ -274,6 +274,53 @@ const tests={
   S.PERKS.back.f(p);p.last=null;await S.turn(p);await S.turn(t);assert.equal(t.hp,95);await S.turn(t);assert.equal(t.hp,95); // 가호가 없으면 되갚지 않음
   S.setE([t,foe()]);S.equip(k,'shovel');k.hp=20;t.hp=4;p.last=null;await S.turn(p);await S.turn(t);assert.ok(t.dead);assert.equal(S.getE().length,1);assert.equal(k.hp,18); // 5 맞고, 삽으로 3 회복
  },
+ // ── 칼리버 X(docs/design/2026-12-31-caliber-x.md) ──
+ '칼리버 X: 3스테이지에 성기사가 있을 때만 한가운데에서 길이 하나로 모이고, 충원 칸이 그 자리를 덮지 않는다'(){
+  for(const[st,k,want]of[[3,'paladin',true],[3,'knight',false],[2,'paladin',false],[3,'caliber',false]]){S.setStage(st);S.setH([h('spear'),h(k)]);for(let i=0;i<200;i++){const m=S.genMap(),all=m.rows.flat(),x=all.filter(n=>n.sword);
+   assert.equal(x.length,want?1:0);assert.ok(all.some(n=>n.type=='recruit'));if(!want){assert.ok(m.rows[3].length>1);continue}
+   assert.deepEqual([m.rows[3].length,x[0]===m.rows[3][0],x[0].type],[1,true,'treasure']);assert.ok(m.rows[2].every(n=>n.conn.join()==x[0].id));assert.deepEqual([...x[0].conn].sort(),m.rows[4].map(n=>n.id).sort())}}S.setStage(1);
+ },
+ '칼리버 X: 쥐면 기술이 바뀌고, 체력·강화·장비·이름은 남고, 없어진 기술의 규칙은 지워진다'(){
+  const p=h('paladin');S.equip(p,'sword');p.lv=3;for(const k of['ward','hp','dmg']){p.pend=1;S.takePerk(p,k)}p.pend=1;p.opts=['back','ev'];p.hp=17;p.rules=[{c:'always',s:'가호'},{c:'offPos',s:'move'},{c:'always',s:'성스러운 망치'}];const{max,bonus,ev,spd}=p;S.wield(p);
+  assert.deepEqual(p.skills.map(s=>s.n),['검은 기도','종언']);assert.deepEqual([p.key,p.cls,p.gear,p.hp,p.max,p.bonus,p.ev,p.spd,p.lv],['caliber','성기사','sword',17,max,bonus,ev,spd,3]);
+  assert.deepEqual(p.perks,['vow','hp','dmg']);assert.deepEqual(p.opts,['thirst','ev']);assert.equal(skill(p,'검은 기도').pray,4);assert.deepEqual(p.rules,[{c:'offPos',s:'move'}]);assert.equal(S.HEROES.caliber.skills[0].pray,3);
+ },
+ async '칼리버 X: 종언은 체력 8을 바치고 준 피해의 절반을 되찾는다. 1은 남기고, 빈사면 못 쓴다'(){
+  const p=full(h('caliber')),t=foe();S.setH([p]);S.setE([t]);skill(p,'종언').dmg=[10,10];p.rules=[{c:'always',s:'종언',p:'low'}];const go=async hp=>{p.hp=hp;t.hp=99;await S.turn(p);return[p.hp,99-t.hp]};
+  assert.deepEqual(await go(40),[37,10]);assert.deepEqual(await go(8),[6,10]);assert.deepEqual(await go(1),[6,10]);
+  t.ev=.75;await fixed(.5,async()=>assert.deepEqual(await go(40),[32,0]));t.ev=0;
+  p.hp=40;t.hp=4;S.setE([t,foe()]);await S.turn(p);assert.equal(p.hp,34); // 남은 체력만큼만 준 것으로 친다
+  S.setE([foe()]);p.hp=0;p.dying=true;assert.equal(S.decide(p,[p],S.getE()),null);p.dying=false;
+  p.hp=40;p.noheal=2;await S.turn(p);assert.equal(p.hp,32);
+  p.noheal=0;S.PERKS.thirst.f(p);S.setE([t]);assert.deepEqual(await go(40),[39,10]);
+ },
+ async '칼리버 X: 검은 기도는 2턴간 주는 피해 2배, 받는 피해 1.5배이고, 전투가 끝나면 사라진다'(){
+  const p=full(h('caliber')),t=foe();S.setH([p]);S.setE([t]);skill(p,'종언').dmg=[10,10];p.rules=[{c:'always',s:'검은 기도'},{c:'always',s:'종언'}];
+  await S.turn(p);assert.deepEqual([p.last,p.hp],['검은 기도',47]);await S.turn(t);assert.equal(p.hp,32);
+  for(const want of[20,20]){t.hp=99;await S.turn(p);assert.deepEqual([p.last,99-t.hp],['종언',want])}
+  await S.turn(p);assert.equal(p.last,'검은 기도');S.freshen();p.hp=50;await S.turn(t);assert.equal(p.hp,40);
+ },
+ '칼리버 X: 멘트는 성격마다 한 줄씩이고, 말하지 않기로 한 것은 나오지 않는다'(){
+  const{see,take,leave}=TALK.swordScenes;for(const L of[see,take].flatMap(s=>s.lines.filter(Array.isArray).map(x=>x[2]))){assert.equal(L.length,11);assert.equal(new Set(L).size,11);L.forEach((l,i)=>{assert.ok(l&&l==l.trim());assert.ok(!/요([.!?…]|$)/.test(l),l)})}
+  for(const s of[see,take,leave])assert.ok(!/역병|아이온|마녀|시계|왕자|아코스|칼리버/.test(JSON.stringify(s)));
+  const u=S.hero('paladin','이사','calm'),q=S.hero('knight','오스릭');for(const k in TALK.swordScenes)for(const x of[q,undefined])for(const l of TALK.sword(k,u,x)){assert.ok(l.s&&!/[{}]|undefined/.test(l.s),l.s);if(l.p)assert.equal(/^\(.*\)$/.test(l.s),!x)}
+  assert.ok(TALK.sword('take',u,q).at(-1).s.includes('이사는 줍지'));assert.ok(TALK.sword('leave',q,u)[0].s.includes('오스릭은 '));
+ },
+ '칼리버 X: 검을 쥔 사람은 어느 대화에서나 「……OO……OO」로만 말한다'(){
+  const u=S.hero('paladin','이사'),q=S.hero('knight','오스릭','brave');u.spr=S.HEROES.caliber.spr;const mine=L=>L.filter(l=>l.p==u).map(l=>l.s.replace(/^\((.*)\)$/,'$1'));let n=0;
+  for(const t of TALK.traits){u.trait=t;const W=mine(TALK.sword('take',u,q));assert.equal(W[0],TALK.swordScenes.take.lines[0][2][TALK.traits.indexOf(t)]); // 써 둔 말은 그대로 나온다
+   for(const L of[W,...Array(40).fill().map(()=>mine(TALK.start([u,q,S.hero('spear'),S.hero('archer')],-1).lines))])for(const s of L){n++;assert.ok(TALK.halting.test(s),s)}}
+  for(const s of TALK.cursedScenes)for(const x of s.lines)if(x[0]=='u')assert.ok(TALK.halting.test(x[2].replace(/\{0\}/,'이사')),x[2]);assert.ok(n>400);
+ },
+ '칼리버 X: 야영지에서 말을 거는 장면은 성격마다 하나, 혼자일 때 하나. 한 원정에서 다시 나오지 않는다'(){
+  const C=TALK.cursedScenes;assert.deepEqual(C.map(s=>s.lead),[...C.slice(0,-1).map(s=>s.lead),null]);assert.deepEqual(C.slice(0,-1).map(s=>s.lead).sort(),Object.keys(S.TRAITS).sort());
+  for(const s of C){assert.ok(s.name&&s.pre&&s.end&&s.lines.some(x=>x[0]=='u'),s.name);assert.equal(s.lines.filter(x=>Array.isArray(x[2])).length,s.lead?1:0);for(const x of s.lines)if(Array.isArray(x[2])){assert.equal(x[2].length,11,s.name);assert.equal(new Set(x[2]).size,11,s.name)}
+   for(const[t,l]of[[null,s.pre],[null,s.end],...s.lines.flatMap(x=>typeof x=='string'?[[null,x]]:Array.isArray(x[2])?x[2].map((l,i)=>[TALK.traits[i],l]):[[x[0]=='u'?null:s.lead,x[2]]])]){assert.ok(l&&l==l.trim());assert.ok(!/역병|아이온|마녀|시계|왕자|아코스|칼리버/.test(l),l);if(t!='stolid')assert.ok(!/요([.!?…]|$)/.test(l),l)}}
+  const seen=new Set;for(let n=0;n<3000;n++){const u=S.hero('paladin','이사');u.spr=S.HEROES.caliber.spr;const H=[u,...['knight','spear','archer'].slice(0,n%4).map((k,i)=>S.hero(k,['오스릭','엘라','렌'][i]))],told=[];
+   for(let r;r=TALK.cursed(H,u,told);){assert.ok(!told.includes(r.i));told.push(r.i);seen.add(r.i);assert.ok(r.lines.some(l=>l.p==u));for(const l of r.lines){assert.ok(l.s&&!/[{}]|undefined/.test(l.s),l.s);if(l.p){assert.ok(H.includes(l.p)&&l.p!=l.q);assert.equal(/^\(.*\)$/.test(l.s),!l.q,l.s)}}}
+   assert.equal(told.length,n%4?new Set(H.slice(1).map(h=>h.trait)).size:1)}
+  assert.equal(seen.size,12);
+ },
  // ── 거머리 의사(docs/design/2026-12-28-leech-doctor.md) ──
  async '거머리: 한 번에 한 적에게만 붙고, 그 적의 차례가 두 번 오면 떨어진다'(){
   const{d,E}=lee(),[a]=E,did=async()=>{await S.turn(d);return d.last};assert.equal(await did(),'거머리');assert.deepEqual(E.map(x=>x.leech||0),[2,0]);assert.equal(await did(),'사혈침');
@@ -504,12 +551,12 @@ const tests={
   const T=TALK.scenes.flatMap(s=>s.lines.flatMap(x=>typeof x=='string'?[]:[x[2]].flat().map(l=>[x[1],l])));let nick=0,name=0;
   for(const[q,l]of T){if(!l.includes('{'))continue;assert.notEqual(q,null,'속마음에서는 부르지 않는다: '+l);if(/\{n[kh]\}/.test(l))nick++;else{assert.ok(/\{n:이라고\/라고\} 했/.test(l),l);name++}}
   assert.ok(nick>10&&name>4,nick+' '+name);
-  const keys=Object.keys(S.HEROES),seen=new Set;for(let n=0;n<6000;n++){const at=n%keys.length,H=[0,1,2,3].map(i=>S.hero(keys[(at+i*3)%keys.length],['오스릭','이사','카일','엘라'][i],S.pick(TALK.traits)));
+  const keys=Object.keys(S.HEROES).filter(k=>k!='caliber'),seen=new Set;for(let n=0;n<6000;n++){const at=n%keys.length,H=[0,1,2,3].map(i=>S.hero(keys[(at+i*3)%keys.length],['오스릭','이사','카일','엘라'][i],S.pick(TALK.traits)));
    for(const l of TALK.start(H,n%12).lines)if(l.q){const[a,b]=TALK.nicks[TALK.faces.indexOf(l.q.spr)];if(l.s.includes(a)||l.s.includes(b))seen.add(l.q.key);if(l.s.includes(l.q.name+(['오스릭','카일'].includes(l.q.name)?'이라고 했':'라고 했')))seen.add(l.q.name);for(const h of H)assert.ok(!l.s.includes(h.name)||l.s.includes('라고 했'),l.s)}}
   for(const k of[...keys,'오스릭','이사','카일','엘라'])assert.ok(seen.has(k),k);
  },
  '대화: 말투. 신중한·우직한·독실한·냉정한 사람과 망자의 군주는 욕하지 않고, 요즘 욕과 말더듬은 없다'(){
-  for(const s of[...TALK.scenes,...TALK.bossScenes,...TALK.gateScenes])for(const x of s.lines){if(typeof x=='string')continue;[x[2]].flat().forEach((l,i,a)=>{const t=x[0]=='B'?'B':a.length>1?TALK.traits[i]:s.lead;
+  for(const s of[...TALK.scenes,...TALK.bossScenes,...TALK.gateScenes,...TALK.cursedScenes,...Object.values(TALK.swordScenes)])for(const x of s.lines){if(typeof x=='string')continue;[x[2]].flat().forEach((l,i,a)=>{const t=x[0]=='B'?'B':a.length>1?TALK.traits[i]:s.lead;
    assert.ok(!/씨발|시발|미친|개새|병신|좆|존나|대박|[ㄱ-ㅎㅏ-ㅣ]/.test(l),l);assert.ok(!/(^|[ (])([가-힣]), \2/.test(l),'말더듬: '+l);
    if(['careful','stolid','devout','calm','B'].includes(t))assert.ok(!/새끼|염병|제기랄|빌어먹|지랄|뒈지|뒈질/.test(l),t+': '+l)})}
  },

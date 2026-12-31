@@ -59,8 +59,8 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #talk{position:absolute;inset:0;container-type:size;overflow:hidden;display:none;transition:background .25s}#talk.open{display:block}#talk.open~#bar,#polBtn:has(~#talk.open){visibility:hidden}
 #talk.say{background:rgba(7,7,12,.5)}#talk.think{background:rgba(7,7,12,.7)}
 #talk .hit{position:absolute;inset:0;width:100%;height:100%;padding:0;background:none;border-radius:0;outline:0}
-#talk .pt,#talk .box{pointer-events:none}
-#talk .pt{display:none;position:absolute;left:3cqw;bottom:22cqh;height:76cqh;aspect-ratio:300/328;filter:brightness(.35)}#talk .pt img{display:block;width:100%;height:100%}#talk .pt.r{left:auto;right:3cqw;scale:-1 1}#talk .pt.on{filter:none}
+#talk .pt,#talk .box{pointer-events:none}#talk .cursed{filter:drop-shadow(0 0 1.6cqw #000) drop-shadow(0 0 1.1cqw #c8121c)}
+#talk .pt{display:none;position:absolute;left:3cqw;bottom:22cqh;height:76cqh;aspect-ratio:300/328;filter:brightness(.35)}#talk .pt img{display:block;height:100%}#talk .pt.r{left:auto;right:3cqw;scale:-1 1}#talk .pt.on{filter:none}
 #talk.say .pt{display:block}#talk.think .pt:not(.on){display:none}
 #talk .box{position:absolute;inset:auto 3cqw 4cqh;height:31cqh;box-sizing:border-box;padding:3cqh 3cqw;background:rgba(13,12,20,.93);border:2px solid #57506b;border-radius:4px;color:#ece3cf;font-size:clamp(14px,4.4cqh,40px);line-height:1.5;word-break:keep-all}
 #talk p{margin:0;white-space:pre-line}#talk p i{visibility:hidden;font-style:normal}#talk .nm{color:#aaa3ba;font-size:.8em}#talk .nm b{margin-right:.5em;color:#e6b450;font-size:1.3em}
@@ -76,7 +76,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 #result h2{margin:0;font:400 40px 'Black Han Sans','Noto Sans KR',sans-serif;letter-spacing:1px}#result .row{display:flex;gap:10px}#result .row b{flex:none;width:52px;color:#8a8296;font-weight:700}
 #result .note{color:#d9cfb8}#result button.big{align-self:flex-end;margin-top:6px;background:#e6b450;color:#1a1408;font-weight:900;padding:8px 22px}#result button.big.alt{margin-top:0;background:none;color:#b9b0c4;border:1px solid #4a4454;font-weight:700}
 @keyframes resIn{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
-#campUi.open{display:flex}#campUi b{color:#e6b450;font-size:15px}#campUi button{text-align:left;padding:8px 10px;line-height:1.35}#campUi small{display:block;font-weight:400;color:#9a92a6;font-size:12px}
+#campUi.open{display:flex}#campUi b{color:#e6b450;font-size:15px}#campUi button{text-align:left;padding:8px 10px;line-height:1.35}#campUi small{display:block;white-space:normal;word-break:keep-all;font-weight:400;color:#9a92a6;font-size:12px}
 .skill{display:flex;align-items:center;gap:.08rem;min-width:0}.skill b{white-space:nowrap}.skill .cut{flex:1;font-size:.11rem}
 .spr{display:block;flex:none;image-rendering:pixelated;position:relative}
 .stand{position:relative;display:flex;align-items:flex-end;justify-content:center;width:100%}
@@ -180,7 +180,7 @@ html{--px:max(24px,env(safe-area-inset-left),env(safe-area-inset-right));--py:ma
 <div id=prep></div>
 <div id=test class=drawer></div>
 <div id=rotate><div>📱 ↻<br>휴대폰을 가로로 돌려 주십시오</div></div>
-<script src="talk.js?5"></script>
+<script src="talk.js?7"></script>
 <script>
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 let S=1;function fit(){S=Math.max(1,Math.min(3,Math.round((devicePixelRatio||1)*cv.getBoundingClientRect().width/960)));cv.width=960*S;cv.height=440*S;g.imageSmoothingEnabled=false}
@@ -194,6 +194,7 @@ const COND={
  allyLow50:{t:'아군 체력 50%↓',g:'ally',f:(u,m)=>m.some(a=>a.hp/a.max<=.5)},
  allyLow30:{t:'아군 체력 30%↓',g:'ally',f:(u,m)=>m.some(a=>a.hp/a.max<=.3)},
  selfLow50:{t:'내 체력 50%↓',g:'self',f:u=>u.hp/u.max<=.5},
+ selfHigh50:{t:'내 체력 50%↑',g:'self',f:u=>u.hp/u.max>.5},
  backHurt:{t:'뒷줄 아군 부상',g:'ally',f:(u,m)=>m.slice(2).some(a=>a.hp/a.max<=.7)},
  allyDying:{t:'빈사 아군 있음',g:'ally',f:(u,m)=>m.some(a=>a.dying)},
  allyStun:{t:'기절 아군 있음',g:'ally',f:(u,m)=>m.some(a=>a.stun)},
@@ -285,6 +286,13 @@ const HEROES={
   {n:'체액 흡수',fx:'spore',from:[0,1,2],to:[0,1],dmg:[2,3],plague:1,suck:true,desc:'2~3, 역병 +1. 그 역병의 절반만큼 나를 회복'}],
   rules:[{c:'selfLow50',s:'체액 흡수',p:'plHigh'},{c:'always',s:'역병 포자',p:'plLow'},{c:'always',s:'체액 흡수',p:'plHigh'}]},
 };
+// 칼리버 X를 쥔 성기사(docs/design/2026-12-31-caliber-x.md). 고를 수는 없고, 3스테이지의 묘비 앞에서 성기사가 이렇게 바뀐다(wield)
+// pay: 쓸 때 바치는 체력. 1은 남기고 바치므로 바치다 쓰러지지 않고, 빈사면 바칠 것이 없어 못 쓴다. pray: 기도가 남는 차례 수(그동안의 배수는 PRAY). drain: 준 피해에서 되찾는 비율
+const PRAY=[2,1.5]; // 검은 기도 동안 [주는 피해, 받는 피해]의 배수
+HEROES.caliber={...HEROES.paladin,role:'희생',spr:'paladin_caliber',skills:[
+ {n:'검은 기도',fx:'pray',from:[0,1],self:true,pay:3,pray:3,if:u=>!u.pray,desc:'체력 3을 바침. 2턴간 주는 피해 2배, 받는 피해 1.5배'},
+ {n:'종언',fx:'exec',from:[0,1],to:[0,1],dmg:[8,12],pay:8,drain:.5,desc:'체력 8을 바침. 8~12, 준 피해의 절반만큼 회복'}],
+ rules:[{c:'selfHigh50',s:'검은 기도'},{c:'always',s:'종언',p:'low'}]};
 // ── 파티 방침: 네 사람에게 한 번에 거는 태도(m)와 노릴 적(p). HEROES의 rules가 방어적·각자 알아서다(docs/design/2026-12-29-party-policy.md) ──
 const MOOD={atk:['공격적','때리는 기술부터 씁니다. 치유는 아주 위험할 때만 합니다'],def:['방어적','도발, 가호, 응수 자세로 버티고 일찍 치유합니다']},AIM={'':'각자 알아서',low:'약한 적부터',front:'앞에서부터',strong:'센 적부터',elite:'정예부터',late:'정예는 나중에'};
 const ATK={ // 공격적일 때 규칙이 달라지는 직업
@@ -292,6 +300,7 @@ const ATK={ // 공격적일 때 규칙이 달라지는 직업
  priest:[{c:'allyDying',s:'치유'},{c:'allyLow30',s:'치유'},{c:'always',s:'성광'}],
  duelist:[{c:'always',s:'찌르기',p:'low'}],
  paladin:[{c:'always',s:'성스러운 망치',p:'low'}],
+ caliber:[{c:'always',s:'검은 기도'},{c:'always',s:'종언',p:'low'}],
  gambler:[{c:'always',s:'올인',p:'low'},{c:'always',s:'동전 던지기',p:'rand'},{c:'always',s:'move'}]};
 const POL0={m:'def',p:''};let policy={...POL0};
 // 노릴 적은 기술과 짝을 이루는 대상(끌려온 적·표식 있는 적 등)을 덮어쓰지 않는다
@@ -454,7 +463,7 @@ const BG=Object.fromEntries(Object.entries({1:[['bg_sky',.05],['bg_far',.25],['b
 const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){IMG[d.spr]??=art(`sprites/${d.spr}.png`)} IMG.garden_bud=art('sprites/garden_bud.png');IMG.tombstone=art('sprites/tombstone.png');
 const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
 // 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
-const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8,digger:9,warden:9,doll_jack:8,paladin:10},downY=u=>DOWN_Y[u.spr]??5;
+const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8,digger:9,warden:9,doll_jack:8,paladin:10,paladin_caliber:10},downY=u=>DOWN_Y[u.spr]??5;
 // 공중에 떠 있는 몬스터: 바닥에서 뜬 높이. 위아래로 천천히 흔들리고 쓰러지면 바닥에 떨어진다
 // 2스테이지 입장 대화의 배경(entrance)에서 회랑의 문. DOOR_X: 문 한가운데, DOOR_IN: 문턱을 넘어 어둠에 묻히기까지 걷는 길이, DOOR_V: 걷는 빠르기
 // DOOR: 배경 그림 안의 자리 [x,y,폭,높이]. 앞(문짝 자리만 뚫린 그림), 문짝 자리. 그림은 tools/slice_door.py가 만든다
@@ -534,6 +543,8 @@ const PERKS={
  ever:{c:'lantern',n:'꺼지지 않는 불',d:'표식이 한 차례 더 이어짐',x:'표식이 더 오래 남는다.',v:['fast','표식 지속','2턴','3턴'],f:u=>{skl(u,'비추기').mark=3}},
  ward:{c:'paladin',n:'두터운 가호',d:'가호가 막는 피해 1/3→절반',x:'가호가 피해를 더 많이 막는다.',v:['guard','막는 피해','1/3','절반'],f:u=>Object.assign(skl(u,'가호'),{ward:2,desc:'나와 양옆 아군의 다음 피해 절반 막음. 빈사면 죽을 확률 절반'})},
  back:{c:'paladin',n:'되갚는 빛',d:'가호가 깨지면 때린 적이 4 피해',x:'가호를 깨뜨린 적은 멀리 있어도 피해를 입는다.',v:['atk','되갚는 피해','0','4'],f:u=>{skl(u,'가호').back=4}},
+ vow:{c:'caliber',n:'긴 기도',d:'검은 기도 지속 2→3턴',x:'검은 기도가 더 오래 이어진다.',v:['fast','기도 지속','2턴','3턴'],f:u=>Object.assign(skl(u,'검은 기도'),{pray:4,desc:'체력 3을 바침. 3턴간 주는 피해 2배, 받는 피해 1.5배'})},
+ thirst:{c:'caliber',n:'굶주린 검',d:'종언이 되찾는 체력 절반→3/4',x:'종언이 준 피해에서 더 많은 체력을 되찾는다.',v:['heal','되찾는 체력','절반','3/4'],f:u=>Object.assign(skl(u,'종언'),{drain:.75,desc:'체력 8을 바침. 8~12, 준 피해의 3/4만큼 회복'})},
  starve:{c:'leech',n:'굶주린 거머리',d:'거머리 회복 7→9',x:'거머리가 붙은 적을 때린 아군이 더 많이 회복한다.',v:['heal','회복량','7','9'],f:u=>Object.assign(skl(u,'거머리'),{amt:9,desc:'1~2, 거머리: 체력 절반 이하 아군이 때리면 9 회복. 그동안 치유 기술은 절반'})},
  cling:{c:'leech',n:'질긴 거머리',d:'거머리가 한 차례 더 남음',x:'거머리가 더 오래 붙어 있는다.',v:['fast','거머리 지속','2턴','3턴'],f:u=>{skl(u,'거머리').leech=3}},
  rot:{c:'plague',n:'잠식 가속',d:'역병 포자의 역병 +2→+3',x:'역병 포자가 역병을 더 많이 쌓는다.',v:['atk','쌓는 역병','+2','+3'],f:u=>Object.assign(skl(u,'역병 포자'),{plague:3,desc:'1~2, 역병 +3. 역병은 차례마다 피해를 줌'})},
@@ -543,6 +554,12 @@ const GEN=['hp','dmg','ev','spd'];
 function rollOpts(u){if(!u.pend||u.opts)return;const own=Object.keys(PERKS).filter(k=>PERKS[k].c==u.key&&!u.perks.includes(k)),a=own.length?pick(own):pick(GEN);u.opts=[a,pick(GEN.filter(k=>k!=a))]}
 function takePerk(u,k){PERKS[k].f(u);u.perks.push(k);u.opts=null;u.pend--;rollOpts(u)}
 function gainXp(u,n){u.xp+=n;while(u.lv<MAXLV&&u.xp>=need(u)){u.xp-=need(u);u.lv++;u.pend++;log(`⭐ ${u.name} 레벨 ${u.lv}!`,'#ffd36b')}if(u.lv>=MAXLV)u.xp=0}
+// 성기사가 칼리버 X를 쥔다. 가호와 망치에 걸린 강화는 검의 강화로 바뀌고, 그 기술을 쓰던 개별 규칙은 지워진다
+function wield(u){
+ const{spr,role,skills}=HEROES.caliber,to=k=>({ward:'vow',back:'thirst'})[k]||k;
+ Object.assign(u,{key:'caliber',spr,role,skills:skills.map(s=>({...s})),rules:u.rules.filter(r=>r.s=='move'||r.s=='swap'),perks:u.perks.map(to),opts:u.opts&&u.opts.map(to)});
+ for(const k of u.perks)if(PERKS[k].c=='caliber')PERKS[k].f(u);
+}
 // 충원 동료는 진행한 만큼 이미 성장해 있음(강화는 무작위)
 function autoLevel(u,L){for(let i=0;i<L;i++){u.lv++;u.pend++;rollOpts(u);takePerk(u,pick(u.opts))}}
 // 연출: focus = 지금 행동에 관여한 유닛들(카메라가 당겨지고 나머지는 어두워짐), banner = 상단 스킬명
@@ -557,8 +574,8 @@ const tx=u=>u.side=='h'?400-H.indexOf(u)*105:560+E.indexOf(u)*105;
 
 // ── 노드맵(dungeon-crawler nodemap.js 방식: 행마다 2~3칸, 인접 행 1~2개 연결, 고립 방지, 보스로 수렴) ──
 function genMap(){
- const N=7,rows=[];
- for(let r=0;r<N;r++){const w=r==0?2:R(2,3);rows.push(Array.from({length:w},(_,i)=>({id:`r${r}n${i}`,r,conn:[]})))}
+ const N=7,rows=[],tomb=stage==3&&H.some(h=>h.key=='paladin'); // tomb: 성기사가 있으면 한가운데에서 길이 하나로 모이고, 그 칸에 칼리버 X가 있다
+ for(let r=0;r<N;r++){const w=r==0?2:tomb&&r==3?1:R(2,3);rows.push(Array.from({length:w},(_,i)=>({id:`r${r}n${i}`,r,conn:[]})))}
  for(let r=0;r<N-1;r++){
   const cur=rows[r],nx=rows[r+1],inc=nx.map(()=>0);
   cur.forEach((n,i)=>{const p=Math.min(nx.length-1,Math.floor(i/cur.length*nx.length)),t=new Set([p]);
@@ -567,9 +584,10 @@ function genMap(){
   nx.forEach((n,i)=>{if(!inc[i])cur[Math.min(cur.length-1,Math.round(i/nx.length*cur.length))].conn.push(n.id)});
  }
  rows[N-1].forEach(n=>n.conn.push('boss'));rows.push([{id:'boss',r:N,conn:[],type:'boss'}]);
+ if(tomb)Object.assign(rows[3][0],{type:'treasure',sword:true});
  const pool=Object.keys(NODE).flatMap(k=>Array(NODE[k].w).fill(k)),byId={};
  rows.forEach((row,r)=>row.forEach(n=>{byId[n.id]=n;if(!n.type)n.type=r==0?'combat':pick(pool)}));
- pick(rows.slice(2,6).flat()).type='recruit'; // 충원 칸은 최소 하나 보장
+ pick(rows.slice(2,6).flat().filter(n=>!n.sword)).type='recruit'; // 충원 칸은 최소 하나 보장
  rows.flat().forEach(n=>{if(n.type=='rest')n.conn.forEach(id=>{if(byId[id].type=='rest')byId[id].type='combat'})}); // 야영 연속 방지
  for(const n of rows.flat())if(n.type=='elite')n.tr=rollTr();
  rows.forEach((row,r)=>row.forEach((n,i)=>{n.x=150+r*690/N;n.y=212+(i-(row.length-1)/2)*105+(n.type=='boss'?0:R(-10,10))}));
@@ -615,27 +633,30 @@ function newRun(choose){ // choose: 고를 직업이 기본 넷뿐이어도 고�
 // 보스 앞 대화: 1스테이지 보스전의 전투 준비 위에 띄운다. 도중에 새로고침하면 대화부터 다시 한다(docs/design/2026-12-29-boss-talk.md)
 // 문 앞의 노인: 2스테이지에 들어갈 때, 야영지보다 먼저. 야영지로 넘겨 저장해 두고 띄우므로, 도중에 새로고침하면 야영지에서 이어진다(docs/design/2026-12-30-gate-talk.md) ──
 const talkEl=$('talk'),OLD={name:'문 앞의 노인',spr:'gatekeeper'},FACE=Object.fromEntries([...TALK.faces,'gatekeeper'].map(f=>[f,Object.assign(art(`sprites/face_${f}.webp`),{decoding:'sync',alt:''})])),DOORIMG=art('bg/entrance_door.webp'),TALK_X=242,[tkHit,tkL,tkR,tkBox,tkSkip]=talkEl.children; // TALK_X: 대화 중 카메라가 보는 곳(넷의 한가운데)
-let talk=null,tkTick=0; // talk: {L:줄들, k:지금 줄, npc:마주 선 사람(망자의 군주나 OLD), then:대화가 끝나면 할 일, out:걸어 나가는 중, open:회랑의 문이 열리기 시작한 때}
+FACE.paladin_caliber.className='cursed';let talk=null,tkTick=0; // talk: {L:줄들, k:지금 줄, npc:마주 선 사람(망자의 군주나 OLD), then:대화가 끝나면 할 일, stay:끝나도 걸어 나가지 않음, out:걸어 나가는 중, open:회랑의 문이 열리기 시작한 때}
 function talkStart(npc,then){
- const lord=npc?.lord,key=npc?lord?'talkB':'talkG':'talk',r=TALK[npc?lord?'boss':'gate':'start'](H,meta[key],npc);meta[key]=r.i;if(lord)called=r.known;localStorage.setItem(META,JSON.stringify(meta));drawer(testEl,false);drawer(logEl,false);
+ const lord=npc?.lord,key=npc?lord?'talkB':'talkG':'talk',r=TALK[npc?lord?'boss':'gate':'start'](H,meta[key],npc);meta[key]=r.i;if(lord)called=r.known;localStorage.setItem(META,JSON.stringify(meta));talkOpen(r.lines,{npc,then});
+}
+function talkOpen(L,{npc,then,stay}){
+ drawer(testEl,false);drawer(logEl,false);
  let l,rt,right; // 이미 화면에 있던 사람은 제자리에 두고, 새로 나온 사람이 맞은편에 선다. 군주와 노인은 늘 오른쪽
- for(const x of r.lines)if(x.p){const{p,q}=x;if(npc&&(p==npc||q==npc)){rt=npc;l=p==npc?q:p}else if(!q){if(p!=l&&p!=rt)right?l=p:rt=p}else if(p==l||q==rt){l=p;rt=q}else if(p==rt||q==l){rt=p;l=q}else{l=p;rt=q}x.right=right=p==rt}
- get(r.lines.flatMap(x=>x.p?[FACE[x.p.spr]]:[]),true); // 첫 지문을 읽는 동안 이 장면에 나오는 얼굴부터 받는다
- talk={L:r.lines,k:0,npc,then};if(lord)save();else cam.x=npc?480:TALK_X;talkEl.classList.add('open');talkShow();tkHit.focus();
+ for(const x of L)if(x.p){const{p,q}=x;if(npc&&(p==npc||q==npc)){rt=npc;l=p==npc?q:p}else if(!q){if(p!=l&&p!=rt)right?l=p:rt=p}else if(p==l||q==rt){l=p;rt=q}else if(p==rt||q==l){rt=p;l=q}else{l=p;rt=q}x.right=right=p==rt}
+ get(L.flatMap(x=>x.p?[FACE[x.p.spr]]:[]),true); // 첫 지문을 읽는 동안 이 장면에 나오는 얼굴부터 받는다
+ talk={L,k:0,npc,then,stay};if(npc?.lord)save();else cam.x=npc||stay?480:TALK_X;talkEl.classList.add('open');talkShow();tkHit.focus();
 }
 function talkShow(){
  const{p,q,s,right}=talk.L[talk.k],txt=tkBox.lastChild;talkEl.className='open'+(p?' say':'')+(p&&!q?' think':'')+(right?' right':'');
  if(talk.npc==OLD&&!p&&(talk.k==talk.L.length-1||/^문은.*열/.test(s)))talk.open??=T()-(/이미/.test(s)?1e4:0); // 문이 열렸다는 지문이나 마지막 지문에서 회랑의 문이 열린다
  if(p)tkBox.firstChild.innerHTML=p==talk.npc?`<b style="margin:0">${p.name}</b>`:`<b>${p.name}</b>${who(p)}`;
  for(const[u,e]of[[p,right?tkR:tkL],[q,right?tkL:tkR]]){e.classList.toggle('on',!!u&&u==p);if(u)e.replaceChildren(FACE[u.spr])}
- let n=0;const put=()=>{txt.innerHTML=s.slice(0,n)+`<i>${s.slice(n)}</i>`;if(n++>=s.length){clearInterval(tkTick);tkTick=0}};clearInterval(tkTick);tkTick=setInterval(put,32);put(); // 한 글자씩. 아직 안 나온 글자도 자리는 차지한다
+ let n=0;const put=()=>{txt.innerHTML=s.slice(0,n)+`<i>${s.slice(n)}</i>`;if(n++>=s.length){clearInterval(tkTick);tkTick=0}};clearInterval(tkTick);tkTick=setInterval(put,p?.key=='caliber'?80:32);put(); // 한 글자씩. 아직 안 나온 글자도 자리는 차지한다
 }
-function talkEnd(){const{npc,then,out}=talk;clearInterval(tkTick);clearTimeout(out);tkTick=0;talk=null;talkEl.className='';if(npc?.lord){banner={t:'빈 묘비들이 이름을 기다리고 있었다',born:T()};return save()}cam.x=480;H.forEach(h=>h.x=-100);then?.()}
+function talkEnd(){const{npc,then,out,stay}=talk;clearInterval(tkTick);clearTimeout(out);tkTick=0;talk=null;talkEl.className='';if(npc?.lord){banner={t:'빈 묘비들이 이름을 기다리고 있었다',born:T()};return save()}if(stay)return then?.();cam.x=480;H.forEach(h=>h.x=-100);then?.()}
 tkHit.onclick=()=>{
  if(talk.out)return talkEnd();
  if(tkTick){clearInterval(tkTick);tkTick=0;tkBox.lastChild.textContent=talk.L[talk.k].s}
  else if(++talk.k<talk.L.length)talkShow();
- else if(talk.npc?.lord)talkEnd();
+ else if(talk.npc?.lord||talk.stay)talkEnd();
  else{const ms=talk.npc?(DOOR_X+DOOR_IN-tx(H[H.length-1]))/DOOR_V*16.7:1400; // 오른쪽으로 걸어 나가고 지도가 열린다. 노인 앞에서는 맨 뒷사람까지 문 안으로 들어가고 야영지가 열린다
   talkEl.style.setProperty('--dark',ms-500+'ms');talkEl.className='open out';talk.out=setTimeout(talkEnd,ms+100)}};
 tkSkip.onclick=talkEnd;
@@ -653,7 +674,7 @@ function gate(rows=[],unl=[]){
 }
 function enterNext(){ // 같은 파티로 이어서. 들어가기 전에 한 번 쉬고 새 지도로
  const n=NEXT[stage];stage++;map=genMap();nodeType='rest';log(`── ${stage}스테이지 · ${STAGE[stage]} ──`,'#ffd36b');log(n.line,'#b9b0c4');
- const on=()=>{rest();banner={t:n.in,born:T()}};if(stage!=2)return on();
+ const on=()=>rest(false,n.in);if(stage!=2)return on();
  phase='camp';restPick=true;save();talkStart(OLD,on);
 }
 const RECRUIT_MSG='동료로 맞이할 사람을 [정비]의 고용에서 고르십시오';
@@ -664,9 +685,11 @@ function setup(msg){phase='setup';go.style.display='';go.textContent='전투 시
 function camp(msg){openPrep(offers.length?'recruit':'main');phase='camp';E=[];go.style.display='';go.textContent='지도로';go.disabled=false;info.textContent=msg;renderPrep()}
 // ── 야영지: 모닥불 장면 + 전원 회복 / 한 명 부상 치료 중 하나 ──
 const campEl=$('campUi'),FIRE_X=540;
-function rest(){
+function rest(seen,note='🔥 야영지'){ // seen: 대화를 이미 보고 고르다가 새로고침했음
+ const u=!seen&&H.find(h=>h.key=='caliber'),r=u&&TALK.cursed(H,u,u.told??=[]);
+ if(r){u.told.push(r.i);sfx('fire');restPick=true;phase='camp';E=[];corpses=[];campEl.className='';info.textContent='';renderPrep();drawer(prepEl,false);return talkOpen(r.lines,{stay:true,then:()=>rest(true,note)})}
  restPick=true;phase='camp';E=[];corpses=[];drawer(prepEl,false);go.style.display='none';
- banner={t:'🔥 야영지',born:T()};sfx('fire');info.textContent='모닥불 곁에서 무엇을 할지 고르십시오';
+ banner={t:note,born:T()};sfx('fire');info.textContent='모닥불 곁에서 무엇을 할지 고르십시오';
  const hurtH=H.filter(h=>h.inj);
  campEl.innerHTML=`<b>모닥불 곁에서</b>
   <button data-rest=all>모두 쉬기<small>전원 체력 30% 회복</small></button>
@@ -675,7 +698,7 @@ function rest(){
  campEl.className='open';renderPrep();
 }
 campEl.onclick=e=>{
- const b=e.target.closest('button');if(b&&b.dataset.g)return takeLoot(+b.dataset.g);if(!b||b.disabled||!restPick)return;const k=b.dataset.rest;
+ const b=e.target.closest('button');if(b&&b.dataset.g)return takeLoot(+b.dataset.g);if(b&&b.dataset.sword)return takeSword(+b.dataset.sword);if(!b||b.disabled||!restPick)return;const k=b.dataset.rest;
  if(k=='all'){for(const h of H){const v=Math.min(h.max-h.hp,Math.ceil(h.max*.3));h.hp+=v;if(v)float(h,'+'+v,'#7dff8a')}log('🔥 모두 푹 쉬었다 (체력 30% 회복)','#ffd36b')}
  else{const h=H[+k];h.inj--;h.max+=4;h.hp=h.max;float(h,'부상 치료','#7dff8a',true);log(`🔥 ${h.name}의 상처를 돌봤다 (부상 -1, 최대 체력 +4, 체력 회복)`,'#ffd36b')}
  sfx('heal');restPick=false;campEl.classList.remove('open');
@@ -762,10 +785,36 @@ function drawLoot(now){
   const x=x0+(30-x0)*e,y=y0-Math.sin(up*Math.PI/2)*40+(420-(y0-40))*e-Math.sin(fly*Math.PI)*60;
   g.globalAlpha=1-Math.max(0,fly-.85)/.15;drawItem(key,x,y-10,44*(1-fly*.5));g.globalAlpha=1});
 }
+// ── 묘비 앞의 검(docs/design/2026-12-31-caliber-x.md): 성기사가 칼리버 X를 쥐면 그 원정에서는 되돌릴 수 없다. 두고 가면 보통 보물이 나온다 ──
+const bearer=()=>H.find(h=>h.key=='paladin'),beside=u=>H.find(h=>h!==u),SWORD_X=500,SWORD_H=106;
+function shrine(seen){get([IMG.paladin_caliber,FACE.paladin_caliber,MAPIMG.sword],true); // seen: 이미 대화를 보고 고르다가 새로고침했음
+ loot={sword:true};phase='camp';E=[];corpses=[];drawer(prepEl,false);campEl.className='';go.style.display='none';info.textContent='검을 어떻게 할지 고르십시오';renderPrep();
+ const u=bearer(),ask=()=>{const[a,b]=u.skills,[c,d]=HEROES.caliber.skills;
+  campEl.innerHTML=`<b>묘비 앞의 검</b><button data-sword=1>검을 쥔다<small>${u.name}${josa(u.name,'이','가')} 「${a.n}」와 「${b.n}」를 잃고 아래 기술을 씁니다. 다시 내려놓을 수 없습니다</small>${[c,d].map(s=>`<small style="color:#ff9a8a;margin-top:3px"><b style="font-size:12px">${s.n}</b> ${s.desc}</small>`).join('')}</button><button data-sword=0>두고 간다<small>근처의 상자에서 장비를 하나 고릅니다</small></button>`;campEl.className='open'};
+ seen?ask():talkOpen(TALK.sword('see',u,beside(u)),{stay:true,then:ask});
+}
+function takeSword(yes){
+ const u=bearer(),q=beside(u);campEl.className='';
+ if(!yes)return talkOpen(TALK.sword('leave',u,q),{stay:true,then:()=>treasure(rollLoot())});
+ wield(u);loot.took='sword';sel=u;get([IMG[u.spr]],true);log(`${u.name}: 칼리버 X를 쥐었다. 이제 「검은 기도」와 「종언」을 쓴다`,'#ff9a8a');for(const s of u.skills)log(`${s.n}: ${s.desc}`,'#ff9a8a');
+ sfx('curse');sfx('crit');shake=12;u.flash=T();burst(SWORD_X,270,CURSED[0],30,4);burst(ux(u),uy(u),'#050304',24,3);fxAdd('ring',{x:SWORD_X,y:270,col:CURSED[0],r0:8,r1:190,dur:900,w:6});fxAdd('glow',{u,col:'216,20,31',dur:1400});
+ go.style.display='';go.textContent='지도로';go.disabled=false;info.textContent=`${u.name}${josa(u.name,'이','가')} 칼리버 X를 쥐었습니다 · 바뀐 기술은 [정비]에서 볼 수 있습니다`;renderPrep();
+ talkOpen(TALK.sword('take',u,q),{stay:true,then(){banner={t:'칼리버 X',born:T()}}});
+}
+const FLOWER=['.w.w.','wyw.w','.w.wy','..l..','.l.l.'],FLOWER_PAL={w:'#e8e2d6',y:'#d8b04a',l:'#5f7a3f'};
+function drawShrine(now){
+ const im=IMG.tombstone,a=.5+.5*Math.sin(now/600);
+ if(imgOk(im))g.drawImage(im,SWORD_X+2,322-im.height*.85,im.width*.85,im.height*.85);
+ for(const x of[14,34,72,86])PIX(FLOWER,FLOWER_PAL,SWORD_X+x,305,3);
+ if(loot.took)return;
+ const gr=g.createRadialGradient(SWORD_X,265,4,SWORD_X,265,85);gr.addColorStop(0,`rgba(200,18,28,${.3+.15*a})`);gr.addColorStop(1,'rgba(200,18,28,0)');g.fillStyle=gr;g.fillRect(SWORD_X-85,180,170,140);
+ const sw=MAPIMG.sword,h=SWORD_H,d=.12; // d: 땅에 묻힌 만큼
+ if(imgOk(sw)){g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.ellipse(SWORD_X,320,13,3.5,0,0,7);g.fill();g.imageSmoothingEnabled=true;g.drawImage(sw,0,0,sw.width,sw.height*(1-d),SWORD_X-h/2,321-h*(1-d),h,h*(1-d));g.imageSmoothingEnabled=false}
+}
 function enterNode(n,trap){
  map.cur=n;map.visited.push(n.id);nodeType=n.type;corpses=[];
  if(n.type=='rest'){inv.bandage++;log('🔥 야영지에 도착했다. 모닥불 곁에서 붕대를 하나 만들었다','#ffd36b');return rest()}
- if(n.type=='treasure')return treasure(rollLoot());
+ if(n.type=='treasure'){n.sword&&=!!bearer();return n.sword?shrine():treasure(rollLoot())} // 성기사가 그 전에 죽었으면 보통 보물
  if(n.type=='recruit'){
   rollOffers(LV0[stage]+Math.floor(n.r/2));return camp(RECRUIT_MSG);
  }
@@ -893,11 +942,11 @@ const CHAIN=60; // 사슬 그림의 길이. 이 간격으로 이어 붙인다
 function drawChain(x0,y0,x1,y1){if(!imgOk(MKIMG))return;const i=FXN.indexOf('chain')-25,len=Math.hypot(x1-x0,y1-y0);g.save();g.translate(x0,y0);g.rotate(Math.atan2(y1-y0,x1-x0)-Math.PI/2);
  for(let d=0;d<len;d+=CHAIN){const h=Math.min(CHAIN,len-d);g.drawImage(MKIMG,i%5*FXC+FXC/2-10,(i/5|0)*FXC+(FXC-CHAIN)/2,20,h,-7,d,14,h)}g.restore()}
 // 시전 순간(타격 전) 연출
-const CAST={arrow:'bow',curse:'curse',spore:'spore',holy:'holy',light:'holy',ward:'holy',stance:'swing',horn:'horn',taunt:'taunt',hook:'chain',cage:'chain',raise:'curse',heal:'heal'};
+const CAST={arrow:'bow',curse:'curse',spore:'spore',holy:'holy',light:'holy',ward:'holy',pray:'curse',stance:'swing',horn:'horn',taunt:'taunt',hook:'chain',cage:'chain',raise:'curse',heal:'heal'};
 function preFx(k,u,targets,s){
  const dir=u.side=='h'?1:-1,[fly,,cry]=fxArt(k,s);sfx(cry||CAST[k]||'swing');
  if(fly)targets.forEach(t=>fxAdd('proj',{n:fly,a:u,t,dur:k=='curse'||k=='spore'?380:300}));
- else if(k=='stance')fxAdd('ring',{x:ux(u),y:uy(u),col:'#e8e2d0',r0:60,r1:18,dur:400});
+ else if(k=='stance'||k=='pray')fxAdd('ring',{x:ux(u),y:uy(u),col:k=='pray'?CURSED[0]:'#e8e2d0',r0:60,r1:18,dur:400});
  else if((k=='horn'||k=='taunt')&&!s.windup){fxAdd('pop',{n:'shout',x:ux(u)+dir*52,y:uy(u)-14,dir,push:34,dur:600});fxAdd('ring',{x:ux(u),y:uy(u),col:k=='horn'?'#ffd36b':'#6ab0ff',r0:15,r1:100,dur:600})}
  else if(k=='hook')targets.forEach(t=>fxAdd('chain',{a:u,t,dur:650}));
 }
@@ -958,7 +1007,7 @@ function drawFx(now,dt){
 // ── 전투 ──
 function useSkill(u,s,mine,foes,pk){ // 결과의 blocked: 방패병 때문에 노리던 적에게 못 닿음
  const p=mine.indexOf(u);
- if(!s||!s.from.includes(p)||(s.if&&!s.if(u,mine)))return null;
+ if(!s||!s.from.includes(p)||(s.if&&!s.if(u,mine))||s.pay&&u.hp<1)return null;
  if(s.jail){ // 밖에 셋은 있어야 가둔다. 쇠창살(slot)은 자리를 보므로 도발로 못 막는다
   if(foes.length<3||jailFull(u))return null;
   if(s.slot)return foes[slot]?{s,targets:[foes[slot]]}:null;
@@ -1055,6 +1104,7 @@ async function rotTick(u){
  if(u.dead){sfx('death');if(H.some(h=>h.spread)||cells.some(c=>c.u.spread)){const i=E.indexOf(u);for(const n of[E[i-1],E[i+1]])if(n&&!n.bud&&!n.tomb){n.plague=Math.min(10,(n.plague||0)+Math.ceil(u.plague/2));n.rotBy=u.rotBy;float(n,'전염','#a8e05a')}}}
  await wait(u.dead?800:350);if(u.dead)tidy();else doors();return u.dead;
 }
+const sip=(t,u)=>{for(let i=0;i<9;i++){const life=350+i*45;pts.push({x:ux(t)+R(-8,8),y:uy(t)+R(-8,8),vx:(ux(u)-ux(t))*16.7/life,vy:(uy(u)-uy(t))*16.7/life,col:'#c0282c',born:T(),life,sz:4,nograv:1})}}; // 핏방울이 때린 사람에게 옮겨 간다
 // 한 사람의 차례. 광대의 방울을 찬 사람은 전투마다 첫 차례에 한 번 더 행동한다
 async function turn(u){
  const free=!inCell(u);await act(u);
@@ -1066,7 +1116,7 @@ async function act(u){
  if(inCell(u))return; // 갇힌 사람은 움직이지 못한다
  if(u.plague&&!u.again&&await rotTick(u))return;
  active=u;await wait(350); // 누구 차례인지 먼저 보여줌
- if(!u.again)for(const k of['taunt','buff','braced','mark','leech','stance','web'])if(u[k])u[k]--; // 처형으로 얻은 추가 행동에서는 줄지 않음
+ if(!u.again)for(const k of['taunt','buff','braced','mark','leech','stance','web','pray'])if(u[k])u[k]--; // 처형으로 얻은 추가 행동에서는 줄지 않음
  if(u.stun){u.stun=false;u.wind=0;u.last=null;banner={t:`${u.name} — 기절`,born:T()};float(u,'기절','#aaa');log(`${u.name}: 기절해서 행동 못 함`,'#888');await wait(900);return}
  if(!u.again)u.n=(u.n||0)+1; // 이 전투에서 몇 번째 차례인가
  const c=decide(u,mine,foes);
@@ -1089,12 +1139,13 @@ async function act(u){
  setPose(u,'atk',1300);if(melee)u.lunge=T();if(win||melee)preFx(k,u,targets,s);
  await wait(RANGED[k]?380:k=='hook'?300:250);
  let slain=false;const parts=s.coin?[win?'앞면!':'뒷면, 꽝']:[];
+ if(s.pay){const v=Math.min(s.pay,u.hp-1);u.hp-=v;float(u,'-'+v,'#c2414b');burst(ux(u),uy(u),'#7a0c14',14,2.5);parts.push(`체력 ${v} 바침`)}
  if(!win&&s.recoil){const was=u.dying;setPose(u,'hit',1100);u.flash=T();hurt(u,s.recoil,parts);impactFx(k,u,u,{d:s.recoil,dead:u.dead,dying:u.dying&&!was},s)}
  for(const t of win?targets:[]){
   if(s.dmg&&Math.random()<evNow(t)){setPose(t,'dodge',1100);float(t,'회피','#9cf');impactFx(k,u,t,'dodge');parts.push(`${t.name} 회피`);if(t.riposte&&!t.dying&&!t.stun&&foes.indexOf(t)<2&&!u.dead)await riposte(t,u,parts);continue}
   if(s.dmg){setPose(t,'hit',1100);t.flash=T();
    let d=R(...s.dmg)+u.bonus+gs(u,'dmg')+(u.buff?2:0)+menace(u,t);
-   d=edge(d+rageOf(u,s),u,isMelee(s)?'melee':'far');const lit=s.lit&&u.ward;if(lit)d+=s.lit;if(u.plague)d=Math.max(1,d-Math.floor(u.plague/5));
+   d=edge(d+rageOf(u,s),u,isMelee(s)?'melee':'far');const lit=s.lit&&u.ward;if(lit)d+=s.lit;if(u.plague)d=Math.max(1,d-Math.floor(u.plague/5));if(u.pray)d=Math.ceil(d*PRAY[0]);
    if(s.coin)d*=s.coin;
    const crit=Math.random()<.08+(s.crit||0)+(u.crit||0);if(crit)d=Math.ceil(d*(1.5+(u.side=='h'?.15*bn('crit'):0)));
    if(t.mark)d+=t.markAmt;if(s.vs&&t.braced)d+=s.vs; // 배수 계산이 끝난 뒤 더함
@@ -1102,12 +1153,14 @@ async function act(u){
    if(s.all&&gs(t,'half'))d=Math.ceil(d/2),parts.push('깃털 망토가 절반을 막음');
    const less=t.side=='h'?foes.indexOf(t)<2?.03*bn('front'):.06*bn('rear'):0;if(less)d=Math.max(1,frac(d*(1-less)));
    if(foes[0]===t&&gs(t,'guard'))d=Math.max(1,d-gs(t,'guard'));
+   if(t.pray)d=Math.ceil(d*PRAY[1]);
    if(u.side=='h')u.dealt=(u.dealt||0)+Math.min(d,Math.max(0,t.hp)); // 가지치기가 겨눌 사람을 고르는 데 씀
    const w=t.ward,wasDying=t.dying;if(w){t.ward=null;if(!wasDying)d=Math.max(1,d-Math.ceil(d/w.n));parts.push('가호가 깨짐');sfx('block');fxAdd('pop',{n:'wardBreak',x:ux(t),y:uy(t)-24,dir:1,dur:500})}
    const was=Math.max(0,t.hp);hurt(t,d,parts,crit,w?.5:1);impactFx(k,u,t,{d,crit,dead:t.dead,dying:t.dying&&!wasDying},lit?{n:'가호 실린 망치'}:s);
    if(has(u,'life')&&was&&u.hp<u.max){const v=Math.min(d,was,u.max-u.hp);u.hp+=v;float(u,'+'+v,ELITE.life.c);parts.push(`${u.name} +${v}`)}
+   if(s.drain&&!u.noheal){const v=Math.floor((was-Math.max(0,t.hp))*s.drain);if(v>0){heal(u,v,parts);impactFx('heal',u,u,'heal');sip(t,u)}}
    if(w&&w.back&&!u.dead){u.flash=T();fxAdd('glow',{u,col:'255,226,150',dur:500});hurt(u,w.back,parts);felled(t,u,parts)}
-   if(t.leech&&u.side=='h'&&u.hp<=u.max/2&&!u.noheal){heal(u,t.leechAmt,parts);impactFx('heal',u,u,'heal');for(let i=0;i<9;i++){const life=350+i*45;pts.push({x:ux(t)+R(-8,8),y:uy(t)+R(-8,8),vx:(ux(u)-ux(t))*16.7/life,vy:(uy(u)-uy(t))*16.7/life,col:'#c0282c',born:T(),life,sz:4,nograv:1})}} // 핏방울이 때린 사람에게 옮겨 간다
+   if(t.leech&&u.side=='h'&&u.hp<=u.max/2&&!u.noheal){heal(u,t.leechAmt,parts);impactFx('heal',u,u,'heal');sip(t,u)}
    if(s.leech&&!t.dead){t.leech=s.leech;t.leechAmt=s.amt;float(t,'거머리','#e06a5a');parts.push(`${t.name}에게 거머리가 붙음`)}
    if(s.stun&&!t.dead&&!t.bud&&!t.tomb&&Math.random()<(s.stun+(u.side=='h'?.05*bn('stun'):0))*(t.stunRes??1)){if(gs(t,'nostun')){float(t,'정신을 붙든다','#cfe');parts.push(`${t.name} 기절하지 않음`)}else{t.stun=true;t.wind=0;float(t,'기절','#fff');parts.push(`${t.name} 기절`)}}
    if(s.pull&&!t.dead){pull(t,s.pull,parts);if(!t.bud&&!t.tomb)t.braced=2} // 끌린 쪽은 적이든 아군이든 자기 차례가 두 번 올 때까지 다시 안 끌림
@@ -1128,6 +1181,7 @@ async function act(u){
   if(s.windup){u.wind=1;float(u,'힘을 모은다','#ffb347');parts.push('다음 차례에 크게 내리친다')}
   if(s.encore){float(t,'앙코르!','#e08ad0',true);parts.push(`${t.name}${josa(t.name,'이','가')} 한 번 더 움직인다`)}
   if(s.ward){t.ward={n:Math.min(s.ward,t.ward?t.ward.n:9),back:s.back||t.ward&&t.ward.back};float(t,'가호','#ffe296');fxAdd('glow',{u:t,col:'255,226,150',dur:700});parts.push(`${t.name} 가호`)}
+  if(s.pray){u.pray=s.pray;fxAdd('glow',{u,col:'216,20,31',dur:900});parts.push(`${s.pray-1}턴간 주는 피해와 받는 피해 증가`)}
   if(s.stance){u.stance=s.stance;parts.push('반격을 노린다')}
   if(s.taunt){u.taunt=s.taunt;parts.push('적의 시선을 끈다')}
   if(s.aura){t.buff=s.dur||3;/* 자기 턴 시작마다 1씩 줄어서 실제로 2턴 동안 효과 */float(t,'고양!','#ffd36b');impactFx(k,u,t,'buff');parts.push(`${t.name} 고양`)}
@@ -1218,7 +1272,7 @@ async function roundEnd(){
  slot=-1;
  if(E.some(x=>x.warden&&!jailFull(x))&&H.length>2){slot=R(0,H.length-1);slotT=T();banner={t:`쇠창살이 ${slot+1}번 자리 위에 매달린다`,born:slotT};log(`쇠창살이 ${slot+1}번 자리 위에 매달렸다. 간수의 차례에 그 자리에 선 사람이 갇힌다`,'#ff8a5a');await wait(900)}
 }
-const freshen=()=>{for(const c of[...cells])unlock(c);slot=-1;lastJail=lastAct=lastName=null;for(const h of H){h.noheal=h.n=0;h.last=null;h.web=0;h.prune=0;h.dealt=0;h.rose=h.rang=false;h.ward=null}}; // 전투 앞뒤로 이 전투에만 쓰는 상태를 비움
+const freshen=()=>{for(const c of[...cells])unlock(c);slot=-1;lastJail=lastAct=lastName=null;for(const h of H){h.noheal=h.n=0;h.last=null;h.web=0;h.prune=0;h.dealt=0;h.rose=h.rang=false;h.ward=null;h.pray=0}}; // 전투 앞뒤로 이 전투에만 쓰는 상태를 비움
 // 결투가: 회피 직후 때린 적에게 반격
 async function riposte(t,u,parts){
  await wait(350);setPose(t,'atk',900);setPose(u,'hit',900);u.flash=T();t.lunge=T();float(t,'반격!','#ffd36b');
@@ -1259,17 +1313,17 @@ async function battle(){
 // ── 저장: 전투 밖에서 상태가 바뀔 때마다(renderPrep) localStorage에 기록. 전투 도중은 저장 안 함 ──
 // ponytail: 전투 중 새로고침하면 전투 직전 상태로 돌아감(재도전 가능). 막으려면 전투 시작 때 결과를 미리 굴려 저장해야 함
 const SAVE='darkrpg-save-v1';
-const packU=u=>({trait:u.trait,key:u.key,fkey:u.fkey,name:u.name,hp:u.hp,max:u.max,bonus:u.bonus,tr:u.tr,gear:u.gear,rules:u.rules,inj:u.inj,lv:u.lv,xp:u.xp,perks:u.perks,pend:u.pend,opts:u.opts});
+const packU=u=>({trait:u.trait,key:u.key,fkey:u.fkey,name:u.name,hp:u.hp,max:u.max,bonus:u.bonus,tr:u.tr,gear:u.gear,rules:u.rules,inj:u.inj,lv:u.lv,xp:u.xp,perks:u.perks,pend:u.pend,opts:u.opts,told:u.told});
 const unpackU=(o,side)=>{const u=side=='h'?hero(o.key,o.name,TRAITS[o.trait]?o.trait:undefined):mk({...FOES[o.fkey],fkey:o.fkey,name:o.name},side);
  if(side=='h'){const pk=o.perks||[],ok=pk.filter(k=>PERKS[k]);ok.forEach(k=>PERKS[k].f(u)); // 없어진 강화는 빼고 다시 고르게 해 줌
   Object.assign(u,{lv:o.lv||0,xp:o.xp||0,perks:ok,pend:(o.pend||0)+pk.length-ok.length,opts:o.opts&&o.opts.every(k=>PERKS[k])?o.opts:null});
   o.rules=(o.rules||[]).filter(r=>COND[r.c]&&(r.s=='move'||r.s=='swap'||skl(u,r.s)))} // 강화를 다시 적용한 뒤 저장된 체력·피해로 덮어씀
- return Object.assign(u,{hp:o.hp,max:o.max,bonus:o.bonus||0,tr:o.tr,gear:o.gear,rules:o.rules,inj:o.inj})};
+ return Object.assign(u,{hp:o.hp,max:o.max,bonus:o.bonus||0,tr:o.tr,gear:o.gear,rules:o.rules,inj:o.inj,told:o.told})};
 function save(){
  if(phase=='end'||phase=='pick'){localStorage.removeItem(SAVE);return}
  if(phase=='battle')return;
- const four=H.map(h=>h.key);if(four.length==4&&four.join()!=meta.last?.join()){meta.last=four;keepMeta();get(four.map(k=>TITLEIMG[k]))} // 첫 화면에 나올 넷. 누가 죽어도 넷이 다 있던 마지막 모습으로 남는다
- localStorage.setItem(SAVE,JSON.stringify({phase,stage,oath,msg:info.textContent,nodeType,inv,bag,restPick,runWins,policy,v:3,loot:loot&&!loot.took?{g:loot.g,i:loot.i}:null,boon,
+ const four=H.map(h=>h.key=='caliber'?'paladin':h.key);if(four.length==4&&four.join()!=meta.last?.join()){meta.last=four;keepMeta();get(four.map(k=>TITLEIMG[k]))} // 첫 화면에 나올 넷. 누가 죽어도 넷이 다 있던 마지막 모습으로 남는다
+ localStorage.setItem(SAVE,JSON.stringify({phase,stage,oath,msg:info.textContent,nodeType,inv,bag,restPick,runWins,policy,v:3,loot:loot&&!loot.took?{g:loot.g,i:loot.i,sword:loot.sword}:null,boon,
   H:H.map(packU),E:E.map(packU),offers:offers.map(packU),sel:H.indexOf(sel),called:H.indexOf(called),greet:!!talk?.npc?.lord,
   map:{rows:map.rows,cur:map.cur&&map.cur.id,visited:map.visited}}));
 }
@@ -1282,8 +1336,8 @@ function load(){
  if(!d.v)for(const h of H)if(h.gear=='chain')h.max+=GEAR.chain.hp; // 장비를 늘리기 전의 저장: 허리띠에 새로 붙은 체력
  const byId={};d.map.rows.flat().forEach(n=>{byId[n.id]=n;if(n.type=='elite')n.tr??=rollTr()}); // 특성이 생기기 전의 저장에는 지금 정해 준다
  map={rows:d.map.rows,byId,cur:d.map.cur?byId[d.map.cur]:null,visited:d.map.visited};
- sel=H[d.sel]||H[0];log('── 저장된 원정을 이어 갑니다 ──','#ffd36b');
- if(d.phase=='gate')gate();else if(d.phase=='setup'){called=H[d.called];setup(d.msg);const l=d.greet&&E.find(e=>e.lord);if(l)talkStart(l)}else if(d.phase=='camp'&&d.restPick)rest();else if(d.phase=='camp'&&d.loot)treasure(Array.isArray(d.loot.g)?d.loot:rollLoot());else if(d.phase=='camp'){offers=(d.offers||[]).map(o=>unpackU(o,'h'));camp(d.msg)}else toMap();
+ sel=H[d.sel]||H[0];get(H.flatMap(h=>[IMG[h.spr],FACE[h.spr]]),true);log('── 저장된 원정을 이어 갑니다 ──','#ffd36b'); // 첫 화면의 넷과 다를 수 있다(칼리버 X, 새 동료)
+ if(d.phase=='gate')gate();else if(d.phase=='setup'){called=H[d.called];setup(d.msg);const l=d.greet&&E.find(e=>e.lord);if(l)talkStart(l)}else if(d.phase=='camp'&&d.restPick)rest(true);else if(d.phase=='camp'&&d.loot?.sword&&bearer())shrine(true);else if(d.phase=='camp'&&d.loot)treasure(Array.isArray(d.loot.g)?d.loot:rollLoot());else if(d.phase=='camp'){offers=(d.offers||[]).map(o=>unpackU(o,'h'));camp(d.msg)}else toMap();
  return true;
 }
 
@@ -1572,7 +1626,7 @@ function drawTest(msg=''){const g=(k,t)=>[1,2,3,4].map(n=>`<button data-t="${k}$
  <h3>고약한 편성 만나기 (레벨 ${Object.values(BOSS_LV).join(' · ')})</h3><div class=g>${g('trap',n=>['','갈고리 셋','방패 두 겹','깃털비 둘','앙코르'][n])}</div>
  <h3>정예 만나기 (레벨 ${Object.values(BOSS_LV).join(' · ')})</h3><div class=g>${g('elite',n=>n+'스테이지<br>정예')}</div>
  <h3>영웅 고르기</h3><div class="g w"><button data-t=all aria-pressed=${showAll}>모든 영웅 보기 · ${showAll?'켜짐':'꺼짐'}</button><button data-t=pick>고르기 화면으로 (새 원정)</button></div>
- <h3>전투 · 물건</h3><div class="g w"><button data-t=items>모든 장비와 아이템 받기</button><button data-t=coin>${COIN} 100 받기</button><button data-t=heal>파티 모두 회복 (부상도)</button><button data-t=weak>적 체력 1로 만들기</button></div>`}
+ <h3>전투 · 물건</h3><div class="g w"><button data-t=items>모든 장비와 아이템 받기</button><button data-t=coin>${COIN} 100 받기</button><button data-t=heal>파티 모두 회복 (부상도)</button><button data-t=weak>적 체력 1로 만들기</button><button data-t=sword>칼리버 X 만나기</button></div>`}
 const cure=h=>{h.max+=4*(h.inj||0);h.inj=0;h.hp=h.max;h.dying=false};
 // 레벨을 L로: 모자라면 무작위 강화로 올리고, 넘치면 같은 사람(이름·성격·규칙·장비)을 처음부터 다시 키움
 function fitLevel(h,L){
@@ -1589,6 +1643,7 @@ function jump(st,boss,trap){ // trap: 고약한 편성이면 'combat', 정예면
 testEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.t,n=+k.slice(-1);let m='';
  if(k=='close')return drawer(testEl,false);
  if(n){drawer(testEl,false);return jump(n,k.startsWith('boss'),{trap:'combat',elite:'elite'}[k.slice(0,-1)])}
+ if(k=='sword'){drawer(testEl,false);if(!bearer()){const i=Math.max(0,H.findIndex(h=>h.key=='caliber'||h.key=='knight'));H[i]=hero('paladin')}jump(3);return enterNode(map.rows[3][0])}
  if(k=='pick'){drawer(testEl,false);if(phase=='battle'){localStorage.removeItem(SAVE);sessionStorage.setItem('boot','pick');return location.reload()}return newRun(true)}
  if(k=='all'){showAll=!showAll;localStorage.setItem('darkrpg-all',showAll?'1':'0');if(phase=='pick')H=H.filter(h=>POOL().includes(h.key));m=showAll?'잠긴 영웅까지 고르기 화면과 고용에 나옵니다':'해금한 영웅만 나옵니다'}
  if(k=='items'){for(const g in GEAR)if(!bag.includes(g)&&!H.some(h=>h.gear==g))bag.push(g);for(const i in ITEMS)inv[i]=Math.max(9,inv[i]||0);m='장비는 종류마다 하나, 회복 아이템은 9개씩 채웠습니다'}
@@ -1608,7 +1663,7 @@ $('spd').onclick=e=>{speed=speed>=4?1:speed*2;e.target.textContent=`속도 x${sp
 cv.onclick=e=>{
  const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*960/r.width,my=(e.clientY-r.top)*440/r.height;
  if(phase=='map'){const n=avail().find(n=>Math.hypot(n.x-mx,n.y-my)<28);if(n){sfx('step');enterNode(n)}return}
- if(phase=='camp'&&loot&&!loot.opened&&Math.abs(mx-LOOT_X)<50&&my>chestY(T())-30&&my<chestY(T())+60)return openLoot();
+ if(phase=='camp'&&loot?.g&&!loot.opened&&Math.abs(mx-LOOT_X)<50&&my>chestY(T())-30&&my<chestY(T())+60)return openLoot();
  if(phase=='setup'||phase=='camp'){const h=H.find(u=>Math.abs(u.x-mx)<40&&my>190&&my<370);if(h){sel=h;renderPrep()}}
 };
 
@@ -1622,6 +1677,7 @@ function drawSpr(u,x,pose,flash,now){
  if(u.dying&&!u.dead)g.filter='grayscale(.7) brightness(.75)';
  if(u.aura&&pose!='down'){g.save();g.filter='none';g.shadowColor=`rgba(165,8,8,${.3+.7*u.aura})`;g.shadowBlur=(6+20*u.aura)*(1+.25*Math.sin(now/170)); // 분노: 몸을 따라 도는 핏빛
   for(let i=0;i<(u.aura>.6?3:u.aura>.3?2:1);i++)g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);g.restore()}
+ if(u.key=='caliber'&&!u.dead)[['#000',26],['#000',26],[CURSED[0],u.pray?24:13]].forEach(([c,b],i)=>{g.save();g.globalAlpha*=i<2?1:(u.pray?.85:.6)+.15*Math.sin(now/(u.pray?200:420));g.shadowColor=c;g.shadowBlur=b*S;g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);g.restore()}); // 칼리버 X: 정예처럼 몸을 두르는 검고 빨간 기운. 기도하는 동안 짙어진다
  if(u.tr&&!u.dead)u.tr.forEach((k,i)=>{const a=glowOf(u,k)*(u.tr.length>1?.55+.45*Math.sin(now/520-i*2*Math.PI/u.tr.length):.85+.15*Math.sin(now/420));if(!(a>.05))return; // 정예: 특성마다 제 색의 기운. 여럿이면 번갈아 짙어진다
   g.save();g.shadowColor=ELITE[k].c+Math.round(a*255).toString(16).padStart(2,'0');g.shadowBlur=16*S;g.drawImage(im,f*fw,0,fw,fh,-fw/2,-fh,fw,fh);g.restore()});
  if(u.bud&&!u.dead){ // 봉오리: 남은 라운드를 글자 대신 벌어지는 모습으로. 마지막 라운드에는 벌어진 그림 + 두근거림 + 속에서 새는 빛
@@ -1675,7 +1731,7 @@ function drawCells(now,front){
 const drawSprAt=(u,now)=>drawSpr({...u,cellIn:true},0,u.dying?'hit':'idle',false,now);
 // ── 양피지 지도: 바탕(map/parchment.webp)과 칸 아이콘(map/icons.webp, 3×2)은 그림, 길·칸·위치는 코드 ──
 // 그림이 없거나 아직 안 불렸으면 코드로 만든 종이와 잉크색 이모지로 대신한다
-const MAPIMG={bg:art('map/parchment.webp'),ico:art('map/icons.webp')};
+const MAPIMG={bg:art('map/parchment.webp'),ico:art('map/icons.webp'),sword:art('sprites/caliber.webp')};
 const ICO_AT={combat:0,elite:1,rest:2,treasure:3,recruit:4,boss:5},INK='#3b2414',RED_INK='#7a1f14';
 const imgOk=i=>i.complete&&i.naturalWidth>0;
 let paperC=null;
@@ -1720,9 +1776,9 @@ function drawMap(now){
    g.strokeStyle='rgba(255,180,150,.35)';g.lineWidth=2;g.beginPath();g.arc(n.x-3,n.y-3,sz*.42,3.6,5.2);g.stroke()}
   if(a){g.strokeStyle=`rgba(122,31,20,${.55+.45*Math.sin(now/250)})`;g.lineWidth=2.5;g.beginPath(); // 갈 수 있는 칸: 잉크 동그라미
    for(let t=0;t<=1.05;t+=.05){const r=sz*.62+Math.sin(t*19+hash(n.id))*1.5,an=t*Math.PI*2-1;t?g.lineTo(n.x+Math.cos(an)*r,n.y+Math.sin(an)*r):g.moveTo(n.x+Math.cos(an)*r,n.y+Math.sin(an)*r)}g.stroke()}
-  g.globalAlpha=a||v||boss||n===map.cur?1:.7;mapIcon(n.type,n.x,n.y,sz);
+  g.globalAlpha=a||v||boss||n===map.cur?1:.7;const sword=n.sword&&(v||bearer());if(sword&&imgOk(MAPIMG.sword)){g.fillStyle='rgba(40,20,8,.55)';g.beginPath();g.ellipse(n.x,n.y+22,15,4,0,0,7);g.fill();g.drawImage(MAPIMG.sword,0,0,160,96,n.x-60,n.y-28,120,50)}else mapIcon(n.type,n.x,n.y,sz); // 검: 작아도 읽히게 자루와 칼날 위쪽만, 옆으로 1.4배 넓혀 땅에 꽂는다
   if(v&&n!==map.cur){g.strokeStyle=RED_INK;g.lineWidth=2.5;g.beginPath();g.moveTo(n.x-9,n.y+sz*.3-9);g.lineTo(n.x+9,n.y+sz*.3+9);g.moveTo(n.x+9,n.y+sz*.3-9);g.lineTo(n.x-9,n.y+sz*.3+9);g.stroke()} // 지나온 칸: 붉은 X
-  g.font='bold 11px "Malgun Gothic"';g.fillStyle=INK;g.fillText(NODE[n.type].t,n.x,n.y+sz/2+14);g.globalAlpha=1;
+  g.font='bold 11px "Malgun Gothic"';g.fillStyle=INK;g.fillText(sword?'???':NODE[n.type].t,n.x,n.y+sz/2+14);g.globalAlpha=1;
  }
  g.imageSmoothingEnabled=false;
 }
@@ -1737,6 +1793,7 @@ function drawDoor(now,front){
 }
 // 분노 보너스가 붙으면 핏빛 기운이 돌고, 클수록 짙어진다. 보너스가 오르는 순간에는 한 번 확 번진다
 function rageFx(u,x,dt,dim){
+ if(u.key=='caliber'&&!u.dead&&!dim&&Math.random()<(u.pray?.6:.25)*dt)bloodMote(x,CURSED);
  const s=u.skills.find(s=>s.rageMax);if(!s)return;const n=u.dead?0:rageOf(u,s),up=n>(u.rageN??n);u.rageN=n;u.aura=n/s.rageMax;
  if(up){fxAdd('glow',{u,col:'220,25,25',dur:600});for(let i=0;i<10;i++)bloodMote(x)}
  if(n&&!dim&&Math.random()<(.08+.6*u.aura)*dt)bloodMote(x);
@@ -1747,10 +1804,11 @@ function traitFx(u,x,dt,dim){
  if(!u.tr||u.dead||dim)return;const k=pick(u.tr),a=glowOf(u,k);
  if(Math.random()<.2*a*dt)pts.push({x:x+R(-30,30),y:R(230,318),vx:(Math.random()-.5)*.3,vy:-.5-Math.random()*.8,col:ELITE[k].c,born:T(),life:700+Math.random()*600,sz:R(2,3),nograv:1});
 }
-const bloodMote=x=>pts.push({x:x+R(-24,24),y:R(225,316),vx:(Math.random()-.5)*.4,vy:-.6-Math.random()*1.1,col:pick(['#d0241a','#a8120e','#7d0d0d']),born:T(),life:600+Math.random()*600,sz:R(2,4),nograv:1});
+const CURSED=['#d8141f','#7a0c14','#050304','#050304']; // 칼리버 X의 기운: 검정과 핏빛
+const bloodMote=(x,c=['#d0241a','#a8120e','#7d0d0d'])=>pts.push({x:x+R(-24,24),y:R(225,316),vx:(Math.random()-.5)*.4,vy:-.6-Math.random()*1.1,col:pick(c),born:T(),life:600+Math.random()*600,sz:R(2,4),nograv:1});
 function drawBattle(now){
  // 카메라: 행동 중이면 관여한 유닛들 가운데로 당겨짐(다키스트 던전식 클로즈업)
- const tz=focus?1.3:1,tcx=focus?focus.reduce((a,u)=>a+u.x,0)/focus.length:talk&&!talk.npc?TALK_X:480,door=talk?.npc==OLD;
+ const tz=focus?1.3:1,tcx=focus?focus.reduce((a,u)=>a+u.x,0)/focus.length:talk&&!talk.npc&&!talk.stay?TALK_X:480,door=talk?.npc==OLD;
  cam.z+=(tz-cam.z)*.1;cam.x+=(tcx-cam.x)*.1;const dim=(cam.z-1)/.3;
  const dt=Math.min(3,(now-(drawBattle.last||now))/16.7);drawBattle.last=now;shake*=Math.pow(.86,dt);
  g.save();g.translate(480+(Math.random()-.5)*shake,300+(Math.random()-.5)*shake);g.scale(cam.z,cam.z);g.translate(-cam.x,-300);
@@ -1766,8 +1824,8 @@ function drawBattle(now){
  for(const c of corpses){g.globalAlpha=1-(now-c.born)/1500;g.fillStyle='rgba(0,0,0,.6)';g.beginPath();g.ellipse(c.u.x,320,high(c.u)*.45,6,0,0,7);g.fill();drawSpr(c.u,c.u.x,'down',false,now);g.globalAlpha=1}
  if(dim>.01){g.fillStyle=`rgba(0,0,0,${.6*dim})`;g.fillRect(-500,-300,1960,900)}
  drawCells(now,true);if(trap&&hot)drawTrap(now);
- const night=phase=='camp'&&nodeType=='rest'&&!talk;if(night)drawCamp(now);
- if(phase=='camp'&&loot)drawLoot(now);
+ const night=phase=='camp'&&nodeType=='rest'&&(!talk||talk.stay);if(night)drawCamp(now);
+ if(phase=='camp'&&loot)loot.sword?drawShrine(now):drawLoot(now);
  g.textAlign='center';const named=phase=='battle'?tombOf()?.who:null; // 묘비에 이름이 새겨지는 사람
  if(door)drawDoor(now);let front=door; // front: 문 앞쪽 그림을 아직 안 그렸다. 문 안에 든 사람(앞줄부터)을 다 그린 뒤에 덮는다
  for(const u of talk&&!talk.out&&talk.L[talk.k].p?[]:[...H,...E]){
@@ -1840,10 +1898,10 @@ requestAnimationFrame(draw);
 // 그림 받기. 한 묶음이 끝나야 다음 묶음을 받아서 급한 그림이 밀리지 않는다: 첫 화면의 배경과 넷 → 그 넷의 얼굴과 몸 → 무대와 지도 → 나머지 영웅 → 이번 스테이지와 결과 창 → 나머지
 // 순서가 오기 전에 필요해진 얼굴은 talkStart가, 첫 화면에 새로 나올 넷은 save가 먼저 부른다
 (async()=>{
- const four=H?.length?H.map(h=>h.key):meta.last||START,heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),faces=Object.values(FACE),st=phase=='title'&&saved()?.stage||stage,now=BG[st].map(l=>l.i),fx=[FXIMG,MKIMG,ITEMIMG],title=phase=='title';
+ const four=H?.length?H.map(h=>h.key=='caliber'?'paladin':h.key):meta.last||START,heroes=Object.values(HEROES).map(d=>IMG[d.spr]),maps=Object.values(MAPIMG),faces=Object.values(FACE),st=phase=='title'&&saved()?.stage||stage,now=BG[st].map(l=>l.i),fx=[FXIMG,MKIMG,ITEMIMG],title=phase=='title';
  if(title)await get([BG.door[0].i,...four.map(k=>TITLEIMG[k])],true);
  await get([...four.map(k=>FACE[HEROES[k].spr]),...four.map(k=>IMG[HEROES[k].spr]),...(title?[]:now)],true);firstPics();
- for(const group of[title||phase=='map'?[...now,...maps]:[...fx,...E.map(e=>IMG[e.spr])],[...heroes,...faces],[...fx,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[st].map(k=>IMG[FOES[k].spr]),...(st==3?[IMG.garden_bud]:st==1?[IMG.tombstone,BG.door[0].i,DOORIMG]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i),DOORIMG]])await get(group);
+ for(const group of[title||phase=='map'?[...now,...maps]:[...fx,...E.map(e=>IMG[e.spr])],[...heroes,...faces],[...fx,...maps,...now,...Object.values(RES_IMG),...{1:['sk','sp','hk','ar','nc'],2:['gd','st','gh','wh','wl','tb'],3:['gd','tw','wb','fr','pr','bb'],4:['dg','nu','sc','jk','cl','wd']}[st].map(k=>IMG[FOES[k].spr]),...(st==3?[IMG.garden_bud,IMG.tombstone]:st==1?[IMG.tombstone,BG.door[0].i,DOORIMG]:[])],[...Object.values(IMG),...Object.values(BG).flat().map(l=>l.i),DOORIMG]])await get(group);
 })();
 </script>
 </html>
