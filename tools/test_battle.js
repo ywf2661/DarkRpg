@@ -285,14 +285,14 @@ const tests={
   assert.deepEqual(p.skills.map(s=>s.n),['검은 기도','종언']);assert.deepEqual([p.key,p.cls,p.gear,p.hp,p.max,p.bonus,p.ev,p.spd,p.lv],['caliber','성기사','sword',17,max,bonus,ev,spd,3]);
   assert.deepEqual(p.perks,['vow','hp','dmg']);assert.deepEqual(p.opts,['thirst','ev']);assert.equal(skill(p,'검은 기도').pray,4);assert.deepEqual(p.rules,[{c:'offPos',s:'move'}]);assert.equal(S.HEROES.caliber.skills[0].pray,3);
  },
- async '칼리버 X: 종언은 체력 8을 바치고 준 피해의 절반을 되찾는다. 1은 남기고, 빈사면 못 쓴다'(){
+ async '칼리버 X: 종언은 체력 8을 바치고 준 피해의 1/3을 되찾는다. 1은 남기고, 빈사면 못 쓴다'(){
   const p=full(h('caliber')),t=foe();S.setH([p]);S.setE([t]);skill(p,'종언').dmg=[10,10];p.rules=[{c:'always',s:'종언',p:'low'}];const go=async hp=>{p.hp=hp;t.hp=99;await S.turn(p);return[p.hp,99-t.hp]};
-  assert.deepEqual(await go(40),[37,10]);assert.deepEqual(await go(8),[6,10]);assert.deepEqual(await go(1),[6,10]);
+  assert.deepEqual(await go(40),[35,10]);assert.deepEqual(await go(8),[4,10]);assert.deepEqual(await go(1),[4,10]);
   t.ev=.75;await fixed(.5,async()=>assert.deepEqual(await go(40),[32,0]));t.ev=0;
-  p.hp=40;t.hp=4;S.setE([t,foe()]);await S.turn(p);assert.equal(p.hp,34); // 남은 체력만큼만 준 것으로 친다
+  p.hp=40;t.hp=4;S.setE([t,foe()]);await S.turn(p);assert.equal(p.hp,33); // 남은 체력만큼만 준 것으로 친다
   S.setE([foe()]);p.hp=0;p.dying=true;assert.equal(S.decide(p,[p],S.getE()),null);p.dying=false;
   p.hp=40;p.noheal=2;await S.turn(p);assert.equal(p.hp,32);
-  p.noheal=0;S.PERKS.thirst.f(p);S.setE([t]);assert.deepEqual(await go(40),[39,10]);
+  p.noheal=0;S.PERKS.thirst.f(p);S.setE([t]);assert.deepEqual(await go(40),[37,10]);
  },
  async '칼리버 X: 검은 기도는 2턴간 주는 피해 2배, 받는 피해 1.5배이고, 전투가 끝나면 사라진다'(){
   const p=full(h('caliber')),t=foe();S.setH([p]);S.setE([t]);skill(p,'종언').dmg=[10,10];p.rules=[{c:'always',s:'검은 기도'},{c:'always',s:'종언'}];
