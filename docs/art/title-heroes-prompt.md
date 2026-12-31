@@ -2,7 +2,7 @@
 
 첫 화면에는 **마지막에 함께한 넷**이 상반신으로 겹쳐 나온다(`docs/design/2026-12-30-title.md`). 누가 올지 모르므로 직업 열네 가지를 한 사람씩 따로 그리고, 겹치는 것은 게임이 한다. 같은 위험 앞에서 저마다 다르게 구는 모습이다(사용자): 때리려는 사람, 겁에 질린 사람, 기도하는 사람.
 
-**네 장 모두 받아서 게임에 넣었다(2026-12-30).** 한 장을 다시 뽑으면 같은 이름으로 `art/sheets/`에 넣고 `python -I tools/slice_title.py`를 돌린다. 한 사람씩 잘려 `prototype/sprites/title/`에 들어간다. 사람이 선 자리가 달라졌으면 그 파일 위쪽의 머리 위치(x)도 고친다.
+**네 장 모두 받아서 게임에 넣었다(2026-12-30). 5번 장도 넣었다(2026-12-31).** 한 장을 다시 뽑으면 같은 이름으로 `art/sheets/`에 넣고 `python -I tools/slice_title.py`를 돌린다. 한 사람씩 잘려 `prototype/sprites/title/`에 들어간다. 사람이 선 자리가 달라졌으면 그 파일 위쪽의 머리 위치(x)도 고친다.
 
 도박사의 꺾인 칼과 성기사의 뻗은 손은 다시 뽑아서 **그 부분만** 옛 장에 옮겼다. 다시 뽑은 장은 테두리가 얇아지거나 매끈해져서 통째로 바꾸면 다른 사람들과 어긋난다.
 
@@ -16,6 +16,7 @@
 | 2. 앞줄에 서는 이들: 피의 맹세자, 사형집행인, 결투가, 성기사 | `art/bg/title_ref_2.png`, 완성된 1번 장 | `art/sheets/title_2.png` |
 | 3. 뒤에 서는 이들: 등불지기, 거머리 의사, 역병숙주, 나팔수 | `art/bg/title_ref_3.png`, 완성된 1번 장 | `art/sheets/title_3.png` |
 | 4. 고용으로만 만나는 이들: 도박사, 갈고리 사냥꾼 | `art/bg/title_ref_4.png`, 완성된 1번 장 | `art/sheets/title_4.png` |
+| 5. 칼리버 X를 쥔 성기사 | `prototype/sprites/title/paladin.webp`, `art/sheets/portrait-paladin-caliber.png`, `art/sheets/caliber.png` | `art/sheets/title_5.png` |
 
 저장하는 대신 dd 폴더에 넣어도 된다. 다키스트 던전 그림은 첨부하지 않는다.
 
@@ -198,7 +199,63 @@ LAYOUT RULES (very important)
 - Fully transparent background (real alpha). No grid lines, frames, shadows, smoke, text, letters or numbers.
 ```
 
-## 결과가 어긋날 때 이어서 보낼 말
+## 5번 장: 칼리버 X를 쥔 성기사
+
+마지막 원정에서 성기사가 칼리버 X를 쥐었으면, 첫 화면에도 검을 쥔 모습이 나온다(`docs/design/2026-12-31-caliber-x.md`). 망치를 든 성기사는 뒤로 손을 뻗어 남을 막아선다. 검을 쥔 뒤에는 그 손이 앞으로 나가, **보이지 않는 누군가에게 손을 잡혀 끌려간다.** 검고 빨간 기운은 게임이 그린다(`auraOf`). 앞줄에 서면 손과 코등이가 화면 아래로 잘려서, 자를 때 44픽셀 올렸다.
+
+```text
+Create ONE single half-length character cut-out for the title screen of a 2D dark-fantasy pixel-art game: a paladin possessed by a cursed sword.
+
+REFERENCES
+- Image 1 is the finished title picture of the SAME man before he took the sword. Match its rendering exactly: the same pixel size, the same THICK near-black outline, the same gritty texture, the same muted colors, the same light, the same crop at the hips, the same head size compared to the body. Do NOT copy its pose, its expression or its hammer.
+- Image 2 shows his face now, after he took the sword. Copy this face, hair, halo ring, scarf and shoulder plate exactly.
+- Image 3 is the sword. Copy it exactly: round brass pommel, dark leather grip, brass crossguard with curled ends, violet diamond gem, ivory blade with a thin dark-red groove.
+
+HOW IT IS USED
+- The game layers this cut-out over three other people, like a tangled crowd: shoulders and arms overlap, the front ones hide the lower half of the ones behind. The game also mirrors it. So it must work alone, in any place, and mirrored.
+- The others react to a danger in front of them: one shoots, one prays, one is terrified. He is the only one who does not see it. The feeling must be readable in one second from the face and the hands.
+
+THE POSE: LED AWAY
+- An invisible someone has taken him by the hand and is leading him away, and he follows like a sleepwalker.
+- FAR ARM: reaches forward to the right at chest height, the elbow bent, the wrist limp. The gloved fingers are half closed, as if they were lying in another person's hand. There is NO other hand in the picture.
+- NEAR ARM (the one with the shoulder plate): holds the sword in front of the chest, the gloved fist clenched far too tightly around the grip. The sword points straight down, leaning only slightly. The pommel is below his chin. Pommel, grip, crossguard and gem are clearly visible in front of the chest. The blade runs down and leaves the figure at the bottom cut.
+- The upper body leans a little to the right, pulled along by the outstretched hand. The shoulders hang.
+- FACE: turned to the right, three-quarter view, the head tilted slightly to one side. Eyes wide open with dull red irises, empty and unfocused, looking past everything. Lips slightly parted. No fear, no anger, no smile. Ashen skin, dark hollows under the eyes, thin black veins from the neck to the jaw. At least one eye is not covered by the hair.
+- He is still a living human. No horns, no fangs, no black void instead of a face.
+- Exactly TWO arms, exactly TWO hands, exactly ONE sword. The war hammer is gone.
+
+BODY
+- Half length: from the top of the halo to the hips. At the bottom, the figure ends in a straight, horizontal cut across the hips.
+- The face and both hands are in the UPPER HALF of the figure. The lower third holds nothing important, because it is often hidden.
+- The head stands near the middle of the width. The halo ring stands behind the head.
+- Compact silhouette: the outstretched hand stays close enough that the figure is not wider than 90% of its height.
+- The sword is never lifted above the head and never stands beside the face.
+- Realistic adult proportions, dirty and tired. Not a hero, not anime.
+
+STYLE
+- Chunky pixel art, visible equal square pixels, thick near-black outline. The whole figure is built from about as many pixels in height as Image 1.
+- Cold, pale blue moonlight comes from straight above and behind, a thin rim on BOTH shoulders and on top of the head. The face is lit softly from the front and is the clearest part.
+- No red light, no aura, no smoke, no glow, no particles. The game draws those effects itself.
+- Not a comic book, no black ink hatching, no smooth painting, no soft blur.
+
+LAYOUT RULES (very important)
+- Canvas: square, 1024 x 1024. One person only, centered, about 88% of the canvas height, with empty space above, left and right.
+- One connected piece. No second person, no ghost, no scenery.
+- Fully transparent background (real alpha). No frame, shadow, text, letters or numbers.
+```
+
+| 문제 | 이어서 보낼 문장 |
+|---|---|
+| 테두리가 얇거나 그림이 매끈함 | `Keep the figure identical, but redraw it exactly in the style of Image 1: bigger square pixels, a much thicker near-black outline, rougher texture.` |
+| 누군가의 손이나 유령이 그려짐 | `Remove the other hand. Nobody else is in the picture. His own fingers are half closed around nothing.` |
+| 구걸하거나 붙잡으려는 것처럼 보임 | `He is not begging and not grabbing. The wrist is limp and the fingers are relaxed, as if someone else were holding his hand and pulling him gently.` |
+| 화난 악당처럼 보임 | `He is not angry and not evil. Relax the eyebrows and the mouth. His face is empty, as if he were sleepwalking.` |
+| 검이 얼굴 옆으로 올라옴 | `Lower the sword: it points straight down, and the pommel is below his chin.` |
+| 뻗은 손이 너무 멀리 나감 | `Bend the elbow more. The outstretched hand stays closer to the body, so that the figure is not wider than 90% of its height.` |
+| 가슴 위만 나옴 | `Zoom out a little. The figure must reach down to the hips and end in a straight horizontal cut there.` |
+| 자세가 마음에 안 듦(다른 안) | `Same man, same style, new pose: he cradles the sword against his chest with both arms, the point down, and lays his ear against the pommel, as if it were whispering to him. Eyes wide open and empty.` |
+
+## 1~4번 장의 결과가 어긋날 때 이어서 보낼 말
 
 | 문제 | 이어서 보낼 문장 |
 |---|---|
