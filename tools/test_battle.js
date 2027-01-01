@@ -308,7 +308,7 @@ const tests={
   await S.turn(p);assert.equal(p.last,'검은 기도');S.freshen();p.hp=50;await S.turn(t);assert.equal(p.hp,40);
  },
  '칼리버 X: 멘트는 성격마다 한 줄씩이고, 말하지 않기로 한 것은 나오지 않는다'(){
-  const{see,take,leave}=TALK.swordScenes;for(const L of[see,take].flatMap(s=>s.lines.filter(Array.isArray).map(x=>x[2]))){assert.equal(L.length,11);assert.equal(new Set(L).size,11);L.forEach((l,i)=>{assert.ok(l&&l==l.trim());assert.ok(!/요([.!?…]|$)/.test(l),l)})}
+  const{see,take,leave}=TALK.swordScenes;assert.deepEqual([see,take,leave].map(s=>s.lines.filter(Array.isArray).map(x=>x[0]).join()),['0,1','0,1','0']);for(const L of[see,take,leave].flatMap(s=>s.lines.filter(Array.isArray).map(x=>x[2]))){assert.equal(L.length,11);assert.equal(new Set(L).size,11);L.forEach((l,i)=>{assert.ok(l&&l==l.trim());assert.ok(!/요([.!?…]|$)/.test(l),l)})}
   for(const s of[see,take,leave])assert.ok(!/역병|아이온|마녀|시계|왕자|아코스|칼리버/.test(JSON.stringify(s)));
   const u=S.hero('paladin','이사','calm'),q=S.hero('knight','오스릭');for(const k in TALK.swordScenes)for(const x of[q,undefined])for(const l of TALK.sword(k,u,x)){assert.ok(l.s&&!/[{}]|undefined/.test(l.s),l.s);if(l.p)assert.equal(/^\(.*\)$/.test(l.s),!x)}
   assert.ok(TALK.sword('take',u,q).at(-1).s.includes('이사는 줍지'));assert.ok(TALK.sword('leave',q,u)[0].s.includes('오스릭은 '));
