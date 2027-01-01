@@ -9,13 +9,13 @@
 const S=require('./battle_code.js'),{HEROES,GEAR,ITEMS,pick}=S;
 const [,,N0,MODE='smart',P='base',UN='none',ST0='1',POL='auto',BN='']=process.argv,boon=Object.fromEntries(BN.split(',').filter(Boolean).map(x=>x.split(':')).map(([k,l])=>[k,+l])),N=+N0||1000,smart=MODE=='smart';
 const START=['knight','spear','archer','priest'],LV0={1:0,2:3,3:4,4:6}, // 해금 all: 해금 조건을 모두 채운 사람
- POOL=UN=='all'?[...START,'headsman','oath','lantern','duelist','plague','paladin','leech']:START,HIRE=[...new Set([...POOL,'bugler','gambler','hunter'])];
+ POOL=UN=='all'?[...START,'headsman','oath','lantern','duelist','plague','paladin','leech','bomber','xbow']:START,HIRE=[...new Set([...POOL,'bugler','gambler','hunter'])];
 const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
 const fit=(h,i)=>S.mainSkill(h).from.includes(i);
 const arrange=H=>{const cur=H.filter(fit).length;if(cur==H.length)return H;return perms(H).map(p=>[p.filter(fit).length,p]).reduce((a,b)=>b[0]>a[0]?b:a)[1]};
 const party=()=>{let k=P=='base'?START:P=='rand'?null:P.split(',');if(!k)do{k=[...POOL].sort(()=>Math.random()-.5).slice(0,4);k=perms(k).find(p=>p.every((x,i)=>HEROES[x].skills[HEROES[x].main].from.includes(i)))}while(!k);return k.map(x=>S.hero(x,x))};
 const TAKE=process.env.SWORD!='0'; // 칼리버 X: 성기사가 있으면 쥔다. SWORD=0이면 두고 간다(보통 보물)
-const PR=['starve','cling','ward','thirst','vow','bash','pierce','aim','mercy','jackpot','cheat','guillo','rage','riposte','wick','dmg','hp','eagle','chain','blast','aura','feast','taunt','after','ever','judge','back','barb','sweep','ev','spd'];
+const PR=['starve','cling','ward','thirst','vow','bash','pierce','aim','mercy','jackpot','cheat','guillo','rage','riposte','wick','ring','powder','thick','quick','dmg','hp','eagle','chain','blast','aura','feast','taunt','after','ever','judge','back','barb','sweep','ev','spd'];
 const lvUp=h=>{while(h.pend){S.rollOpts(h);S.takePerk(h,smart?h.opts.slice().sort((a,b)=>PR.indexOf(a)-PR.indexOf(b))[0]:pick(h.opts))}};
 // 장비를 한 사람만 찼을 때 오르는 보스 승률(%p, 기본 4명 700판씩, ±4). [스테이지][기사·창병·궁수·사제]. 다른 직업은 하는 일이 가까운 쪽으로 본다
 const WORTH={
@@ -35,7 +35,7 @@ const WORTH={
  pick:[[5,4,2,6],[1,6,2,7],[2,-1,0,-6],[6,9,5,3]],
  mask:[[8,3,4,3],[7,2,0,0],[9,0,-2,3],[4,2,1,3]],
  bell:[[9,11,3,7],[10,6,17,5],[2,6,3,3],[3,15,11,9]]};
-const LIKE={knight:0,paladin:0,archer:2,gambler:2,hunter:2,plague:2,priest:3,leech:3,lantern:3,bugler:3},worth=(h,k,i,st)=>k=='rosary'&&!h.skills.some(s=>s.heal)||k=='shard'&&i?0:WORTH[k][st-1][LIKE[h.key]??1];
+const LIKE={knight:0,paladin:0,archer:2,xbow:2,gambler:2,hunter:2,plague:2,priest:3,leech:3,lantern:3,bugler:3},worth=(h,k,i,st)=>k=='rosary'&&!h.skills.some(s=>s.heal)||k=='shard'&&i?0:WORTH[k][st-1][LIKE[h.key]??1];
 // 방침을 잘 고르는 사람: 스테이지마다 [평소, 보스]. 기본 파티로 잰 것 가운데 가장 나은 조합이고, 3·4스테이지는 무엇을 골라도 거의 같다(docs/design/2026-12-29-party-policy.md). 1스테이지 보스는 묘비를 넣은 뒤 다시 쟀다(docs/design/2026-12-29-tombstone.md)
 const PLAN={1:['def:front','atk:low'],2:['def:front','atk:front'],3:['def:','atk:'],4:['def:low','atk:']};
 // 정예의 특성을 보고 바꾸는 방침(docs/design/2026-12-30-elite-traits.md의 표): 철갑·불사는 나중에(4스테이지는 약한 적부터), 방해하는 특성은 1·4스테이지에서 먼저

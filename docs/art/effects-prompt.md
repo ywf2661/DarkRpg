@@ -1,5 +1,7 @@
 # 스킬 이펙트 그림 프롬프트
 
+화약통, 폭발, 쇠뇌의 프롬프트는 `ranged-dealers-prompts.md`에 있다.
+
 25칸짜리 그림 **한 장**으로 1~4스테이지의 기술 연출을 모두 만든다. 첨부: `art/sheets/knight.png`. 저장: `art/sheets/effects.png`. **적용됨 (2026-12-27)**: `python -I tools/slice_effects.py art/sheets/effects.png prototype/sprites/effects.png`로 자르고, 기술과 그림의 짝은 `prototype/autobattle.html`의 `FXART`·`FXOWN`에 적는다.
 
 움직임(날아감, 커짐, 사라짐, 흔들림)과 빛 번짐은 게임이 만든다. 그림은 칸마다 한 장면이면 된다.

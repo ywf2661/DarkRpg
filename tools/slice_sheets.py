@@ -15,6 +15,7 @@ SCALE_BY_NAME = {'gate_guard': 3.5, 'gate_hook': 2.75, 'whispers': 4.6, 'wail': 
                  'garden_bud': 4.4, 'feather_rain': 4.4, 'web_weaver': 3.5, 'thousand_prayers': 3.7,
                  'bladed_bloom': 2.5,  # 보스. 기사의 약 1.7배
                  'digger': 2.9, 'ward_nurse': 3.75, 'frozen_cry': 4.2, 'doll_jack': 3.3, 'plague_host': 4.2, 'paladin': 3.75, 'paladin_caliber': 3.75, 'leech_doctor': 4.25,
+                 'bomber': 4.4, 'crossbowman': 4.15,  # 폭파공은 기사보다 조금 작게, 쇠뇌 사수는 모자까지 기사만큼
                  'warden': 2.6}        # 보스. 기사의 약 1.75배
 os.makedirs(DST, exist_ok=True)
 

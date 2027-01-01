@@ -5,10 +5,10 @@
 const TALK=(()=>{
 // 열한 줄의 순서: 용감한, 겁 많은, 성급한, 신중한, 우직한, 예민한, 무모한, 잔혹한, 독실한, 냉정한, 고집 센
 const traits=['brave','timid','hasty','careful','stolid','nervy','reckless','cruel','devout','calm','stubborn'];
-// 초상화(sprites/face_<이름>.webp)의 이름. 받은 시트의 칸 순서와 같고, 그 뒤는 칼리버 X를 쥔 성기사, 마지막은 사령술사
-const faces=['knight','spearman','archer','priest','blood_oath','bugler','gambler','hunter','headsman','duelist','lantern','paladin','leech_doctor','plague_host','paladin_caliber','necromancer'];
+// 초상화(sprites/face_<이름>.webp)의 이름. 받은 시트의 칸 순서와 같고, 그 뒤는 칼리버 X를 쥔 성기사, 폭파공, 쇠뇌 사수, 마지막은 사령술사
+const faces=['knight','spearman','archer','priest','blood_oath','bugler','gambler','hunter','headsman','duelist','lantern','paladin','leech_doctor','plague_host','paladin_caliber','bomber','crossbowman','necromancer'];
 // 초상화 순서대로, 눈에 보이는 것으로 붙인 별명과 높여 부르는 말. 군주는 별명으로 불리지 않는다
-const nicks=[['깡통','투구 쓰신 분'],['꼬챙이','창 드신 분'],['두건','두건 쓰신 분'],['십자가','십자가 드신 분'],['빨간 띠','붉은 띠 두르신 분'],['나팔','나팔 드신 분'],['금붙이','금붙이 거신 분'],['개가죽','털가죽 쓰신 분'],['자루','자루 쓰신 분'],['나리','붉은 옷 입으신 분'],['등불','등불 드신 분'],['금테','금테 두르신 분'],['부리','부리 가면 쓰신 분'],['붕대','붕대 감으신 분'],['대검','대검 드신 분']];
+const nicks=[['깡통','투구 쓰신 분'],['꼬챙이','창 드신 분'],['두건','두건 쓰신 분'],['십자가','십자가 드신 분'],['빨간 띠','붉은 띠 두르신 분'],['나팔','나팔 드신 분'],['금붙이','금붙이 거신 분'],['개가죽','털가죽 쓰신 분'],['자루','자루 쓰신 분'],['나리','붉은 옷 입으신 분'],['등불','등불 드신 분'],['금테','금테 두르신 분'],['부리','부리 가면 쓰신 분'],['붕대','붕대 감으신 분'],['대검','대검 드신 분'],['검댕','검댕 묻으신 분'],['쇠뇌','쇠뇌 드신 분']];
 const W=t=>t.trim().split('\n');
 const scenes=[
 {lead:null,name:'누가 앞에 서나',pre:'달이 밝은 밤이었다. 묘지 앞에서 네 사람이 걸음을 멈췄다.\n통성명한 지 반나절밖에 되지 않은 사이였다.',

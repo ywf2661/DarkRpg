@@ -14,6 +14,10 @@ const lee=()=>{const H=['knight','leech','spear','priest'].map(k=>full(h(k))),E=
 // 묘비 시험용: 기사·창병·궁수·사제와 보스 편성 셋. 적은 모두 때리는 기술을 빼서 새김만 본다. 이름은 직업 열쇠와 같다
 const nn=()=>{const n=e('nc');n.skills=n.skills.filter(s=>!s.raise);return n}; // 묘비를 못 세우는 강령술사: 자리 다툼 시험에 쓴다
 const tomb=(E=[e('sk'),e('hk'),e('nc')])=>{S.setStage(1);const H=['knight','spear','archer','priest'].map(k=>full(h(k))),l=E.find(u=>u.lord);S.setH(H);S.setE(E);S.freshen();return{H,E,l,t:()=>S.getE().find(u=>u.tomb)}};
+// 폭파공 시험용: 기사·폭파공·궁수·사제와 적들(체력 99). 폭발은 4로 고정. lost: 적마다 잃은 체력
+const boom=(E=[foe(),foe(),foe(),foe()])=>{const H=['knight','bomber','archer','priest'].map(k=>full(h(k))),b=H[1];skill(b,'화약통').keg=[4,4];S.setH(H);S.setE(E);S.freshen();return{H,b,E}},lost=E=>E.map(t=>t.max-t.hp);
+// 쇠뇌 사수 시험용: 기사·창병·쇠뇌 사수와 적 셋. 쇠뇌는 16으로 고정
+const bow=(E=[foe(),foe(),foe()])=>{const H=['knight','spear','xbow'].map(k=>full(h(k))),x=H[2];skill(x,'쇠뇌').dmg=[16,16];S.setH(H);S.setE(E);S.freshen();return{H,x,E}};
 const tests={
  '방패 뒤의 적은 근접으로 못 때린다'(){
   const k=h('knight'),E=[e('gd'),e('wh'),e('wl')];
@@ -385,8 +389,8 @@ const tests={
   let one=0;for(let i=0;i<300;i++){const[x,y]=await go();one+=!!x.stun!=!!y.stun}assert.ok(one>60,one);
  },
  '기술과 강화 설명의 숫자가 실제 수치와 같다'(){
-  const span=a=>a.join('~'),nums=u=>[u.riposte,...u.skills.flatMap(s=>[s.dmg,s.heal])].filter(Boolean).map(span);
-  const check=(u,why)=>{for(const s of u.skills){for(const a of[s.dmg,s.heal])if(a)assert.ok(s.desc.includes(span(a)),`${why} ${s.n}: ${s.desc}`);
+  const span=a=>a.join('~'),nums=u=>[u.riposte,...u.skills.flatMap(s=>[s.dmg,s.heal,s.keg])].filter(Boolean).map(span);
+  const check=(u,why)=>{for(const s of u.skills){for(const a of[s.dmg,s.heal,s.keg])if(a)assert.ok(s.desc.includes(span(a)),`${why} ${s.n}: ${s.desc}`);
    if(s.stance)assert.ok(s.desc.includes(span(u.riposte))&&s.desc.includes(`+${u.stanceEv*100}%`),`${why} ${s.desc}`);if(s.leech)assert.ok(s.desc.includes(`${s.amt} 회복`),`${why} ${s.desc}`);
    if(s.stun)assert.ok(s.desc.includes(`${Math.round(s.stun*100)}% 기절`),`${why} ${s.desc}`);if(s.all)assert.ok(/동시에|모두/.test(s.desc),`${why} ${s.desc}`)}};
   for(const k in S.HEROES){check(h(k),k);for(const[id,p]of Object.entries(S.PERKS))if(p.c==k){const u=h(k),v=p.v;if(/~/.test(v[2]))assert.ok(nums(u).includes(v[2]),`${id} 전: ${v[2]}`);p.f(u);check(u,id);if(/~/.test(v[3]))assert.ok(nums(u).includes(v[3]),`${id} 후: ${v[3]}`);if(v[0]=='stun')assert.ok(u.skills.some(s=>s.stun&&`${Math.round(s.stun*100)}%`==v[3])&&p.d.includes(v[3]),`${id} 후: ${v[3]}`)}}
@@ -714,6 +718,73 @@ const tests={
   const to=(u,m,p)=>{S.setPolicy({m,p});return E.indexOf(S.decide(u,H,E).targets[0])};
   assert.equal(to(a,'atk','elite'),1);assert.equal(to(k,'atk','elite'),1);assert.equal(to(a,'atk','late'),2);assert.equal(to(k,'atk','late'),0);
   E[1].tr=undefined;S.setPolicy({m:'def',p:''});const def=S.polRules(k);for(const p of['elite','late']){S.setPolicy({m:'def',p});assert.deepEqual(S.polRules(k),def)}
+ },
+ // ── 폭파공 (docs/design/2027-01-01-ranged-dealers.md 2장) ──
+ async '화약통: 던질 때는 피해가 없고, 라운드가 끝날 때 그 자리와 양옆이 맞는다. 피할 수 없고 반사도 없다'(){
+  const{b,E}=boom([foe({},{ev:1,tr:['refl']}),foe({},{ev:1}),foe({},{ev:1}),foe({},{ev:1})]);await S.turn(b);assert.deepEqual(lost(E),[0,0,0,0]);assert.equal(S.kegs().length,1);
+  await S.roundEnd();assert.deepEqual(lost(E),[4,4,4,0]);assert.equal(b.hp,50);assert.equal(S.kegs().length,0);await S.roundEnd();assert.deepEqual(lost(E),[4,4,4,0]);
+ },
+ async '화약통은 사람이 아니라 자리에 떨어진다'(){
+  let{b,E}=boom();const[w,x,y,z]=E;await S.turn(b);w.dead=true;S.tidy();await S.roundEnd();assert.deepEqual(lost([x,y,z]),[4,4,4]); // 2번에 던졌는데 앞이 비어 모두 당겨졌다
+  ({b,E}=boom());b.rules=[{c:'always',s:'화약통',p:'back'}];await S.turn(b);E.splice(1);await S.roundEnd();assert.deepEqual(lost(E),[0]); // 4번에 던졌는데 하나만 남았다
+ },
+ async '던진 화약통은 폭파공이 쓰러지거나 갇혀도 터진다. 쓰러진 사람은 거머리로 회복하지 않는다'(){
+  let{b,H,E}=boom();for(const t of E)Object.assign(t,{leech:2,leechAmt:7});b.hp=10;await S.turn(b);b.dead=true;S.tidy();assert.ok(!H.includes(b));await S.roundEnd();assert.deepEqual(lost(E),[4,4,4,0]);assert.equal(b.hp,10);
+  S.setStage(4);const n=Object.assign(e('nu'),{hp:99,max:99});({b,H,E}=boom([foe(),n,foe()]));await S.turn(b);S.jail(n,b);assert.ok(!H.includes(b));await S.roundEnd();assert.deepEqual(lost(E),[4,4,4]);assert.equal(S.cells()[0].need,4);S.setStage(1);
+ },
+ async '폭발에는 표식, 고양, 장비, 강화, 거머리, 치명타가 다른 원거리 공격처럼 듣는다'(){
+  const go=async(f,r=.5)=>{const x=boom();f(x);await S.turn(x.b);await fixed(r,()=>S.roundEnd());return{...x,d:lost(x.E)}};
+  assert.deepEqual((await go(({E})=>Object.assign(E[0],{mark:2,markAmt:3}))).d,[7,4,4,0]);
+  assert.deepEqual((await go(({b})=>{b.buff=3})).d,[6,6,6,0]);assert.deepEqual((await go(({b})=>S.equip(b,'sword'))).d,[6,6,6,0]);
+  assert.deepEqual((await go(({b})=>{b.crit=1})).d,[6,6,6,0]);
+  assert.equal((await go(({b,E})=>{b.hp=10;Object.assign(E[2],{leech:2,leechAmt:7})})).b.hp,17);
+  S.setBoon({far:4});assert.deepEqual((await go(({b})=>{skill(b,'화약통').keg=[10,10]})).d,[12,12,12,0]);S.setBoon({melee:4});assert.deepEqual((await go(({b})=>{skill(b,'화약통').keg=[10,10]})).d,[10,10,10,0]);
+ },
+ async '폭발이 라운드 끝에서 가장 먼저다: 새길 묘비를 부수고, 새 봉오리는 그 라운드에 자라지 않고, 가위는 폭발 피해까지 센다'(){
+  const{H,E,l}=tomb([e('sk'),e('nc')]);await S.turn(l);const t=S.getE().find(u=>u.tomb);assert.ok(t);t.k=2;t.who=H[0];t.hp=1;for(const x of S.getE())if(x!==t)x.hp=x.max=99;const b=full(h('bomber'));H.splice(1,1,b);skill(b,'화약통').keg=[4,4];b.rules=[{c:'always',s:'화약통',p:'tomb'}];
+  l.stun=false;await S.turn(b);await S.roundEnd();assert.ok(!S.getE().includes(t));assert.ok(!H[0].dying&&H[0].hp==50);assert.ok(l.stun);
+  S.setStage(3);let x=boom([Object.assign(e('tw'),{hp:1}),Object.assign(e('tw'),{hp:99,max:99}),Object.assign(e('bb'),{hp:99,max:99})]);await S.turn(x.b);await S.roundEnd();assert.equal(S.getE()[0].bud,S.BUD_T);assert.equal(x.b.prune,1);
+  S.getE()[0].hp=4;x.b.rules=[{c:'always',s:'화약통',p:'bud'}];await S.turn(x.b);await S.roundEnd();assert.ok(!S.getE().some(u=>u.bud));S.setStage(1); // 봉오리도 맞는다
+ },
+ async '한 라운드에 둘을 던지면 하나씩 터지고, 다음 전투에는 남지 않는다'(){
+  const{b,E}=boom();S.equip(b,'bell');S.freshen();await S.turn(b);assert.equal(S.kegs().length,2);await S.roundEnd();assert.deepEqual(lost(E),[8,8,8,0]);
+  await S.turn(b);assert.equal(S.kegs().length,1);S.freshen();assert.equal(S.kegs().length,0);
+ },
+ async '폭발로 적이 모두 쓰러지면 그 라운드에 이긴다'(){const{H}=boom([foe({},{hp:3}),foe({},{hp:3})]);for(const u of H)u.stun=u.key!='bomber';assert.ok(await S.fight());assert.equal(S.rounds(),1)},
+ '많이 휘말리는 자리: 셋 이상이면 2번, 둘이면 1번. 묘비는 세지 않고, 파티 방침이 덮어쓰지 않는다'(){
+  const at=E=>{const{b,H}=boom(E);return E.indexOf(S.decide(b,H,E).targets[0])};assert.deepEqual([4,3,2,1].map(n=>at(Array.from({length:n},()=>foe()))),[1,1,0,0]);
+  const t=()=>foe({},{tomb:true});assert.equal(at([foe(),t(),foe(),foe()]),1);assert.equal(at([foe(),t(),foe()]),1);
+  for(const p of['low','front','strong']){S.setPolicy({m:'def',p});assert.equal(S.polRules(h('bomber'))[0].p,'most')}
+ },
+ '폭파공: 1번에서는 물러나고, 물러날 수 없으면 망치를 쓴다'(){
+  const b=h('bomber'),E=[foe()];assert.ok(S.decide(b,[b,h('spear')],E).move);assert.equal(S.decide(b,[b],E).s.n,'망치');
+ },
+ async '폭파공의 강화: 화약 듬뿍은 4~6, 귀울림은 떨어진 자리의 적만 20% 기절'(){
+  for(const ks of[['powder','ring'],['ring','powder']]){const{b,E}=boom();for(const k of ks)S.PERKS[k].f(b);const s=skill(b,'화약통');assert.deepEqual(s.keg,[4,6]);assert.ok(/4~6/.test(s.desc)&&/20%/.test(s.desc));await S.turn(b);await fixed(.19,()=>S.roundEnd());assert.deepEqual(E.map(t=>!!t.stun),[false,true,false,false])}
+  const{b,E}=boom();S.PERKS.ring.f(b);await S.turn(b);await fixed(.21,()=>S.roundEnd());assert.ok(!E.some(t=>t.stun));
+ },
+ // ── 쇠뇌 사수 (같은 문서 3장) ──
+ async '쇠뇌: 장전된 채로 시작해 쏘고, 장전하고, 다시 쏜다. 빗나가도 장전해야 한다'(){
+  const{x,E}=bow(),did=async()=>{await S.turn(x);return x.last};S.freshen();assert.deepEqual([await did(),await did(),await did()],['쇠뇌','장전','쇠뇌']);assert.equal(99-E[0].hp,32);
+  for(const t of E)t.ev=.75;const b=lost(E);S.freshen();await fixed(.5,()=>S.turn(x));assert.equal(x.last,'쇠뇌');assert.deepEqual(lost(E),b);assert.equal(await did(),'장전');
+ },
+ async '쇠뇌는 바로 뒤의 적을 꿰뚫어 절반(올림)을 준다. 노린 적이 피해도 뒤는 맞는다'(){
+  const go=async(f,E=[foe(),foe(),foe()])=>{const y=bow(E);f(y.E);await fixed(.5,()=>S.turn(y.x));return lost(y.E)};
+  assert.deepEqual(await go(E=>{E[0].hp=98;E[0].max=98}),[16,8,0]);assert.deepEqual(await go(E=>{E[2].hp=98;E[2].max=98}),[0,0,16]);
+  assert.deepEqual(await go(E=>{E[0].hp=E[0].max=98;E[0].ev=.75}),[0,8,0]);assert.deepEqual(await go(E=>{E[0].hp=E[0].max=98;E[1].ev=.75}),[16,0,0]);
+  const y=bow([foe(),foe()]);skill(y.x,'쇠뇌').dmg=[15,15];y.E[0].hp=98;await fixed(.5,()=>S.turn(y.x));assert.equal(99-y.E[1].hp,8);
+ },
+ '쇠뇌는 방패병에게 막히지 않고, 봉오리와 묘비도 꿰뚫는다'(){
+  const x=h('xbow'),H=[h('knight'),h('spear'),x],g=e('gd'),b=e('st'),r=p=>S.useSkill(x,x.skills[0],H,[g,b,e('wl')],p);assert.deepEqual(names(r('front')),['gate_guard','gate_sentry']);assert.deepEqual(names(r('back')),['wail']);assert.ok(!r('back').blocked);
+  const E=[foe(),foe({},{bud:2}),foe(),foe({},{tomb:true})];assert.deepEqual(S.useSkill(x,x.skills[0],H,E,'front').targets,[E[0],E[1]]);E.splice(1,1);assert.deepEqual(S.useSkill(x,x.skills[0],H,E.slice(1),'front').targets,[E[1],E[2]]);
+ },
+ async '기절하거나 끌려가도 장전은 그대로 남는다'(){
+  const{x,H}=bow();await S.turn(x);await S.turn(x);assert.equal(x.last,'장전');x.stun=true;await S.turn(x);S.setH([x,...H.filter(u=>u!==x)]);assert.ok(S.decide(x,S.getH(),S.getE()).move);S.setH([H[0],H[1],x]);assert.equal(S.decide(x,S.getH(),S.getE()).s.n,'쇠뇌');
+  assert.equal(S.decide(x,[x],S.getE()).s.n,'개머리판');
+ },
+ async '쇠뇌 사수의 강화: 굵은 화살은 16~22, 날랜 손은 노린 적을 쓰러뜨리면 바로 장전된다'(){
+  const{x,E}=bow([foe({},{hp:1}),foe({},{hp:60}),foe()]);S.PERKS.thick.f(x);S.PERKS.quick.f(x);const s=skill(x,'쇠뇌');assert.deepEqual(s.dmg,[16,22]);assert.ok(/16~22/.test(s.desc));s.dmg=[16,16];
+  await S.turn(x);assert.equal(E.length,2);await S.turn(x);assert.equal(x.last,'쇠뇌');await S.turn(x);assert.equal(x.last,'장전');
  },
 };
 (async()=>{let bad=0;for(const[n,f]of Object.entries(tests)){S.setPolicy?.({m:'def',p:''});S.setBoon({});try{await f();console.log('ok  ',n)}catch(x){bad++;console.log('FAIL',n,'\n    ',String(x.message).split('\n').slice(0,6).join(' '))}}
