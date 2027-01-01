@@ -38,7 +38,7 @@ repetitive structure, short loop, drone, vocals, choir, synth, electronic elemen
 1. 돌아갈 자리를 정해 `tools/build_bgm.py`의 표에 적고 `python -I tools/build_bgm.py <이름> <받은 WAV>`를 돌린다. 크기를 맞추고, 끝의 여운을 처음에 겹쳐 MP3로 만든다. 받은 원본은 커서 저장소에 넣지 않는다.
 2. 도구가 알려 준 값을 `prototype/autobattle.html`의 `LOOP`에 적고, `music()`이 그 곡을 고르게 한다.
 
-지금 게임이 쓰는 파일은 열하나다. 새 곡: `title`(첫 화면), `map`(지도, 입장 대화, 보물, 충원), `camp`(모닥불이 보이는 동안), 전투 곡 `battle1` `battle3` `battle4`와 보스 곡 `boss1` `boss2` `boss3`. 예전 곡: `battle`(2스테이지 전투), `finalboss`(4스테이지 보스). 예전 지도 곡 `dungeon1`은 이제 쓰지 않는다. 전투와 보스 곡은 칸에 들어가 준비할 때부터, 보스 앞 대화 중에도 나온다. 결과 화면에서는 전멸하거나 원정이 끝나면 음악이 멈춘다. `battle2`와 `boss4`는 파일을 넣고 `LOOP`에 적으면 바로 나온다. 정예와 대화의 곡을 넣을 때는 `music()`을 고친다. 다음 곡을 푸는 동안에는 앞 곡이 이어서 나온다.
+지금 게임이 쓰는 파일은 열하나다. 새 곡: `title`(첫 화면), `map`(지도, 입장 대화, 보물, 충원), `camp`(모닥불이 보이는 동안), 전투 곡 `battle1`~`battle4`와 보스 곡 `boss1` `boss2` `boss3`. 예전 곡: `finalboss`(4스테이지 보스). 예전 지도 곡 `dungeon1`과 전투 곡 `battle`은 이제 쓰지 않는다. 전투와 보스 곡은 칸에 들어가 준비할 때부터, 보스 앞 대화 중에도 나온다. 결과 화면에서는 전멸하거나 원정이 끝나면 음악이 멈춘다. `boss4`는 파일을 넣고 `LOOP`에 적으면 바로 나온다. 정예와 대화의 곡을 넣을 때는 `music()`을 고친다. 다음 곡을 푸는 동안에는 앞 곡이 이어서 나온다.
 
 ### 첫 번째로 만들 곡
 
@@ -86,9 +86,9 @@ Instrumental only. Dark ritual boss battle music for a video game, 100 BPM, in C
 
 ### 두 번째 · 2~4스테이지
 
-네 곡을 넣었다(2027-01-01). `battle2` `boss4` `elite`가 남았다.
+다섯 곡을 넣었다(2027-01-01). `boss4`와 `elite`가 남았다.
 
-#### `battle2` 2스테이지 전투 · 가라앉은 성문 · 2분
+#### `battle2` 2스테이지 전투 · 가라앉은 성문 · 2분 · 넣음 (2027-01-01)
 
 뚫리지 않는 방패
 

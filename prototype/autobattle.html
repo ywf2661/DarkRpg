@@ -886,8 +886,8 @@ function playBuf(k,vol=.6){const a=speaker();if(!a||!WAV[k])return false;const[f
  const s=a.createBufferSource(),v=a.createGain();v.gain.value=vol;s.buffer=BUF[f];s.connect(v).connect(a.destination);s.start(0,+off||0);return true}
 // BGM. 받은 파일은 압축된 채로 두고, 지금 트는 곡만 푼다(풀면 1분에 20MB쯤)
 // LOOP: 파일 안쪽의 [시작, 한 바퀴] 초. 앞뒤에 여유가 붙은 곡만 적는다(tools/build_bgm.py가 알려 주는 값). 없으면 파일 전체를 돌린다
-const LOOP={title:[.2,151.6667],map:[.2,167.076916],camp:[.2,168],battle1:[.2,156.428571],boss1:[.2,163.2],boss2:[.2,207.272721],battle3:[.2,128],boss3:[.2,154.615374],battle4:[.2,115.384626]};
-const fightBgm=boss=>{const k=(boss?'boss':'battle')+stage;return LOOP[k]?k:boss?'finalboss':'battle'}; // 제 곡이 아직 없는 곳(battle2, boss4)은 예전 곡을 쓴다. LOOP에 적으면 바로 그 곡으로 바뀐다
+const LOOP={title:[.2,151.6667],map:[.2,167.076916],camp:[.2,168],battle1:[.2,156.428571],boss1:[.2,163.2],battle2:[.2,162.5],boss2:[.2,207.272721],battle3:[.2,128],boss3:[.2,154.615374],battle4:[.2,115.384626]};
+const fightBgm=boss=>{const k=(boss?'boss':'battle')+stage;return LOOP[k]?k:'finalboss'}; // 제 곡이 아직 없는 boss4만 예전 곡을 쓴다. LOOP에 적으면 바로 그 곡으로 바뀐다
 const bgmRaw={},bgmFile=k=>bgmRaw[k]??=getSound(`bgm/${k}.mp3`).catch(e=>{delete bgmRaw[k];throw e});let bgmBuf=null,bgm=null,bgmWait='',bgmLast={}; // bgm: {k:곡, s:재생기, at:시작 시각, len:길이}, bgmLast: 끊긴 곡과 자리
 function bgmStop(){if(!bgm)return;bgmLast={k:bgm.k,t:(AC.currentTime-bgm.at)%bgm.len};bgm.s.stop();bgm.s.disconnect();bgm=null}
 async function music(){
