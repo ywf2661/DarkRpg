@@ -4,7 +4,7 @@
 //   직업 키를 주면 그 직업이 든 조합의 상위 순위도 출력한다. 40판이면 약 16초.
 // 결과: 직업별 기여도(그 직업이 든 조합의 평균 승률 − 안 든 조합의 평균, %p). ±2 정도는 오차.
 // 한계: 장비·방침·개별 규칙·충원·아이템 없음, 강화는 무작위, 조합마다 자리 배치는 하나만. 직업끼리 비교하는 용도.
-const S=require('./battle_code.js'),K=Object.keys(S.HEROES);
+const S=require('./battle_code.js'),K=Object.keys(S.HEROES).filter(k=>k!='caliber'); // 칼리버 X는 고를 수 없는 직업
 const N=+process.argv[2]||30,ST=+process.argv[4]||1,LV0=[0,0,3,4,6][ST];S.setStage(ST);
 
 // 자리가 맞는 배치: 모든 영웅의 주 스킬이 제 자리에서 쓰이는 순열 중 첫 번째
