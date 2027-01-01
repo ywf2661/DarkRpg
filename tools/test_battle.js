@@ -373,6 +373,10 @@ const tests={
  '출전할 때 같은 직업은 한 명까지 고른다'(){
   S.setH([]);assert.ok(S.canPick('knight'));S.setH([h('knight')]);assert.ok(!S.canPick('knight'));assert.ok(S.canPick('spear'));S.setH(['knight','spear','archer','priest'].map(h));assert.ok(!S.canPick('leech'));
  },
+ '고양·도발·기절 같은 전투 상태는 다음 전투로 넘어가지 않는다'(){
+  const b=full(h('bugler')),k=full(h('knight')),K=['buff','taunt','stun','stance','braced'];S.setH([k,b]);S.setE([foe()]);for(const x of K)k[x]=2;
+  S.freshen();assert.deepEqual(K.filter(x=>k[x]),[]);
+ },
  async '나팔수의 경적: 적 1·2번을 함께 치고 기절은 따로 굴린다. 방패를 넘고, 강화하면 30%'(){
   const b=full(h('bugler')),k=full(h('knight')),H=[k,b];assert.deepEqual(names(use(b,'경적',H,[e('gd'),e('st'),e('wh')],'low')),['gate_guard','gate_sentry']);assert.deepEqual(names(use(b,'경적',H,[e('st')])),['gate_sentry']);
   b.rules=[{c:'always',s:'경적'}];const go=async r=>{const E=[foe(),foe(),foe()];S.setH(H);S.setE(E);await(r==null?S.turn(b):fixed(r,()=>S.turn(b)));return E};
