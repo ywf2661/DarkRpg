@@ -238,7 +238,7 @@ const HEROES={
   rules:[{c:'always',s:'피의 일격',p:'low'}]},
  bugler:{name:'나팔수',role:'지원',spr:'bugler',pose:[0,1,2,3,4],ev:.10,hp:20,spd:4,main:0,skills:[
   {n:'진군 나팔',from:[1,2],aura:true,desc:'바로 양옆 아군 2턴간 피해+2·속도+2'},
-  {n:'경적',fx:'horn',from:[1,2,3],to:[0,1],dmg:[1,3],stun:.15,desc:'적 1·2번에게 1~3, 15% 기절'}],
+  {n:'경적',fx:'horn',from:[1,2,3],to:[0,1],dmg:[1,3],all:true,stun:.15,desc:'적 1·2번 모두 1~3, 15% 기절'}],
   rules:[{c:'nbNoBuff',s:'진군 나팔'},{c:'always',s:'경적'}]},
  priest:{name:'사제',role:'치유',spr:'priest',pose:[0,2,1,3,4],ev:.10,hp:20,spd:3,main:0,skills:[
   {n:'치유',from:[2,3],heal:[5,7],desc:'체력 비율이 가장 낮은 아군 5~7 회복'},
@@ -528,7 +528,7 @@ const PERKS={
  eagle:{c:'archer',n:'급소 노리기',d:'조준 사격 치명타 확률 +25%',x:'조준 사격이 급소를 더 자주 맞힌다.',v:['atk','치명타 확률','8%','33%'],f:u=>{const s=skl(u,'조준 사격');s.crit=.25;s.desc+=', 치명타 +25%'}},
  rage:{c:'oath',n:'끓는 피',d:'피의 일격 분노 보너스 최대 +8→+11',x:'다칠수록 강해지는 피의 일격의 한계가 올라간다.',v:['atk','분노 피해 최대','+8','+11'],f:u=>Object.assign(skl(u,'피의 일격'),{rageMax:11,desc:'4~6, 체력을 잃을수록 강해짐(최대 +11)'})},
  aura:{c:'bugler',n:'긴 숨',d:'진군 나팔 지속 2→3턴',x:'진군 나팔의 고양 효과가 더 오래 간다.',v:['fast','고양 지속','2턴','3턴'],f:u=>Object.assign(skl(u,'진군 나팔'),{dur:4,desc:'바로 양옆 아군 3턴간 피해+2·속도+2'})},
- blast:{c:'bugler',n:'귀청 찢기',d:'경적 기절 15→40%',x:'경적이 적을 더 자주 기절시킨다.',v:['stun','기절 확률','15%','40%'],f:u=>Object.assign(skl(u,'경적'),{stun:.4,desc:'적 1·2번에게 1~3, 40% 기절'})},
+ blast:{c:'bugler',n:'귀청 찢기',d:'경적 기절 15→30%',x:'경적이 적을 더 자주 기절시킨다.',v:['stun','기절 확률','15%','30%'],f:u=>Object.assign(skl(u,'경적'),{stun:.3,desc:'적 1·2번 모두 1~3, 30% 기절'})},
  mercy:{c:'priest',n:'자비',d:'치유량 +2',x:'치유 스킬이 회복시키는 양이 늘어난다.',v:['heal','치유량','5~7','7~9'],f:u=>Object.assign(skl(u,'치유'),{heal:[7,9],desc:'체력 비율이 가장 낮은 아군 7~9 회복'})},
  judge:{c:'priest',n:'심판',d:'성광 피해 +2',x:'성광의 피해가 늘어난다.',v:['atk','성광 피해','2~4','4~6'],f:u=>Object.assign(skl(u,'성광'),{dmg:[4,6],desc:'적 1·2번에게 4~6'})},
  cheat:{c:'gambler',n:'사기꾼',d:'뒷면이 나오면 한 번 더 던짐',x:'뒷면이 나오면 동전을 한 번 더 던진다.',v:['atk','앞면 확률','50%','75%'],f:u=>{u.cheat=true}},
