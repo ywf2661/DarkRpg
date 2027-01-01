@@ -560,6 +560,13 @@ const tests={
    for(const l of r.lines){assert.ok(l.s&&!/[{}]|undefined/.test(l.s),l.s);if(l.p){assert.ok(H.includes(l.p)&&l.p!=l.q);assert.equal(/^\(.*\)$/.test(l.s),!l.q,l.s)}}}
   assert.equal(seen.size,12);const same=party('calm','calm','calm','calm');assert.equal(TALK.start(same,0).i,TALK.scenes.findIndex(s=>s.lead=='calm'));assert.equal(TALK.start(same,TALK.start(same,0).i).i,0);
  },
+ '대화: 묻는 말에는 물음표가 있고(문 앞의 노인만 뺀다), 입장 장면의 첫 지문은 모두 다르다'(){
+  const old=new Set(TALK.gateScenes.flatMap(s=>s.lines.filter(x=>x[0]==='B').map(x=>x[2])));
+  for(const s of[...TALK.scenes,...TALK.bossScenes,...TALK.gateScenes,...TALK.cursedScenes,...Object.values(TALK.swordScenes)])for(const x of s.lines)if(Array.isArray(x))for(const l of[x[2]].flat())
+   if(!old.has(l))assert.ok(!/([습입십닙합됩갑]니까|누구야|뭐야|어디야|왜 그래|어쩌라고)\./.test(l),l);
+  assert.equal(new Set(TALK.scenes.map(s=>s.pre.split('.')[0])).size,12);
+  for(const s of TALK.scenes){const c={};for(const x of s.lines)if(Array.isArray(x)&&x[1]!=null){const k=[x[0],x[1]].sort().join();c[k]=(c[k]||0)+1}assert.ok(Math.max(...Object.values(c))>=3,s.name)} // 두 사람이 세 번 이상 주고받는다
+ },
  '입장 대화: 영웅마다 초상화 칸과 별명이 있다'(){for(const k in S.HEROES){const i=TALK.faces.indexOf(S.HEROES[k].spr);assert.ok(i>=0&&TALK.nicks[i]?.length==2&&/분$/.test(TALK.nicks[i][1]),k)}
   assert.equal(TALK.nicks.length,TALK.faces.length-1);assert.equal(new Set(TALK.nicks.flat()).size,TALK.nicks.length*2)},
  '입장 대화: 서로 별명으로 부르고, 이름은 「~라고 했나」로만 나온다'(){
