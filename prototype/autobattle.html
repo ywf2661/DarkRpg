@@ -891,7 +891,7 @@ const fightBgm=boss=>stage==1?(boss?'boss1':'battle1'):boss?'finalboss':'battle'
 const bgmRaw={},bgmFile=k=>bgmRaw[k]??=getSound(`bgm/${k}.mp3`).catch(e=>{delete bgmRaw[k];throw e});let bgmBuf=null,bgm=null,bgmWait='',bgmLast={}; // bgm: {k:곡, s:재생기, at:시작 시각, len:길이}, bgmLast: 끊긴 곡과 자리
 function bgmStop(){if(!bgm)return;bgmLast={k:bgm.k,t:(AC.currentTime-bgm.at)%bgm.len};bgm.s.stop();bgm.s.disconnect();bgm=null}
 async function music(){
- const k=view=='title'?'title':phase=='end'?'':phase=='battle'?fightBgm(nodeType=='boss'):phase=='camp'&&nodeType=='rest'&&!talk?'camp':'map'; // 야영 곡은 모닥불이 보이는 동안(drawBattle의 night)
+ const k=view=='title'?'title':phase=='end'?'':phase=='setup'||phase=='battle'?fightBgm(nodeType=='boss'):phase=='camp'&&nodeType=='rest'&&!talk?'camp':'map'; // 전투 곡은 칸에 들어가 준비할 때부터(보스 앞 대화도). 야영 곡은 모닥불이 보이는 동안(drawBattle의 night)
  if(bgm&&bgm.k!=k&&(!k||bgmBuf?.k==k))bgmStop(); // 다음 곡을 푸는 동안(0.5초쯤, 휴대폰은 더)은 앞 곡을 이어서 튼다
  if(!speaker()||!k||bgm?.k==k)return;
  if(bgmBuf?.k!=k){if(bgmWait==k)return;bgmWait=k;bgmBuf=null;

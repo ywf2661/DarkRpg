@@ -32,7 +32,7 @@ description: Use when writing, fixing or handing over prompts for this game's mu
 
 | 쓰임 | 바꾸는 것 |
 |---|---|
-| 전투, 보스 | 4를 `Start at once with ...`로 시작한다. 짧은 전투에서는 앞 10초만 들린다. 7은 `In the middle ... for a few bars, and ... storms back`. 8 앞에 `The energy stays high throughout,` |
+| 전투, 보스 | 4를 `Start at once with ...`로 시작한다. 칸에 들어가 준비할 때부터 나오므로 앞부분을 가장 자주 듣는다. 7은 `In the middle ... for a few bars, and ... storms back`. 8 앞에 `The energy stays high throughout,` |
 | 지도, 야영지 | 10에 `no drums`. 오래 들으므로 `sparse`, `unobtrusive` 같은 낱말을 고른다 |
 | 대화 | 8을 `Quiet enough to sit under dialogue, but the melody keeps developing and the harmony keeps moving.`로. 길이는 1분 30초 |
 
