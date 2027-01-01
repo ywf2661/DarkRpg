@@ -14,9 +14,9 @@ def cut(box, k, low=200):
 for name, box, head in (('bomber', (0, 40, 512, 640), 285), ('crossbowman', (512, 40, 1024, 640), 770)):
     p, x0 = cut(box, 1.08, 60); o = Image.new('RGBA', (700, 700)); x = round(350 - (head - x0) * 1.08); assert x >= 0 and x + p.width <= 700
     o.paste(p, (x, 700 - p.height)); o.save(f'{OUT}title/{name}.webp', quality=88, method=4); print(name, p.size, x)
-# 초상화: 높이 328. 통과 모자챙 때문에 얼굴이 작아지지 않게 너비는 그림에 맞춘다
+# 초상화: 300×328. 얼굴 크기와 턱 높이를 다른 초상화에 맞춘다. 대화 화면에서는 위의 272줄만 보이고 그 아래는 대사 상자에 가려서, 몸이 280줄에서 끝나도 된다
 for name, box in (('bomber', (0, 645, 512, 990)), ('crossbowman', (512, 645, 1024, 990))):
-    p, _ = cut(box, .9); o = Image.new('RGBA', (p.width, 328)); o.paste(p, (0, 328 - p.height)); o.save(f'{OUT}face_{name}.webp', quality=88, method=6); print(name, o.size)
+    p, _ = cut(box, .76); o = Image.new('RGBA', (300, 328)); o.paste(p, ((300 - p.width) // 2, 280 - p.height)); o.save(f'{OUT}face_{name}.webp', quality=88, method=6); print(name, p.size)
 # 이펙트: (이름, 상자, 긴 쪽 길이). 순서는 autobattle.html의 FXN과 같아야 한다. '_'로 끝나면 바닥에 놓는 그림
 FX = [('keg', (0, 1000, 290, 1250), 46), ('boom_', (290, 1000, 680, 1250), 300), ('smoke_', (680, 1000, 1024, 1250), 280),
       ('quarrel', (0, 1260, 330, 1460), 84), ('skewer', (330, 1260, 720, 1460), 130)]  # 마지막 칸(장전 손잡이)은 장전 자세가 생겨서 쓰지 않는다

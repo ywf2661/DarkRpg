@@ -1247,6 +1247,7 @@ async function act(u){
   float(u,'서약을 어김','#ff8a5a');setPose(u,'hit',900);u.flash=T();parts.push('서약을 어김');hurt(u,OATHS[oath].dmg,parts);impactFx('curse',st,u,{d:OATHS[oath].dmg,dead:u.dead,dying:u.dying});
  }
  if(s.skewer)u.spent=+!(s.quick&&targets[0].dead); // 맞았든 빗나갔든 다시 장전해야 한다
+ if(s.skewer&&!u.spent){await wait(450);setPose(u,'load',900);float(u,'바로 장전!','#ffd36b');sfx('unlock');parts.push('바로 장전')} // 날랜 손: 보여 주지 않으면 장전 없이 쏘는 것 같다
  u.last=s.n;if(s.smash)u.wind=0;if(u.side=='e'&&!s.encore)lastAct=u;
  log(`${u.name}: ${s.n} → ${parts.join(', ')}`,col);
  await wait(1000);
