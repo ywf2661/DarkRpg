@@ -38,7 +38,7 @@ repetitive structure, short loop, drone, vocals, choir, synth, electronic elemen
 1. 돌아갈 자리를 정해 `tools/build_bgm.py`의 표에 적고 `python -I tools/build_bgm.py <이름> <받은 WAV>`를 돌린다. 크기를 맞추고, 끝의 여운을 처음에 겹쳐 MP3로 만든다. 받은 원본은 커서 저장소에 넣지 않는다.
 2. 도구가 알려 준 값을 `prototype/autobattle.html`의 `LOOP`에 적고, `music()`이 그 곡을 고르게 한다.
 
-지금 게임이 쓰는 파일은 일곱이다. 새 곡: `title`(첫 화면), `map`(지도, 전투 준비, 대화, 보물, 충원), `camp`(모닥불이 보이는 동안), `battle1`과 `boss1`(1스테이지). 예전 곡: `battle`(2~4스테이지의 보스가 아닌 전투), `finalboss`(2~4스테이지 보스). 예전 지도 곡 `dungeon1`은 이제 쓰지 않는다. 결과 화면에서는 전멸하거나 원정이 끝나면 음악이 멈춘다. 2~4스테이지의 곡을 넣을 때는 `fightBgm()`을, 정예와 대화의 곡을 넣을 때는 `music()`을 고친다. 다음 곡을 푸는 동안에는 앞 곡이 이어서 나온다.
+지금 게임이 쓰는 파일은 열하나다. 새 곡: `title`(첫 화면), `map`(지도, 입장 대화, 보물, 충원), `camp`(모닥불이 보이는 동안), 전투 곡 `battle1` `battle3` `battle4`와 보스 곡 `boss1` `boss2` `boss3`. 예전 곡: `battle`(2스테이지 전투), `finalboss`(4스테이지 보스). 예전 지도 곡 `dungeon1`은 이제 쓰지 않는다. 전투와 보스 곡은 칸에 들어가 준비할 때부터, 보스 앞 대화 중에도 나온다. 결과 화면에서는 전멸하거나 원정이 끝나면 음악이 멈춘다. `battle2`와 `boss4`는 파일을 넣고 `LOOP`에 적으면 바로 나온다. 정예와 대화의 곡을 넣을 때는 `music()`을 고친다. 다음 곡을 푸는 동안에는 앞 곡이 이어서 나온다.
 
 ### 첫 번째로 만들 곡
 
@@ -86,6 +86,8 @@ Instrumental only. Dark ritual boss battle music for a video game, 100 BPM, in C
 
 ### 두 번째 · 2~4스테이지
 
+네 곡을 넣었다(2027-01-01). `battle2` `boss4` `elite`가 남았다.
+
 #### `battle2` 2스테이지 전투 · 가라앉은 성문 · 2분
 
 뚫리지 않는 방패
@@ -94,7 +96,7 @@ Instrumental only. Dark ritual boss battle music for a video game, 100 BPM, in C
 Instrumental only. Heavy medieval marching battle music for a video game, 96 BPM, in E minor, for field drums, cellos, trombones, shawm and viola. Start at once with deep field drums in a hard march and cellos in a stubborn, moving bass line. After four bars, a harsh shawm enters with a long, defiant melody. Then trombones answer with a second theme that climbs step by step over changing chords. In the middle the viola carries a darker, lonelier phrase while the drums keep marching, and shawm and trombones return together with a fresh variation. The energy stays high throughout, the melody keeps developing and the harmony keeps moving. Weighty, stubborn, under pressure, like a wall of shields blocking a sunken stone gatehouse. No vocals, no synths.
 ```
 
-#### `boss2` 2스테이지 보스 · 감시자의 석판 · 2분
+#### `boss2` 2스테이지 보스 · 감시자의 석판 · 2분 · 넣음 (2027-01-01)
 
 깜빡이지 않는 시선과 서약
 
@@ -102,7 +104,7 @@ Instrumental only. Heavy medieval marching battle music for a video game, 96 BPM
 Instrumental only. Cold, severe boss battle music for a video game, 88 BPM, in F sharp minor, for bowed psaltery, organ, violins, double basses and deep drums. Start with strict, evenly paced plucked strings and stone-heavy drums, then a glassy bowed psaltery enters with a slow, judging melody. After eight bars, dissonant organ chords shift underneath and violins answer with a sharper new phrase. Then a second theme rises, wide and pitiless, with organ and violins together. In the middle it thins to psaltery and double basses, and the full ensemble returns with a fresh variation. The energy stays high throughout, the melody keeps developing and the harmony keeps moving. Precise, ancient, unforgiving, like a stone judge that never blinks. No vocals, no synths.
 ```
 
-#### `battle3` 3스테이지 전투 · 시든 왕궁 정원 · 2분
+#### `battle3` 3스테이지 전투 · 시든 왕궁 정원 · 2분 · 넣음 (2027-01-01)
 
 다시 피는 꽃, 예쁘고 불길한 왈츠
 
@@ -110,7 +112,7 @@ Instrumental only. Cold, severe boss battle music for a video game, 88 BPM, in F
 Instrumental only. Unsettling dark waltz battle music for a video game, in 3/4 time, 120 BPM, in G minor, for harpsichord, music box, violins, cellos and frame drum. Start at once with nervous pizzicato strings and a harpsichord playing a pretty, courtly waltz melody. After eight bars, a slightly detuned music box answers with a new phrase while the chords turn sour. Then violins sweep into a second theme, faster and more dangerous, over a hard frame drum. In the middle the music box is left almost alone for a few bars, and the full waltz whirls back with a fresh variation. The energy stays high throughout, the melody keeps developing and the harmony keeps moving. Beautiful on the surface, rotten underneath, like a royal garden where dead flowers bloom again. No vocals, no synths.
 ```
 
-#### `boss3` 3스테이지 보스 · 넝쿨진 칼날꽃 · 2분
+#### `boss3` 3스테이지 보스 · 넝쿨진 칼날꽃 · 2분 · 넣음 (2027-01-01)
 
 정원을 놓지 못한 정원사
 
@@ -118,7 +120,7 @@ Instrumental only. Unsettling dark waltz battle music for a video game, in 3/4 t
 Instrumental only. Tragic boss battle waltz for a video game, in 3/4 time, 104 BPM, in B minor, for solo violin, harpsichord, low strings and heavy drums. Start with surging low strings and a mourning solo violin playing a long, soaring melody. After eight bars, rapid harpsichord runs enter and the violin answers with a new, sharper phrase. Then heavy drums carry a second theme, higher and more passionate, over changing chords. In the middle the violin is left with quiet harpsichord for a few bars, and the full ensemble returns with a fresh variation of the first melody. The energy stays high throughout, the melody keeps developing and the harmony keeps moving. Elegant, sorrowful, dangerous, like a gardener who cannot stop pruning a garden long dead. No vocals, no synths.
 ```
 
-#### `battle4` 4스테이지 전투 · 봉쇄된 격리 병동 · 2분
+#### `battle4` 4스테이지 전투 · 봉쇄된 격리 병동 · 2분 · 넣음 (2027-01-01)
 
 숨 막히는 복도
 
