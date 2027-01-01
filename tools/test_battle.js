@@ -366,11 +366,19 @@ const tests={
  '출전할 때 같은 직업은 한 명까지 고른다'(){
   S.setH([]);assert.ok(S.canPick('knight'));S.setH([h('knight')]);assert.ok(!S.canPick('knight'));assert.ok(S.canPick('spear'));S.setH(['knight','spear','archer','priest'].map(h));assert.ok(!S.canPick('leech'));
  },
+ async '나팔수의 경적: 적 1·2번을 함께 치고 기절은 따로 굴린다. 방패를 넘고, 강화하면 30%'(){
+  const b=full(h('bugler')),k=full(h('knight')),H=[k,b];assert.deepEqual(names(use(b,'경적',H,[e('gd'),e('st'),e('wh')],'low')),['gate_guard','gate_sentry']);assert.deepEqual(names(use(b,'경적',H,[e('st')])),['gate_sentry']);
+  b.rules=[{c:'always',s:'경적'}];const go=async r=>{const E=[foe(),foe(),foe()];S.setH(H);S.setE(E);await(r==null?S.turn(b):fixed(r,()=>S.turn(b)));return E};
+  assert.deepEqual((await go(.1)).map(t=>[99-t.hp,!!t.stun]),[[1,true],[1,true],[0,false]]);assert.ok((await go(.2)).every(t=>!t.stun));
+  S.PERKS.blast.f(b);assert.equal(skill(b,'경적').all,true);assert.deepEqual((await go(.2)).map(t=>!!t.stun),[true,true,false]);assert.ok((await go(.35)).every(t=>!t.stun));
+  let one=0;for(let i=0;i<300;i++){const[x,y]=await go();one+=!!x.stun!=!!y.stun}assert.ok(one>60,one);
+ },
  '기술과 강화 설명의 숫자가 실제 수치와 같다'(){
   const span=a=>a.join('~'),nums=u=>[u.riposte,...u.skills.flatMap(s=>[s.dmg,s.heal])].filter(Boolean).map(span);
   const check=(u,why)=>{for(const s of u.skills){for(const a of[s.dmg,s.heal])if(a)assert.ok(s.desc.includes(span(a)),`${why} ${s.n}: ${s.desc}`);
-   if(s.stance)assert.ok(s.desc.includes(span(u.riposte))&&s.desc.includes(`+${u.stanceEv*100}%`),`${why} ${s.desc}`);if(s.leech)assert.ok(s.desc.includes(`${s.amt} 회복`),`${why} ${s.desc}`)}};
-  for(const k in S.HEROES){check(h(k),k);for(const[id,p]of Object.entries(S.PERKS))if(p.c==k){const u=h(k),v=p.v;if(/~/.test(v[2]))assert.ok(nums(u).includes(v[2]),`${id} 전: ${v[2]}`);p.f(u);check(u,id);if(/~/.test(v[3]))assert.ok(nums(u).includes(v[3]),`${id} 후: ${v[3]}`)}}
+   if(s.stance)assert.ok(s.desc.includes(span(u.riposte))&&s.desc.includes(`+${u.stanceEv*100}%`),`${why} ${s.desc}`);if(s.leech)assert.ok(s.desc.includes(`${s.amt} 회복`),`${why} ${s.desc}`);
+   if(s.stun)assert.ok(s.desc.includes(`${Math.round(s.stun*100)}% 기절`),`${why} ${s.desc}`);if(s.all)assert.ok(/동시에|모두/.test(s.desc),`${why} ${s.desc}`)}};
+  for(const k in S.HEROES){check(h(k),k);for(const[id,p]of Object.entries(S.PERKS))if(p.c==k){const u=h(k),v=p.v;if(/~/.test(v[2]))assert.ok(nums(u).includes(v[2]),`${id} 전: ${v[2]}`);p.f(u);check(u,id);if(/~/.test(v[3]))assert.ok(nums(u).includes(v[3]),`${id} 후: ${v[3]}`);if(v[0]=='stun')assert.ok(u.skills.some(s=>s.stun&&`${Math.round(s.stun*100)}%`==v[3])&&p.d.includes(v[3]),`${id} 후: ${v[3]}`)}}
  },
  // ── 장비(docs/design/2026-12-27-gear.md) ──
  '장비를 차면 최대 체력만 오르고, 뺐다 껴도 체력이 차지 않는다'(){
