@@ -285,14 +285,21 @@ const tests={
   assert.deepEqual(p.skills.map(s=>s.n),['검은 기도','종언']);assert.deepEqual([p.key,p.cls,p.gear,p.hp,p.max,p.bonus,p.ev,p.spd,p.lv],['caliber','성기사','sword',17,max,bonus,ev,spd,3]);
   assert.deepEqual(p.perks,['vow','hp','dmg']);assert.deepEqual(p.opts,['thirst','ev']);assert.equal(skill(p,'검은 기도').pray,4);assert.deepEqual(p.rules,[{c:'offPos',s:'move'}]);assert.equal(S.HEROES.caliber.skills[0].pray,3);
  },
- async '칼리버 X: 종언은 체력 8을 바치고 준 피해의 1/3을 되찾는다. 1은 남기고, 빈사면 못 쓴다'(){
+ async '칼리버 X: 종언은 체력 8을 바치고 준 피해의 1/3을 되찾는다. 1은 남긴다'(){
   const p=full(h('caliber')),t=foe();S.setH([p]);S.setE([t]);skill(p,'종언').dmg=[10,10];p.rules=[{c:'always',s:'종언',p:'low'}];const go=async hp=>{p.hp=hp;t.hp=99;await S.turn(p);return[p.hp,99-t.hp]};
   assert.deepEqual(await go(40),[35,10]);assert.deepEqual(await go(8),[4,10]);assert.deepEqual(await go(1),[4,10]);
   t.ev=.75;await fixed(.5,async()=>assert.deepEqual(await go(40),[32,0]));t.ev=0;
   p.hp=40;t.hp=4;S.setE([t,foe()]);await S.turn(p);assert.equal(p.hp,33); // 남은 체력만큼만 준 것으로 친다
-  S.setE([foe()]);p.hp=0;p.dying=true;assert.equal(S.decide(p,[p],S.getE()),null);p.dying=false;
   p.hp=40;p.noheal=2;await S.turn(p);assert.equal(p.hp,32);
   p.noheal=0;S.PERKS.thirst.f(p);S.setE([t]);assert.deepEqual(await go(40),[37,10]);
+ },
+ async '칼리버 X: 빈사여도 종언은 쓴다. 바치는 것 없이 베고 되찾은 만큼 일어난다. 기도는 못 쓴다'(){
+  const p=full(h('caliber')),t=foe();S.setH([p]);S.setE([t]);skill(p,'종언').dmg=[10,10];const lie=o=>Object.assign(p,{hp:0,dying:true,noheal:0,pray:0},o);
+  for(const m of['def','atk']){S.setPolicy({m,p:''});lie();assert.equal(S.decide(p,[p],[t]).s.n,'종언')}S.setPolicy({m:'def',p:''});
+  lie();t.hp=99;await S.turn(p);assert.deepEqual([p.hp,p.dying,99-t.hp],[3,false,10]);
+  lie();t.hp=99;t.ev=.75;await fixed(.5,()=>S.turn(p));assert.deepEqual([p.hp,p.dying,99-t.hp],[0,true,0]);t.ev=0; // 빗나가면 못 일어난다
+  lie({noheal:2});t.hp=99;await S.turn(p);assert.deepEqual([p.hp,p.dying,99-t.hp],[0,true,10]); // 얼어붙었으면 베기만 한다
+  lie();assert.equal(use(p,'검은 기도',[p],[t]),null);for(const s of[skill(p,'종언'),skill((u=>(S.PERKS.thirst.f(u),u))(h('caliber')),'종언')])assert.ok(s.desc.includes('빈사여도 씀'));
  },
  async '칼리버 X: 검은 기도는 2턴간 주는 피해 2배, 받는 피해 1.5배이고, 전투가 끝나면 사라진다'(){
   const p=full(h('caliber')),t=foe();S.setH([p]);S.setE([t]);skill(p,'종언').dmg=[10,10];p.rules=[{c:'always',s:'검은 기도'},{c:'always',s:'종언'}];

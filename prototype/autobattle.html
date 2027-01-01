@@ -287,11 +287,11 @@ const HEROES={
   rules:[{c:'selfLow50',s:'체액 흡수',p:'plHigh'},{c:'always',s:'역병 포자',p:'plLow'},{c:'always',s:'체액 흡수',p:'plHigh'}]},
 };
 // 칼리버 X를 쥔 성기사(docs/design/2026-12-31-caliber-x.md). 고를 수는 없고, 3스테이지의 묘비 앞에서 성기사가 이렇게 바뀐다(wield)
-// pay: 쓸 때 바치는 체력. 1은 남기고 바치므로 바치다 쓰러지지 않고, 빈사면 바칠 것이 없어 못 쓴다. pray: 기도가 남는 차례 수(그동안의 배수는 PRAY). drain: 준 피해에서 되찾는 비율
+// pay: 쓸 때 바치는 체력. 1은 남기고 바치므로 바치다 쓰러지지 않는다. 빈사면 바칠 것이 없어 못 쓰지만, 되찾는 기술(drain)은 바치는 것 없이 쓰고 되찾은 만큼 일어난다. pray: 기도가 남는 차례 수(그동안의 배수는 PRAY). drain: 준 피해에서 되찾는 비율
 const PRAY=[2,1.5]; // 검은 기도 동안 [주는 피해, 받는 피해]의 배수
 HEROES.caliber={...HEROES.paladin,role:'희생',spr:'paladin_caliber',skills:[
  {n:'검은 기도',fx:'pray',from:[0,1],self:true,pay:3,pray:3,if:u=>!u.pray,desc:'체력 3을 바침. 2턴간 주는 피해 2배, 받는 피해 1.5배'},
- {n:'종언',fx:'exec',from:[0,1],to:[0,1],dmg:[8,12],pay:8,drain:1/3,desc:'체력 8을 바침. 8~12, 준 피해의 1/3만큼 회복'}],
+ {n:'종언',fx:'exec',from:[0,1],to:[0,1],dmg:[8,12],pay:8,drain:1/3,desc:'체력 8을 바침. 8~12, 준 피해의 1/3만큼 회복. 빈사여도 씀'}],
  rules:[{c:'selfHigh50',s:'검은 기도'},{c:'always',s:'종언',p:'low'}]};
 // ── 파티 방침: 네 사람에게 한 번에 거는 태도(m)와 노릴 적(p). HEROES의 rules가 방어적·각자 알아서다(docs/design/2026-12-29-party-policy.md) ──
 const MOOD={atk:['공격적','때리는 기술부터 씁니다. 치유는 아주 위험할 때만 합니다'],def:['방어적','도발, 가호, 응수 자세로 버티고 일찍 치유합니다']},AIM={'':'각자 알아서',low:'약한 적부터',front:'앞에서부터',strong:'센 적부터',elite:'정예부터',late:'정예는 나중에'};
@@ -544,7 +544,7 @@ const PERKS={
  ward:{c:'paladin',n:'두터운 가호',d:'가호가 막는 피해 1/3→절반',x:'가호가 피해를 더 많이 막는다.',v:['guard','막는 피해','1/3','절반'],f:u=>Object.assign(skl(u,'가호'),{ward:2,desc:'나와 양옆 아군의 다음 피해 절반 막음. 빈사면 죽을 확률 절반'})},
  back:{c:'paladin',n:'되갚는 빛',d:'가호가 깨지면 때린 적이 4 피해',x:'가호를 깨뜨린 적은 멀리 있어도 피해를 입는다.',v:['atk','되갚는 피해','0','4'],f:u=>{skl(u,'가호').back=4}},
  vow:{c:'caliber',n:'긴 기도',d:'검은 기도 지속 2→3턴',x:'검은 기도가 더 오래 이어진다.',v:['fast','기도 지속','2턴','3턴'],f:u=>Object.assign(skl(u,'검은 기도'),{pray:4,desc:'체력 3을 바침. 3턴간 주는 피해 2배, 받는 피해 1.5배'})},
- thirst:{c:'caliber',n:'굶주린 검',d:'종언이 되찾는 체력 1/3→절반',x:'종언이 준 피해에서 더 많은 체력을 되찾는다.',v:['heal','되찾는 체력','1/3','절반'],f:u=>Object.assign(skl(u,'종언'),{drain:.5,desc:'체력 8을 바침. 8~12, 준 피해의 절반만큼 회복'})},
+ thirst:{c:'caliber',n:'굶주린 검',d:'종언이 되찾는 체력 1/3→절반',x:'종언이 준 피해에서 더 많은 체력을 되찾는다.',v:['heal','되찾는 체력','1/3','절반'],f:u=>Object.assign(skl(u,'종언'),{drain:.5,desc:'체력 8을 바침. 8~12, 준 피해의 절반만큼 회복. 빈사여도 씀'})},
  starve:{c:'leech',n:'굶주린 거머리',d:'거머리 회복 7→9',x:'거머리가 붙은 적을 때린 아군이 더 많이 회복한다.',v:['heal','회복량','7','9'],f:u=>Object.assign(skl(u,'거머리'),{amt:9,desc:'1~2, 거머리: 체력 절반 이하 아군이 때리면 9 회복. 그동안 치유 기술은 절반'})},
  cling:{c:'leech',n:'질긴 거머리',d:'거머리가 한 차례 더 남음',x:'거머리가 더 오래 붙어 있는다.',v:['fast','거머리 지속','2턴','3턴'],f:u=>{skl(u,'거머리').leech=3}},
  rot:{c:'plague',n:'잠식 가속',d:'역병 포자의 역병 +2→+3',x:'역병 포자가 역병을 더 많이 쌓는다.',v:['atk','쌓는 역병','+2','+3'],f:u=>Object.assign(skl(u,'역병 포자'),{plague:3,desc:'1~2, 역병 +3. 역병은 차례마다 피해를 줌'})},
@@ -1007,7 +1007,7 @@ function drawFx(now,dt){
 // ── 전투 ──
 function useSkill(u,s,mine,foes,pk){ // 결과의 blocked: 방패병 때문에 노리던 적에게 못 닿음
  const p=mine.indexOf(u);
- if(!s||!s.from.includes(p)||(s.if&&!s.if(u,mine))||s.pay&&u.hp<1)return null;
+ if(!s||!s.from.includes(p)||(s.if&&!s.if(u,mine))||s.pay&&!s.drain&&u.hp<1)return null;
  if(s.jail){ // 밖에 셋은 있어야 가둔다. 쇠창살(slot)은 자리를 보므로 도발로 못 막는다
   if(foes.length<3||jailFull(u))return null;
   if(s.slot)return foes[slot]?{s,targets:[foes[slot]]}:null;
@@ -1139,7 +1139,7 @@ async function act(u){
  setPose(u,'atk',1300);if(melee)u.lunge=T();if(win||melee)preFx(k,u,targets,s);
  await wait(RANGED[k]?380:k=='hook'?300:250);
  let slain=false;const parts=s.coin?[win?'앞면!':'뒷면, 꽝']:[];
- if(s.pay){const v=Math.min(s.pay,u.hp-1);u.hp-=v;float(u,'-'+v,'#c2414b');burst(ux(u),uy(u),'#7a0c14',14,2.5);parts.push(`체력 ${v} 바침`)}
+ if(s.pay&&u.hp>1){const v=Math.min(s.pay,u.hp-1);u.hp-=v;float(u,'-'+v,'#c2414b');burst(ux(u),uy(u),'#7a0c14',14,2.5);parts.push(`체력 ${v} 바침`)}
  if(!win&&s.recoil){const was=u.dying;setPose(u,'hit',1100);u.flash=T();hurt(u,s.recoil,parts);impactFx(k,u,u,{d:s.recoil,dead:u.dead,dying:u.dying&&!was},s)}
  for(const t of win?targets:[]){
   if(s.dmg&&Math.random()<evNow(t)){setPose(t,'dodge',1100);float(t,'회피','#9cf');impactFx(k,u,t,'dodge');parts.push(`${t.name} 회피`);if(t.riposte&&!t.dying&&!t.stun&&foes.indexOf(t)<2&&!u.dead)await riposte(t,u,parts);continue}
