@@ -1,6 +1,7 @@
 # GPT 시트(투명 배경, 가로 5포즈: 대기/공격/피격/회피/쓰러짐)를 게임용 스트립으로.
 # 사용: python -I tools/slice_sheets.py <원본폴더> <출력폴더>
 # 덩어리(연결 영역)별로 나눈 뒤 큰 덩어리 5개를 몸으로 보고, 떨어진 조각은 가까운 몸에 붙인다.
+# <이름>_battle.png는 그 직업만의 전투 자세 3포즈다. 따로 내지 않고 <이름>.png의 뒤에 이어 붙인다(둘을 같은 폴더에 넣고 돌린다)
 import sys, glob, os
 from collections import deque
 import numpy as np
@@ -15,7 +16,7 @@ SCALE_BY_NAME = {'gate_guard': 3.5, 'gate_hook': 2.75, 'whispers': 4.6, 'wail': 
                  'garden_bud': 4.4, 'feather_rain': 4.4, 'web_weaver': 3.5, 'thousand_prayers': 3.7,
                  'bladed_bloom': 2.5,  # 보스. 기사의 약 1.7배
                  'digger': 2.9, 'ward_nurse': 3.75, 'frozen_cry': 4.2, 'doll_jack': 3.3, 'plague_host': 4.2, 'paladin': 3.75, 'paladin_caliber': 3.75, 'leech_doctor': 4.25,
-                 'bomber': 4.4, 'crossbowman': 4.15,  # 폭파공은 기사보다 조금 작게, 쇠뇌 사수는 모자까지 기사만큼
+                 'bomber': 4.4, 'crossbowman': 4.15, 'crossbowman_battle': 5.7,  # 폭파공은 기사보다 조금 작게, 쇠뇌 사수는 모자까지 기사만큼
                  'warden': 2.6}        # 보스. 기사의 약 1.75배
 os.makedirs(DST, exist_ok=True)
 
@@ -41,15 +42,15 @@ for f in sorted(glob.glob(os.path.join(SRC, '*.png'))):
         bg = corners[0, :3].astype(int)
         px[np.abs(px[:, :, :3].astype(int) - bg).max(axis=2) <= 8] = 0
         im = Image.fromarray(px); print(name, '배경색', tuple(bg), '제거')
-    A = np.array(im)[:, :, 3]
+    A = np.array(im)[:, :, 3]; N = 3 if name.endswith('_battle') else 5
     scale = SCALE_BY_NAME.get(name, SCALE)
     small = A[::STEP, ::STEP] > 40
     lab, n = label(small)
     areas = np.bincount(lab.ravel())[1:]
     order = np.argsort(-areas)
-    bodies = [i + 1 for i in order[:5]]
-    if len(bodies) < 5 or areas[order[4]] < areas[order[0]] * 0.08:
-        print(name, '!! 몸 5개를 못 찾음, 건너뜀'); continue
+    bodies = [i + 1 for i in order[:N]]
+    if len(bodies) < N or areas[order[N-1]] < areas[order[0]] * 0.08:
+        print(name, f'!! 몸 {N}개를 못 찾음, 건너뜀'); continue
     cx = {b: np.nonzero(lab == b)[1].mean() for b in bodies}
     bodies.sort(key=lambda b: cx[b])
     owner = np.zeros(n + 1, int)
@@ -57,12 +58,12 @@ for f in sorted(glob.glob(os.path.join(SRC, '*.png'))):
     for i in range(1, n + 1):             # 조각 → x 중심이 가장 가까운 몸
         if not owner[i]:
             x = np.nonzero(lab == i)[1].mean()
-            owner[i] = min(range(5), key=lambda k: abs(cx[bodies[k]] - x)) + 1
+            owner[i] = min(range(N), key=lambda k: abs(cx[bodies[k]] - x)) + 1
             # 쓰러진 몸보다 위에 떠 있는 조각(옆 포즈가 쏜 화살, 티끌)은 시체 것이 아니므로 버림
-            if owner[i] == 5 and np.nonzero(lab == i)[0].max() < np.nonzero(lab == bodies[4])[0].min(): owner[i] = 0
+            if N == 5 and owner[i] == 5 and np.nonzero(lab == i)[0].max() < np.nonzero(lab == bodies[4])[0].min(): owner[i] = 0
     frame_of = owner[lab].repeat(STEP, 0).repeat(STEP, 1)[:A.shape[0], :A.shape[1]]
     rgba = np.array(im); frames = []
-    for k in range(1, 6):
+    for k in range(1, N + 1):
         sel = (frame_of == k) & (A > 0)
         ys, xs = np.nonzero(sel)
         crop = rgba[ys.min():ys.max()+1, xs.min():xs.max()+1].copy()
@@ -71,10 +72,16 @@ for f in sorted(glob.glob(os.path.join(SRC, '*.png'))):
         frames.append((crop, ax))
     half = max(max(ax, c.shape[1] - ax) for c, ax in frames)
     ch = max(c.shape[0] for c, _ in frames); cw = half * 2
-    strip = np.zeros((ch, cw * 5, 4), np.uint8)
+    strip = np.zeros((ch, cw * N, 4), np.uint8)
     for i, (c, ax) in enumerate(frames):  # 발바닥 기준, 기준점을 칸 가운데로
         x0 = i * cw + half - ax; y0 = ch - c.shape[0]
         strip[y0:y0+c.shape[0], x0:x0+c.shape[1]] = c
-    out = Image.fromarray(strip).resize((5 * round(cw / scale), round(ch / scale)), Image.BOX)
+    out = Image.fromarray(strip).resize((N * round(cw / scale), round(ch / scale)), Image.BOX)
+    if N == 3:                            # 방금 자른 다섯 포즈와 칸을 맞춰 한 줄로
+        name = name[:-7]; assert os.path.exists(os.path.join(SRC, name + '.png')), name + '.png도 함께 넣는다'
+        a = Image.open(os.path.join(DST, name + '.png')); parts = [(a, a.width // 5, 5), (out, out.width // 3, 3)]
+        w, h = max(p[1] for p in parts), max(p[0].height for p in parts); w += w % 2; out = Image.new('RGBA', (w * 8, h)); x = 0
+        for s, c, n in parts:
+            for i in range(n): f = s.crop((i * c, 0, i * c + c, s.height)); out.paste(f, (x + (w - c) // 2, h - s.height)); x += w
     out.save(os.path.join(DST, name + '.png'))
     print(name, 'ok', out.size)

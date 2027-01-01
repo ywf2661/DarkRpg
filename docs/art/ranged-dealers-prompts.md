@@ -1,10 +1,63 @@
 # 폭파공과 쇠뇌 사수 그림 프롬프트
 
-설계: `docs/design/2027-01-01-ranged-dealers.md`. 전신 그림 두 장과, 첫 화면·초상화·이펙트를 모은 한 장을 **모두 받아서 게임에 넣었다(2027-01-01)**.
+설계: `docs/design/2027-01-01-ranged-dealers.md`. 전신 그림 두 장과, 첫 화면·초상화·이펙트를 모은 한 장을 **모두 받아서 게임에 넣었다(2027-01-01)**. 쇠뇌 사수의 전투 자세 세 가지도 넣었다.
 
 **폭파공은 여자, 쇠뇌 사수는 중성적인 사람**으로 그리고, 둘 다 남자처럼 보이지 않게 한다(사용자, 2027-01-01). 둘 다 일하는 어른이다. 몸을 드러내거나 예쁘게 꾸미지 않는다.
 
-## 나머지 그림 한 장 (`ranged.png`)
+## 쇠뇌 사수의 전투 자세 한 장 (`crossbowman_battle.png`)
+
+**받아서 넣었다**(사용자, 2027-01-01). 공격 자세가 하나뿐이라 장전할 때도, 개머리판으로 칠 때도 쇠뇌를 겨눴다. 장전되어 있는지도 서 있는 모습으로는 알 수 없었다. 다시 받으면 `crossbowman.png`와 같은 폴더에 넣고 `tools/slice_sheets.py`를 돌린다. 세 자세가 전신 다섯 자세 뒤에 이어 붙는다(`POSE`의 `ready`, `load`, `butt`).
+
+1. 지피티 새 대화에 `art/sheets/crossbowman.png` **한 장만** 첨부한다.
+2. 아래 프롬프트를 붙여 넣는다.
+3. 결과를 `art/sheets/crossbowman_battle.png`로 저장한다(또는 다운로드 폴더에 넣고 알려 준다).
+
+| 칸 | 자세 | 쓰는 곳 |
+|---|---|---|
+| 1 | 전투 태세 | 싸우는 동안 장전되어 있을 때 서 있는 모습. 쏘고 나면 원래의 늘어뜨린 자세로 돌아간다 |
+| 2 | 장전 | 줄을 감는 차례 |
+| 3 | 개머리판 | 앞줄로 밀려나 쇠뇌 자루로 칠 때 |
+
+```text
+Create a 2D game sprite sheet of ONE character in THREE new battle poses, side by side in a single horizontal row.
+
+REFERENCE
+- Image 1 is the finished sprite sheet of this character: a night watch guard with a crossbow, in five poses. Draw the SAME person. Copy exactly: the face, the jaw-length ash-blond hair, the wide iron hat, the stained mustard coat, the belt and quiver, the crossbow, the colors, the thick near-black outline, the pixel size, the light and the head-to-body ratio. Do not redesign anything.
+- The three new poses must look as if they had always been part of that sheet. Do NOT repeat any of its five poses.
+
+THE CHARACTER
+- An androgynous woman of about thirty-five, tall and lean. She must never be mistaken for a man: narrow, smooth face, soft jaw, small chin, slender neck. No beard, no stubble, no heavy brow.
+- In every pose the brim sits above the eyebrows, so that the face is lit and visible. Tired, tense and concentrated, not shouting.
+
+POSES, left to right, always facing RIGHT
+1. READY: battle stance with a LOADED crossbow. Feet apart, knees slightly bent, weight on the front foot, upper body leaning forward. Both hands hold the crossbow at chest height, its front end pointing to the right and slightly down, NOT raised to the eye. One thick bolt lies in the groove, the string is drawn. The head is up, the eyes watch the enemy on the right.
+2. RELOADING: the crossbow stands almost upright in front of her, its front end pressed on the ground, one boot holding it down. She bends over it: one hand steadies the stock, the other turns the iron crank at the rear end. The string is half drawn, there is no bolt in the groove. The eyes look up from under the brim toward the right.
+3. STOCK STRIKE: a hard, short blow at close range. She has turned the crossbow around and rams its wooden REAR end forward to the right at chest height, both hands on the stock, front knee bent, back leg stretched, coat tails swinging to the left. The steel bow is at the back, close to her body.
+
+ARMS AND WEAPON (very important)
+- Exactly TWO arms, TWO hands and ONE crossbow in each pose. Count the hands: no extra fingers under or behind the crossbow.
+- The crossbow has the same size and design as in Image 1. No other weapon.
+
+TECHNICAL RULES
+- Canvas 2:1 landscape (1774 x 887), fully transparent background (real alpha). No scenery, floor, shadow, frame, text, numbers or labels.
+- The figures have exactly the same scale as in Image 1: pose 1 is almost as tall as the first pose of Image 1, about 45% of the canvas height, hat included. Do not enlarge them to fill the wider cells.
+- The feet of all three poses rest on the same horizontal ground line, at about 83% of the canvas height. In pose 2, the front end of the crossbow stands on that line too. Nothing reaches lower.
+- Each pose stays inside its own third of the canvas width, with a wide, empty gap between neighbours. No part of one pose touches another.
+- Every pose is one connected shape. No flying bolts, sparks, motion lines, glow or smoke (the game draws those effects itself).
+```
+
+| 문제 | 이어서 보낼 문장 |
+|---|---|
+| 손이 셋이거나 손가락이 남음 | `One pose has too many hands. Each pose has exactly two arms and two hands. Remove the extra hand and keep everything else unchanged.` |
+| 1번이 겨누는 자세와 똑같음 | `Redraw only pose 1: she is not aiming. Lower the crossbow from the shoulder to the chest, away from the eye, and lift the head so that the whole face is visible.` |
+| 2번에서 쇠뇌를 들고만 있음 | `Redraw only pose 2: the front end of the crossbow stands on the ground, held down by one boot, and one hand turns the crank at the top. She is bent over it.` |
+| 3번이 쏘는 것처럼 보임 | `Redraw only pose 3: the crossbow is turned around. The wooden rear end points to the right and hits the enemy, the steel bow is on the left, close to her body.` |
+| 남자처럼 보임 | `Copy the face exactly from Image 1: narrow, smooth and soft, with a small chin and a slender neck. Keep the poses unchanged.` |
+| 크기나 화풍이 다름 | `Match Image 1 exactly: the same figure height, the same pixel size, the same thick near-black outline, the same colors.` |
+
+## 첫 화면·초상화·이펙트 한 장 (`ranged.png`)
+
+**받아서 넣었다.** 다시 뽑을 때만 쓴다.
 
 첫 화면의 두 사람, 대화창 초상화 둘, 공격 이펙트 여섯 개를 **한 장에** 뽑는다(사용자, 2027-01-01). 같은 그림 안에서 그리므로 초상화와 첫 화면의 얼굴도 같아진다.
 
@@ -22,7 +75,7 @@
 | 아래: 이펙트 | 1칸 | 2칸 | 3칸 |
 |---|---|---|---|
 | 1줄 | 화약통(날아갈 때, 놓였을 때) | 폭발(세 사람을 덮을 만큼 크게 쓴다) | 폭발 뒤의 연기 |
-| 2줄 | 쇠뇌의 굵은 화살 | 꿰뚫림(맞은 자리) | 장전 |
+| 2줄 | 쇠뇌의 굵은 화살 | 꿰뚫림(맞은 자리) | 장전 손잡이(지금은 안 쓴다) |
 
 - 「중성적」이라고만 쓰면 남자로 나오기 쉬워서, 쇠뇌 사수는 **중성적인 여자**라고 적었다.
 - 망치와 개머리판은 이미 있는 「둔기」 그림을 쓴다. 움직임, 심지 끝의 불꽃, 빛 번짐은 게임이 만든다.

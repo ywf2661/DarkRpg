@@ -19,7 +19,7 @@ for name, box in (('bomber', (0, 645, 512, 990)), ('crossbowman', (512, 645, 102
     p, _ = cut(box, .9); o = Image.new('RGBA', (p.width, 328)); o.paste(p, (0, 328 - p.height)); o.save(f'{OUT}face_{name}.webp', quality=88, method=6); print(name, o.size)
 # 이펙트: (이름, 상자, 긴 쪽 길이). 순서는 autobattle.html의 FXN과 같아야 한다. '_'로 끝나면 바닥에 놓는 그림
 FX = [('keg', (0, 1000, 290, 1250), 46), ('boom_', (290, 1000, 680, 1250), 300), ('smoke_', (680, 1000, 1024, 1250), 280),
-      ('quarrel', (0, 1260, 330, 1460), 84), ('skewer', (330, 1260, 720, 1460), 130), ('crank', (720, 1260, 1024, 1460), 40)]
+      ('quarrel', (0, 1260, 330, 1460), 84), ('skewer', (330, 1260, 720, 1460), 130)]  # 마지막 칸(장전 손잡이)은 장전 자세가 생겨서 쓰지 않는다
 sheet = Image.new('RGBA', (CELL * 3, CELL * 2))
 for i, (name, box, size) in enumerate(FX):
     p, _ = cut(box, 1); p = p.resize([round(v * size / max(p.size)) for v in p.size], Image.BOX)

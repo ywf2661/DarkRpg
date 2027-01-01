@@ -256,10 +256,10 @@ const HEROES={
   {n:'망치',fx:'bash',from:[0,1],to:[0],dmg:[2,4],desc:'앞줄에서 2~4'}],
   rules:[{c:'always',s:'화약통',p:'most'},{c:'always',s:'move'},{c:'always',s:'망치',p:'low'}]},
  // skewer: 바로 뒤의 적도 꿰뚫어 절반. 쏘면 u.spent가 켜지고, load로 장전해야 다시 쏜다. 전투는 장전된 채로 시작한다
- xbow:{name:'쇠뇌 사수',role:'한 발',spr:'crossbowman',pose:[0,1,2,3,4],ev:.10,hp:20,spd:3,main:0,skills:[
+ xbow:{name:'쇠뇌 사수',role:'한 발',spr:'crossbowman',pose:[0,1,2,3,4,5,6,7],ev:.10,hp:20,spd:3,main:0,skills:[
   {n:'쇠뇌',fx:'arrow',from:[2,3],to:[0,1,2,3],dmg:[13,19],skewer:true,if:u=>!u.spent,desc:'13~19, 바로 뒤의 적은 절반. 쏘면 장전해야 함'},
-  {n:'장전',fx:'load',from:[2,3],self:true,load:true,if:u=>u.spent,desc:'한 차례를 들여 다시 쏠 준비를 함'},
-  {n:'개머리판',fx:'bash',from:[0,1],to:[0],dmg:[2,4],desc:'앞줄에서 2~4'}],
+  {n:'장전',fx:'load',pose:'load',from:[2,3],self:true,load:true,if:u=>u.spent,desc:'한 차례를 들여 다시 쏠 준비를 함'},
+  {n:'개머리판',fx:'bash',pose:'butt',from:[0,1],to:[0],dmg:[2,4],desc:'앞줄에서 2~4'}],
   rules:[{c:'always',s:'쇠뇌',p:'low'},{c:'always',s:'장전'},{c:'always',s:'move'},{c:'always',s:'개머리판',p:'low'}]},
  // pull로 끌린 유닛(양쪽 모두)은 braced(버팀) 상태. vs: 버팀 상태인 적에게 추가 피해
  hunter:{name:'갈고리 사냥꾼',role:'진형 파괴',spr:'hunter',pose:[0,1,2,3,4],ev:.10,hp:22,spd:4,main:0,skills:[
@@ -472,7 +472,7 @@ const get=(a,now)=>Promise.all(a.filter(i=>!i.src).map(i=>{i.fetchPriority=now?'
 // 스테이지별 배경 겹: [파일, 원근 계수(1=땅과 같이 움직임, 0=고정)]
 const BG=Object.fromEntries(Object.entries({1:[['bg_sky',.05],['bg_far',.25],['bg_near',.6],['bg_ground',1]],2:[['gate_far',.25],['gate_ground',1]],3:[['garden_far',.25],['garden_near',.6],['garden_ground',1]],4:[['ward_far',.25],['ward_near',.6],['ward_ground',1]],door:[['entrance',1]]}).map(([k,a])=>[k,a.map(([f,p])=>({i:art(`bg/${f}.webp`),p}))]));
 const IMG={};for(const d of[...Object.values(HEROES),...Object.values(FOES)]){IMG[d.spr]??=art(`sprites/${d.spr}.png`)} IMG.garden_bud=art('sprites/garden_bud.png');IMG.tombstone=art('sprites/tombstone.png');
-const POSE={idle:0,atk:1,hit:2,dodge:3,down:4};
+const POSE={idle:0,atk:1,hit:2,dodge:3,down:4,ready:5,load:6,butt:7}; // ready부터는 쇠뇌 사수만: 장전된 채 서 있기, 장전, 개머리판. 기술의 pose가 atk 대신 쓰인다
 // 쓰러진 그림은 맨 아래 픽셀(늘어진 갈고리·도끼날 등)이 바닥선에 맞춰져 있어 몸통이 떠 보인다. 몸통이 땅에 눕도록 내리는 픽셀 수
 const DOWN_Y={hook_brute:20,gate_hook:17,gate_guard:8,headsman:14,hunter:11,bugler:10,blood_oath:8,duelist:8,digger:9,warden:9,doll_jack:8,paladin:10,paladin_caliber:10},downY=u=>DOWN_Y[u.spr]??5;
 // 공중에 떠 있는 몬스터: 바닥에서 뜬 높이. 위아래로 천천히 흔들리고 쓰러지면 바닥에 떨어진다
@@ -946,7 +946,7 @@ const sfxAt={},sfx=k=>{const t=performance.now();if(t-sfxAt[k]<50)return;sfxAt[k
 const fxKind=s=>s.fx||(s.heal||s.cleanse?'heal':s.aura?'horn':s.self?'taunt':'slash');
 const RANGED={spore:1,arrow:1,curse:1,holy:1,coin:1,light:1,keg:1};
 // 이펙트 그림과 상태 표식·기믹 그림: 한 장에 5×5칸씩 두 장(tools/slice_effects.py가 만듦), 화약통과 쇠뇌는 3×2칸 한 장(tools/slice_ranged.py). '_'로 끝나는 것은 바닥에 서는 그림
-const FXN='arrow curse holy coin ember spore needle feather ice hook slash blood exec thrust blunt slam_ curseHit plagueHit iceHit_ shears light_ heal shout web bolt stun dying lamp aim frozen braced plague rally key shield leech ward stance taunt windup_ snare_ wardBreak smite cleanse oath trap cell cellOpen chain rebloom keg boom_ smoke_ quarrel skewer crank'.split(' '),FXC=168,FXIMG=art('sprites/effects.png'),MKIMG=art('sprites/marks.png'),RGIMG=art('sprites/effects_ranged.webp');
+const FXN='arrow curse holy coin ember spore needle feather ice hook slash blood exec thrust blunt slam_ curseHit plagueHit iceHit_ shears light_ heal shout web bolt stun dying lamp aim frozen braced plague rally key shield leech ward stance taunt windup_ snare_ wardBreak smite cleanse oath trap cell cellOpen chain rebloom keg boom_ smoke_ quarrel skewer'.split(' '),FXC=168,FXIMG=art('sprites/effects.png'),MKIMG=art('sprites/marks.png'),RGIMG=art('sprites/effects_ranged.webp');
 // 기술 종류별 [날아가는 그림, 맞은 자리 그림, 쓸 때 소리, 맞을 때 소리]. 종류만으로 모자란 기술은 이름으로 따로 정한다
 const FXART={arrow:['arrow'],curse:['curse','curseHit'],holy:['holy','light_'],coin:['coin'],light:['ember'],spore:['spore','plagueHit'],slash:['','slash'],blood:['','blood'],exec:['','exec'],pierce:['','thrust'],bash:['','blunt']},
  FXOWN={'쇠뇌':['quarrel','skewer'],'가호 실린 망치':['','smite'],'거머리':['leech','','web'],'사혈침':['needle','','needle'],'바늘 던지기':['needle','','needle'],'깃털비':['feather','','swing'],'얼어붙은 외침':['ice','iceHit_','','ice'],'한기':['ice','iceHit_','','ice'],'거미줄':['web','web','web'],'내리찍기':['','slam_','','slam'],'가지치기':['','shears','shears'],'곡괭이를 치켜든다':['','','windup']},
@@ -963,7 +963,6 @@ function preFx(k,u,targets,s){
  const dir=u.side=='h'?1:-1,[fly,,cry]=fxArt(k,s);sfx(cry||CAST[k]||'swing');
  if(s.skewer)fxAdd('proj',{n:fly,a:u,t:targets.at(-1),arc:4,dur:260}); // 꿰뚫는 화살: 노린 적을 지나 뒤의 적까지 한 줄로
  else if(fly)targets.forEach(t=>fxAdd('proj',{n:fly,a:u,t,dur:k=='curse'||k=='spore'?380:300}));
- else if(k=='load')fxAdd('pop',{n:'crank',x:ux(u)+dir*30,y:uy(u)+4,dir,rise:10,dur:700});
  else if(k=='keg')fxAdd('keg',{a:u,x:kegX(E.indexOf(targets[0]),kegs.length),dur:380});
  else if(k=='stance'||k=='pray')fxAdd('ring',{x:ux(u),y:uy(u),col:k=='pray'?CURSED[0]:'#e8e2d0',r0:60,r1:18,dur:400});
  else if((k=='horn'||k=='taunt')&&!s.windup){fxAdd('pop',{n:'shout',x:ux(u)+dir*52,y:uy(u)-14,dir,push:34,dur:600});fxAdd('ring',{x:ux(u),y:uy(u),col:k=='horn'?'#ffd36b':'#6ab0ff',r0:15,r1:100,dur:600})}
@@ -1219,7 +1218,7 @@ async function act(u){
  if(c.bait){float(c.bait,'혼자 막아섬!','#9fc4e8');floats.at(-1).y-=26;fxAdd('ring',{x:ux(c.bait),y:uy(c.bait),col:'#9fc4e8',r0:14,r1:70,dur:400,w:4})}
  if(c.blocked){const w=foes[wallAt(foes)];float(w,'막음!','#9fc4e8');fxAdd('ring',{x:ux(w),y:uy(w),col:'#9fc4e8',r0:14,r1:52,dur:350,w:4})}
  if(gs(u,'thru')&&isMelee(s)&&wallAt(foes)>=0&&targets.some(t=>foes.indexOf(t)>wallAt(foes)))float(u,'뚫었다!','#ffd36b',true);
- setPose(u,'atk',1300);if(melee)u.lunge=T();if(win||melee)preFx(k,u,targets,s);
+ setPose(u,s.pose||'atk',1300);if(melee)u.lunge=T();if(win||melee)preFx(k,u,targets,s);
  await wait(RANGED[k]?380:k=='hook'?300:250);
  let slain=false;const parts=s.coin?[win?'앞면!':'뒷면, 꽝']:[];
  if(s.pay&&u.hp>1){const v=Math.min(s.pay,u.hp-1);u.hp-=v;float(u,'-'+v,'#c2414b');burst(ux(u),uy(u),'#7a0c14',14,2.5);parts.push(`체력 ${v} 바침`)}
@@ -1411,7 +1410,7 @@ const ICO={x:svg('M2 2l10 10M12 2L2 12',14),back:svg('M9 2L4 7l5 5',14),to:svg('
 const PICO={heal:'M12 4v16M4 12h16',guard:'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z',atk:'M20 4L9 15M20 4h-5M20 4v5M5 13l6 6M8 16l-4 4',fast:'M13 3L5 14h6l-1 7 8-11h-6z',stun:'M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3'};
 // 대기 자세(첫 프레임)에서 실제 그림이 있는 영역만 잘라 씀
 const BOX={};
-function sprBox(k){if(BOX[k])return BOX[k];const im=IMG[k];if(!im.complete||!im.width)return null;const w=im.width/5|0,h=im.height;let b={x:0,y:0,w,h};
+function sprBox(k){if(BOX[k])return BOX[k];const im=IMG[k];if(!im.complete||!im.width)return null;const w=im.width/(Object.values(HEROES).find(d=>d.spr==k)?.pose.length||5)|0,h=im.height;let b={x:0,y:0,w,h};
  try{const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(im,0,0);const d=q.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>20){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
   if(x1>=x0)b={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}catch(e){} // file://로 열면 픽셀을 못 읽음 → 프레임 전체 사용
@@ -1732,7 +1731,7 @@ const WASHED={},washed=(im,col,up)=>{const k=(im.want||im.key)+col+(up||'');if(W
 function drawSpr(u,x,pose,flash,now){
  let im=IMG[u.spr];if(!im.complete||!im.width)return;
  if(u.plague&&!u.dead)im=washed(im,'rgba(110,190,40,.58)',.3+.08*Math.min(10,u.plague));
- let f=u.pose[POSE[pose]];const fw=im.width/5,fh=im.height,breathe=pose=='idle'?1+Math.sin(now/500+u.max)*.012:1;
+ let f=u.pose[POSE[pose]];const fw=im.width/u.pose.length,fh=im.height,breathe=pose=='idle'||pose=='ready'?1+Math.sin(now/500+u.max)*.012:1;
  g.save();g.translate(Math.round(x),318+(pose=='down'?downY(u):u.cellIn?0:-lift(u)));if(u.side=='e')g.scale(-1,1);if(u.tr)g.scale(BIG,BIG);g.scale(1,breathe);
  if(u.dying&&!u.dead)g.filter='grayscale(.7) brightness(.75)';
  if(u.aura&&pose!='down'){g.save();g.filter='none';g.shadowColor=`rgba(165,8,8,${.3+.7*u.aura})`;g.shadowBlur=(6+20*u.aura)*(1+.25*Math.sin(now/170)); // 분노: 몸을 따라 도는 핏빛
@@ -1905,7 +1904,7 @@ function drawBattle(now){
   rageFx(u,x,dt,focus&&!inF);traitFx(u,x,dt,focus&&!inF);
   if(u.wind){const z=1.5+.05*Math.sin(now/120);fxSpr('windup_',u.x,330,z,z)}
   if(u===named){const k=tombOf().k,gr=g.createRadialGradient(x,300,4,x,300,64);gr.addColorStop(0,`rgba(150,90,235,${.35+.2*Math.sin(now/260)+.12*k})`);gr.addColorStop(1,'rgba(150,90,235,0)');g.fillStyle=gr;g.fillRect(x-70,220,140,110)}
-  if(u.tomb)drawTomb(u,x,now);else drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':u.wind?'dodge':'idle',now-u.flash<120,now); // 힘 모으는 굴착꾼: 4번 그림이 곡괭이를 치켜든 자세
+  if(u.tomb)drawTomb(u,x,now);else drawSpr(u,x,u.dead?'down':now<u.poseUntil?u.pose_:u.dying?'hit':u.wind?'dodge':u.key=='xbow'&&phase=='battle'&&!u.spent?'ready':'idle',now-u.flash<120,now); // 힘 모으는 굴착꾼: 4번 그림이 곡괭이를 치켜든 자세
   if(door)g.restore();if(talk)continue; // 대화 중에는 이름과 체력을 띄우지 않는다
   const top=topY(u);
   // 상태 표식: 오른쪽 줄은 싸움의 흐름(막음·도발·표식 등), 왼쪽 줄은 몸에 걸린 것(버팀·고양·얼어붙음·역병)
